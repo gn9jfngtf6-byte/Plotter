@@ -309,8 +309,9 @@ function renderFuncList() {
 
     // Funktionsnummer-Label mit Subscript (HTML)
     const lbl = document.createElement('span');
-    lbl.style.cssText = 'font-size:11px;color:#6b7280;min-width:24px;flex-shrink:0;';
-    lbl.innerHTML = `f<sub>${i+1}</sub>:`;
+    lbl.style.cssText = 'font-size:11.5px;color:#6b7280;min-width:42px;flex-shrink:0;white-space:nowrap;';
+    lbl.setAttribute('translate', 'no');
+    lbl.innerHTML = `f<sub>${i+1}</sub>(x)&nbsp;=`;            // Schreibweise wie in der Liste oben rechts im Bild
 
     // MathLive-Eingabefeld (robuster Mathe-Editor statt des früheren
     // contenteditable-Divs — siehe 14_mathinput.js für den Konverter
@@ -1483,6 +1484,7 @@ function togglePointerMode() {
     document.body.classList.remove('delete-mode');
   } else {
     pointerPos = null;
+    if (typeof laserDot === 'function') laserDot(null);          // Punkt ausserhalb der Zeichenfläche (09_events.js)
   }
   document.getElementById('pointer-mode-btn').classList.toggle('active-btn', pointerMode);
   canvas.style.cursor = pointerMode ? 'none' : 'grab';

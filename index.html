@@ -724,12 +724,33 @@ body.beam #solve-tooltip:has(.sv) #solve-tooltip-title { font-size: 17px !import
 .sv-sit-h { font-size: 0.78em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 3px; }
 .sv-sit-q { margin-top: 5px; }
 .sv-note { margin: 5px 0; color: var(--text-muted); font-size: 0.88em; font-style: italic; }
+.sv-note.sv-warn { color: #c2410c; font-style: normal; border-left: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.12); padding: 6px 8px; border-radius: 4px; }
 .sv-sub { margin: 3px 0 3px 4px; padding-left: 10px; border-left: 2px solid var(--border); }
+/* Schritte mit Farbe (Entdecken: Ebene im Raum): Formeln in der Farbe des Schritts im Bild, der neue Schritt gerahmt und etwas grösser */
+.sv-step { margin: 7px 0; padding: 2px 0 2px 10px; border-left: 4px solid var(--sv-hue); }
+.sv-step .sv-f { color: var(--sv-hue); }
+.sv-step:not(.sv-cur) .sv-p { color: var(--text-muted); font-size: 0.9em; }
+.sv-cur { padding: 6px 10px; border: 1.5px solid var(--sv-hue); border-left-width: 4px; border-radius: 8px; background: color-mix(in srgb, var(--sv-hue) 9%, transparent); }
+.sv-cur .sv-p { font-weight: 600; }
+.sv-cur .sv-eq { font-size: 1.14em; }
 .sv-tabw { margin: 6px 0; overflow-x: auto; scrollbar-width: thin; }
 .sv-tab { border-collapse: collapse; font-size: 0.92em; }
 .sv-tab th, .sv-tab td { border: 1px solid var(--border-input); padding: 3px 8px; text-align: center; white-space: nowrap; }
 .sv-tab th { background: var(--accent-soft); font-weight: 600; }
 .sv-tab td.sv-th { background: var(--accent-soft); font-weight: 600; text-align: left; }
+.sv-tab tr.sv-hl td { background: color-mix(in srgb, #2fa36b 18%, transparent); font-weight: 700; }
+.sv-tab td.sv-hl { background: color-mix(in srgb, #2fa36b 18%, transparent); font-weight: 700; }
+/* Tabellen quer, wenn die Karte unten breit und niedrig ist (22_steps.js svWideSync, tr64) */
+.sv-tab-h { display: none; }
+#dif-card.sv-wide .sv-tab-h { display: block; }
+#dif-card.sv-wide .sv-tab-v { display: none; }
+.sv-tab-t { margin-bottom: 4px; }
+.sv-tab-t th { text-align: left; }
+/* langer Rechenweg in der breiten Karte unten: Spalten (22_steps.js svWideSync) */
+#dif-card.sv-cols #dif-card-body > .sv { column-width: 320px; column-gap: 26px; column-rule: 1px solid var(--border); }
+#dif-card.sv-cols .sv-eq, #dif-card.sv-cols .sv-tabw, #dif-card.sv-cols .sv-res, #dif-card.sv-cols .sv-note, #dif-card.sv-cols .sv-sub, #dif-card.sv-cols .sv-step, #dif-card.sv-cols .sv-sit { break-inside: avoid; }
+#dif-card.sv-cols .sv-h { break-after: avoid; }
+#dif-card.sv-cols .sv-tab-h { column-span: all; }
 .sv-m { display: inline-block; }
 .sv-eq .sv-m { display: inline; }
 @media (max-width: 700px) {
@@ -1091,8 +1112,6 @@ body.topics-open { overflow:hidden; }
 .dif-card-head span.x { cursor:pointer; opacity:.5; font-size:15px; }
 #dif-card-body { overflow-y:auto; padding:6px 12px 14px; flex:1; font-size:13px; }
 /* ── Algebra (33_alg_core.js / 34_alg_ui.js) ── */
-.alg-modes { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-bottom:8px; }
-.alg-mode { padding:6px 4px; font-size:12px; justify-content:center; text-align:center; }
 .alg-inp-wrap { display:flex; margin-bottom:4px; }
 .alg-var { display:flex; align-items:center; gap:8px; margin:3px 0; }
 .alg-var-n { min-width:26px; font-weight:600; font-style:italic; }
@@ -1100,6 +1119,8 @@ body.topics-open { overflow:hidden; }
 .alg-var b { min-width:34px; text-align:right; font-variant-numeric:tabular-nums; }
 .alg-opts { margin-top:8px; display:flex; flex-direction:column; gap:6px; }
 .alg-opts label { cursor:pointer; }
+#alg-tiles-row { font-size:11px; color:var(--text-muted); }
+.alg-learn .geo-box:first-child { border-top:1px solid var(--border); }
 .alg-result { margin:10px 0 4px; padding:8px 10px; background:var(--accent-soft); border-radius:8px; overflow-x:auto; font-size:16px; }
 .alg-step { margin:6px 0; }
 .alg-sl { font-size:11px; color:var(--text-muted); margin-bottom:1px; }
@@ -1130,6 +1151,7 @@ body.mode3d .tb-2d button:not(#pointer-mode-btn), body.mode3d #canvas-label-over
 .td-sec.geo-box { padding-top:0; }
 #td-legend .flo-expr { white-space:nowrap; }
 .td-step { font-size:12px; font-weight:600; color:var(--text); margin:8px 2px 2px; }
+#td-d-next:disabled, #td-d-back:disabled { opacity:.45; cursor:default; }
 .td-err { color:#c2262a; font-size:11px; line-height:1.35; min-height:0; margin:0 0 2px; }
 .td-err:empty { display:none; }
 .td-plane { margin-bottom:2px; }
@@ -1145,7 +1167,10 @@ body.mode3d .tb-2d button:not(#pointer-mode-btn), body.mode3d #canvas-label-over
 .td-row .td-eq { flex:1; min-width:0; }
 .td-name { font-size:12px; min-width:20px; }
 .td-off .td-eq, .td-off .td-name { opacity:.45; }
-.td-bad .td-eq { border-color:#c2262a; }
+.td-bad .td-eq { border-color:#c2262a !important; }
+/* tr53: gewöhnliches Zahlenfeld, vor dem ein Formelfeld steht (j10Front) */
+input.j10-fronted { display:none !important; }
+math-field.j10-field[disabled] { cursor:default; }
 .td-info { font-size:11px; color:var(--text-muted); line-height:1.5; padding:2px 0 0 18px; }
 .td-relrow { font-size:11.5px; line-height:1.5; margin-bottom:5px; overflow-wrap:anywhere; }
 .td-sub { font-size:11px; color:var(--text-muted); padding-left:10px; }
@@ -1157,6 +1182,7 @@ body.mode3d .tb-2d button:not(#pointer-mode-btn), body.mode3d #canvas-label-over
 .env-hint { flex-shrink:0; padding:7px 16px; font-size:14px; line-height:1.4; color:var(--text); background:var(--bg-canvas); border-bottom:1px solid var(--border); }
 .env-hint .eh-l { color:var(--active-text); font-weight:600; border-bottom:1.5px dotted currentColor; border-radius:3px; padding:0 1px; cursor:pointer; }
 .env-hint .eh-l:hover { background:var(--accent-soft); }
+.env-hint .eh-l.eh-off, .env-hint .eh-l.eh-off:hover { color:inherit; font-weight:inherit; border-bottom-color:transparent; background:none; cursor:default; }   /* Ziel im aktuellen Bild nicht vorhanden */
 .env-hint .eh-reset { float:right; margin:0 0 4px 12px; font-size:12.5px; padding:3px 10px; border-radius:8px; white-space:nowrap; }
 .eh-svg { position:absolute; pointer-events:none; z-index:40; overflow:visible; animation:ehPulse .75s ease-in-out infinite alternate; }
 .eh-svg .eh-glow { fill:none; stroke:var(--accent); stroke-width:11; stroke-opacity:0.28; stroke-linecap:round; stroke-linejoin:round; }
@@ -1984,6 +2010,11 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
     <div class="panel-title">△ Geometrie <span id="geo-count" style="font-weight:400;color:var(--text-muted);font-size:11px;"></span></div>
     <div class="hint" style="margin-bottom:6px;">Konstruieren, messen, ziehen: Alles Abgeleitete folgt, wenn man einen Punkt zieht.</div>
     <select id="geo-presetsel"></select>
+    <div id="geo-tpl-box" style="display:none;margin:6px 0 2px;">
+      <div class="settings-row"><label><input type="checkbox" id="geo-chk-card" checked> Musterlösung als Karte anzeigen</label></div>
+      <button type="button" id="geo-tpl-latex" style="margin-top:4px;">LaTeX (Musterlösung)</button> <span id="geo-tpl-msg" style="font-size:11px;color:#1D9E75;"></span>
+      <textarea id="geo-tpl-out" readonly translate="no" style="display:none;width:100%;height:84px;margin-top:6px;resize:vertical;font-family:ui-monospace,'SF Mono',monospace;font-size:11px;box-sizing:border-box;"></textarea>
+    </div>
     <div id="geo-tools"></div>
     <div id="geo-status" class="hint"></div>
     <button id="geo-finish" style="display:none;width:100%;margin-bottom:6px;">Vieleck fertig</button>
@@ -2007,24 +2038,34 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
     <div id="td-vg-body" style="margin-top:6px;"></div>
     <div id="td-pl-bars" style="margin-bottom:12px;">
       <div class="subpanel-label">Ebene Schritt für Schritt entdecken</div>
-      <div class="td-step">Zuerst: Balken über den Gitterpunkten</div>
-      <div class="settings-row td-opts">
-        <label><input type="checkbox" id="td-b-on"> Balken zeigen</label>
-        <label><input type="checkbox" id="td-b-coords"> Koordinaten (x | y) der Gitterpunkte</label>
-        <label><input type="checkbox" id="td-b-vals"> z-Werte beschriften</label>
+      <div id="td-d-row" style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button type="button" id="td-d-next" style="flex:1 1 auto;min-width:0;white-space:normal;">Nächsten Schritt aufdecken</button>
+        <button type="button" id="td-d-back" style="flex:1 1 auto;min-width:0;white-space:normal;">Alles wieder verdecken</button>
       </div>
-      <div class="act-hint" style="margin:4px 2px 6px;">Jedem Gitterpunkt der xy-Ebene gehört ein z-Wert der Ebene. Der Balken reicht vom Gitterpunkt bis zur Ebene.</div>
-      <div class="td-step">Danach: nur die Spitzen der Balken</div>
+      <div id="td-d-state" class="act-hint" style="margin:4px 2px 2px;"></div>
+      <details class="act-more" id="td-d-hand">
+        <summary>Von Hand einstellen</summary>
+        <div class="td-step">Zuerst: Balken über den Gitterpunkten</div>
+        <div class="settings-row td-opts">
+          <label><input type="checkbox" id="td-b-on"> Balken zeigen</label>
+          <label><input type="checkbox" id="td-b-coords"> Koordinaten (x | y) der Gitterpunkte</label>
+          <label><input type="checkbox" id="td-b-vals"> z-Werte beschriften</label>
+        </div>
+        <div class="act-hint" style="margin:4px 2px 6px;">Jedem Gitterpunkt der xy-Ebene gehört ein z-Wert der Ebene. Der Balken reicht vom Gitterpunkt bis zur Ebene.</div>
+        <div class="td-step">Danach: nur die Spitzen der Balken</div>
+        <div class="settings-row td-opts">
+          <label><input type="checkbox" id="td-b-dots"> Nur Punkte (ohne Balken)</label>
+        </div>
+        <div class="td-step">Zum Schluss: Gitterabstand verkleinern</div>
+        <div class="settings-row" style="gap:8px;"><label for="td-b-step">Gitterabstand</label> <input type="range" id="td-b-step" min="0" max="4" step="0.1" value="1" style="flex:1;min-width:60px;"> <b id="td-b-stepv" translate="no" style="min-width:34px;text-align:right;font-size:12px;">1</b></div>
+        <div class="settings-row" style="gap:8px;"><label for="td-b-sstep">Schrittweite des Schiebers</label>
+          <select id="td-b-sstep" translate="no" style="width:78px;"><option value="0.01">0,01</option><option value="0.05">0,05</option><option value="0.1" selected>0,1</option><option value="0.25">0,25</option><option value="0.5">0,5</option><option value="1">1</option></select></div>
+        <div id="td-b-note2" class="act-hint" style="margin:2px 2px 4px;"></div>
+        <div class="settings-row td-opts">
+          <label><input type="checkbox" id="td-b-hide"> Ebene ausblenden</label>
+        </div>
+      </details>
       <div class="settings-row td-opts">
-        <label><input type="checkbox" id="td-b-dots"> Nur Punkte (ohne Balken)</label>
-      </div>
-      <div class="td-step">Zum Schluss: Gitterabstand verkleinern</div>
-      <div class="settings-row" style="gap:8px;"><label for="td-b-step">Gitterabstand</label> <input type="range" id="td-b-step" min="0" max="4" step="0.1" value="1" style="flex:1;min-width:60px;"> <b id="td-b-stepv" translate="no" style="min-width:34px;text-align:right;font-size:12px;">1</b></div>
-      <div class="settings-row" style="gap:8px;"><label for="td-b-sstep">Schrittweite des Schiebers</label>
-        <select id="td-b-sstep" translate="no" style="width:78px;"><option value="0.01">0,01</option><option value="0.05">0,05</option><option value="0.1" selected>0,1</option><option value="0.25">0,25</option><option value="0.5">0,5</option><option value="1">1</option></select></div>
-      <div id="td-b-note2" class="act-hint" style="margin:2px 2px 4px;"></div>
-      <div class="settings-row td-opts">
-        <label><input type="checkbox" id="td-b-hide"> Ebene ausblenden</label>
         <label><input type="checkbox" id="td-b-card" checked> Rechenweg als Karte anzeigen</label>
       </div>
       <select id="td-b-plane" style="width:100%;margin:6px 0;"></select>
@@ -2034,7 +2075,7 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
     <div id="td-pl-ui">
     <div class="subpanel-label">Ebene eingeben</div>
     <div class="td-addrow">
-      <input type="text" id="td-input" class="td-eq" placeholder="2x + 3y − z = 6" translate="no" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span id="td-input-slot" style="flex:1;min-width:0;display:flex;"></span>
       <button id="td-add">+ Ebene</button>
     </div>
     <div id="td-add-err" class="td-err"></div>
@@ -2055,10 +2096,10 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
         <button id="td-v-front" class="geo-tool">Von vorn</button>
         <button id="td-v-side" class="geo-tool">Von der Seite</button>
       </div>
-      <div class="settings-row"><label for="td-range">Bereich ±</label> <input type="number" id="td-range" min="1" max="100" step="1" value="6" style="width:70px;"></div>
+      <div class="settings-row"><label for="td-range">Bereich ±</label> <span id="td-range-slot"></span></div>
     </div>
     <div class="td-sec">
-      <div class="subpanel-label">Anzeigen</div>
+      <div class="subpanel-label">Anzeige</div>
       <div class="settings-row td-opts">
         <label><input type="checkbox" id="td-o-grid" checked> Gitter (Grundfläche)</label>
         <label><input type="checkbox" id="td-o-gridxz"> Gitter xz-Ebene</label>
@@ -2078,7 +2119,7 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
       <summary>Export</summary>
       <div class="ex-actions">
         <button id="td-jpeg">📷 JPEG</button>
-        <button id="td-latex" class="ex-primary">LaTeX</button>
+        <button id="td-latex" class="ex-primary">LaTeX (Bild)</button>
         <button id="td-latex-copy">Kopieren</button>
       </div>
       <textarea id="td-latex-out" class="ex-out" readonly placeholder="LaTeX-Code (TikZ) erscheint hier…"></textarea>
@@ -2115,13 +2156,14 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
   <div class="panel" id="alg-panel" data-envs="alg">
     <div class="panel-title">🧩 Algebra</div>
     <div class="subpanel-label" style="margin-top:0;">Ansicht</div>
-    <div id="alg-modes" class="alg-modes"></div>
-    <details class="geo-box td-sec" id="alg-custom">
-      <summary>Eigene Aufgabe eingeben</summary>
-      <div id="alg-inp-wrap" class="alg-inp-wrap"></div>
-      <div id="alg-err" class="td-err"></div>
-      <div class="act-hint" id="alg-hint" style="margin:4px 2px 6px;">Mit Klammern wird ausmultipliziert, ohne Klammern kann man faktorisieren.</div>
-    </details>
+    <select id="alg-view" style="width:100%;"></select>
+    <div id="alg-desc" class="act-hint" style="margin:6px 2px 8px;"></div>
+    <div class="subpanel-label">Aufgabe</div>
+    <div id="alg-inp-wrap" class="alg-inp-wrap"></div>
+    <div id="alg-err" class="td-err"></div>
+    <div class="act-hint" id="alg-hint" style="margin:4px 2px 6px;">Mit Klammern wird ausmultipliziert, ohne Klammern kann man faktorisieren.</div>
+    <select id="alg-ex" style="width:100%;margin-top:2px;"></select>
+    <div id="alg-ex-note" class="act-hint" style="display:none;margin:6px 2px 0;"></div>
     <div id="alg-vars"></div>
     <div class="alg-opts">
       <div id="alg-style-row" class="settings-row" style="gap:8px;"><label for="alg-style">Bild</label>
@@ -2137,7 +2179,8 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
       <summary>Export</summary>
       <div class="ex-actions">
         <button id="alg-jpeg">📷 JPEG</button>
-        <button id="alg-latex" class="ex-primary">LaTeX</button>
+        <button id="alg-latex" class="ex-primary">LaTeX (Bild)</button>
+        <button id="alg-latex-calc">LaTeX (Rechenweg)</button>
         <button id="alg-latex-copy">Kopieren</button>
       </div>
       <textarea id="alg-latex-out" class="ex-out" readonly placeholder="LaTeX-Code (TikZ) erscheint hier…"></textarea>
@@ -2171,7 +2214,7 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
     <div class="panel-title" data-i18n="panel_export">📤 Export</div>
     <div class="ex-actions">
       <button onclick="exportJPEG()" data-i18n="btn_jpeg">📷 JPEG</button>
-      <button onclick="generateLatex()" class="ex-primary">LaTeX</button>
+      <button onclick="generateLatex()" class="ex-primary">LaTeX (Bild)</button>
       <button onclick="copyLatex()" data-i18n="btn_copy">Kopieren</button>
     </div>
 
@@ -2311,7 +2354,7 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
         </div>
         <div class="settings-row"><label><input type="checkbox" id="chk-funclabels" checked onchange="updateFuncLabelsOverlay();scheduleDraw()"> <span data-i18n="chk_labels">Funktionsbeschriftung im Plot</span></label></div>
         <div class="settings-row"><label><input type="checkbox" id="chk-gridsnap" checked onchange="scheduleDraw()"> <span data-i18n="chk_gridsnap">Gitterpunkt-Snapping</span></label></div>
-        <div class="settings-row" style="margin-bottom:0;"><label><input type="checkbox" id="chk-eggs" checked onchange="window.EGGS&&EGGS.setEnabled(this.checked)"> <span>Überraschungen</span></label></div>
+        <div class="settings-row" style="margin-bottom:0;"><label><input type="checkbox" id="chk-eggs" checked onchange="window.EGGS&&EGGS.setEnabled(this.checked)"> <span>Spiele anzeigen</span></label></div>
         <!-- Automatische Übersetzung (23_autotranslate.js) -->
         <div id="autotr-box" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
           <div class="settings-row" style="margin-bottom:4px;"><b>Übersetzung</b></div>
@@ -2402,7 +2445,8 @@ function sbSheetSync() {
   if (full > 0) { const h = Math.max(220, Math.round(full * 0.5)) + 'px'; if (root.style.getPropertyValue('--sbh') !== h) root.style.setProperty('--sbh', h); }
   const card = document.getElementById('dif-card');
   const cardSheet = !!card && card.classList.contains('dif-card-sheet') && getComputedStyle(card).display !== 'none';
-  const want = open && !cardSheet ? root.style.getPropertyValue('--sbh') : '';
+  const own = wrap.dataset.cardh || '';     // Geometrie: Die Karte «Musterlösung» sitzt unter der Zeichenfläche in diesem Rand (27_geo_ui.js geoCardSync)
+  const want = open && !cardSheet ? root.style.getPropertyValue('--sbh') : own;
   if (wrap.style.marginBottom !== want) wrap.style.marginBottom = want;
   document.body.classList.toggle('sb-sheet-open', open);
   sbKbSync();
@@ -2481,6 +2525,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="13_sequences.js"></script>
 <script src="26_geo.js"></script><!-- Geometrie: Konstruktions-Modell und Rechnung (kein DOM) -->
 <script src="27_geo_ui.js"></script><!-- Geometrie: Werkzeuge, Zeichnen, Ziehen, Panel -->
+<script src="27b_geo_tpl.js"></script><!-- Geometrie: Musterlösung zur geladenen Vorlage (Konstruktion, Begründung, Rechnung) -->
 <script src="28_guide.js"></script><!-- gemeinsame Hinweisleiste («Was wähle ich gerade?») -->
 <script src="29_3d.js"></script><!-- 3D-Raum: Rechenkern (Ebenen, Schnitte, Projektion; kein DOM) -->
 <script src="30_3d_ui.js"></script><!-- 3D-Raum: Zeichnen, Drehen, Panel -->
@@ -2491,16 +2536,19 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="36_alg_root.js"></script><!-- Algebra: Wurzeln -->
 <script src="37_alg_eq.js"></script><!-- Algebra: Gleichungen -->
 <script src="37b_alg_sys.js"></script><!-- Algebra: Gleichungssysteme -->
-<script src="38_alg_learn.js"></script><!-- Algebra: Beispiele, Merkblatt, Üben (Inhalt) -->
-<script src="39_alg_learn_ui.js"></script><!-- Algebra: Beispiele, Merkblatt, Üben (Oberfläche) -->
+<script src="38_alg_learn.js"></script><!-- Algebra: Beispiele und Merkblatt (Inhalt) -->
+<script src="39_alg_learn_ui.js"></script><!-- Algebra: Abschnitt «Gesetze» (Oberfläche) -->
+<script src="39c_check.js"></script><!-- Kontrolle der Rechenwege: zweite, unabhängige Rechnung -->
 <script src="34_alg_ui.js"></script><!-- Algebra: Panel, Zeichnung, Export -->
 <script src="40_stat.js"></script><!-- Wahrscheinlichkeit und Statistik: Rechenkern (Zufallsexperimente, Verteilungen; kein DOM) -->
 <script src="41_stat_draw.js"></script><!-- Wahrscheinlichkeit und Statistik: Bilder -->
 <script src="42_stat_ui.js"></script><!-- Wahrscheinlichkeit und Statistik: Panel, Animation, Export -->
 <script src="43_stat_urn.js"></script><!-- Urnenmodelle (Szenen) -->
+<script src="44_stat_card.js"></script><!-- Rechenweg-Karte für Statistik und Finanzmathematik: gemeinsame Logik, Rechenwege der Statistik -->
 <script src="50_fin.js"></script><!-- Finanzmathematik: Rechenkern (Zeitwert, Sparplan, Kredit, Marchzins; kein DOM) -->
 <script src="51_fin_draw.js"></script><!-- Finanzmathematik: Bilder und Formelsatz -->
 <script src="52_fin_ui.js"></script><!-- Finanzmathematik: Panel, Zustand, Export -->
+<script src="53_fin_card.js"></script><!-- Finanzmathematik: Rechenwege für die Karte -->
 <script src="60_dif.js"></script><!-- Differentialrechnung: Rechenkern (Funktion, Differenzenquotient; kein DOM) -->
 <script src="60b_dif_rules.js"></script><!-- Differentialrechnung: Ableitungsregeln, h-Methode, Tangente -->
 <script src="60c_dif_kd.js"></script><!-- Differentialrechnung: Kurvendiskussion -->
@@ -2567,7 +2615,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="33_topics.js"></script><!-- Themenübersicht, Suche, Willkommen, Hilfe, Hinweise -->
 <script src="19_icons.js"></script><!-- moderne Linien-Icons statt Emojis (ersetzt Emoji-Zeichen im DOM) -->
 <script src="25_menus.js"></script><!-- modernes Auswahl-Dropdown für alle <select> -->
-<script src="24_eggs.js"></script><!-- Easter-Eggs (optional, Schalter in den Einstellungen) -->
+<script src="24_eggs.js"></script><!-- Herzkurve, zwei Spiele, Hinweis und Konfetti (Schalter «Spiele anzeigen» in den Einstellungen) -->
+<script src="24b_games.js"></script><!-- ein Spiel zu jeder Kachel (Knopf «Spiel») -->
 <script src="23_autotranslate.js"></script><!-- automatische Übersetzung aller Texte in die gewählte Sprache (nach den Icons laden) -->
 
 <script>

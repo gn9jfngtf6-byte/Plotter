@@ -862,6 +862,7 @@
   function translateAttrs(el) {
     for (const a of ATTRS) {
       if (!el.hasAttribute(a)) continue;
+      if (a === 'placeholder' && el._hint) continue;                  // Formelfeld mit Muster-Satz: übersetzt j10HintSet selbst (02_core.js)
       const k = el.getAttribute('data-i18n-' + a);
       if (k) { const L = LANGUAGES[st.lang]; if (L && L[k] !== undefined) continue; }
       const val = el.getAttribute(a);

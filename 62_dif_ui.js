@@ -270,7 +270,7 @@ function difBuildUI() {
   const ap = $dif('dif-apply'); if (ap) ap.addEventListener('click', difApplyField);
   const inp = $dif('diffquot-fn-input');
   if (inp) { inp.addEventListener('focusout', () => setTimeout(difApplyField, 0)); inp.addEventListener('focusin', () => { try { inp.select(); } catch (e) {} }); }
-  const cl = $dif('dif-card-close'); if (cl) cl.addEventListener('click', () => { DIF.show.card = false; difRefreshUI(); difRedraw(); difCardRender(); difCommit(); });
+  const cl = $dif('dif-card-close'); if (cl) cl.addEventListener('click', () => { if (!difActive()) return;   /* tr54: nur im eigenen Thema – sonst schaltete jedes ✕ auch hier die Karte ab */ DIF.show.card = false; difRefreshUI(); difRedraw(); difCardRender(); difCommit(); });
   difSyncField(); difRefreshUI();
 }
 const difBtn = (txt, fn, title) => { const b = difEl('button', null, txt); b.type = 'button'; if (title) b.title = title; b.addEventListener('click', fn); return b; };
@@ -298,11 +298,9 @@ function difRefreshUI() {
   };
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = difFmtIn(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no');
-    const apply = () => { const x = difParseNum(inp.value); if (isFinite(x) && !(o.nonzero && x === 0)) { set(x); difRedraw(); difCardSoon(); difCommit(); } inp.value = difFmtIn(get()); (P._sync || []).forEach(f => f()); };
-    inp.addEventListener('change', apply); inp.addEventListener('focus', () => inp.select());
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
-    const nudge = (s) => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || difStepFor(25); set(Math.round((get() + s * st) / st * 1e6) / 1e6 * st); inp.value = difFmtIn(get()); difRedraw(); difCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x) && !(o.nonzero && x === 0)) { set(x); difRedraw(); difCardSoon(); difCommit(); } inp.setPlain(difFmtIn(get())); (P._sync || []).forEach(f => f()); };
+    const nudge = (s) => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || difStepFor(25); set(Math.round((get() + s * st) / st * 1e6) / 1e6 * st); inp.setPlain(difFmtIn(get())); difRedraw(); difCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); ui.x0inp = inp;
   };
   const x0row = () => numRow('Stelle x₀', () => DIF.x0, x => { DIF.x0 = x; }, {});
@@ -358,7 +356,7 @@ function difRefreshUI() {
       const sel = difEl('select'); sel.style.cssText = 'flex:1 1 100%;';
       Dif.STB_T.forEach(t => sel.appendChild(Object.assign(difEl('option', null, t[1]), { value: t[0] }))); sel.value = c.t;
       sel.addEventListener('change', () => { c.t = sel.value; if (c.t === 'ex' || c.t === 'wx') c.y = 0; DIF.cardKey = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); });
-      const inp = (lab, k) => { const l = difEl('label', null, lab); l.setAttribute('translate', 'no'); const e = difEl('input'); e.type = 'text'; e.inputMode = 'decimal'; e.value = difFmtIn(c[k]); e.style.cssText = 'width:54px;'; e.addEventListener('change', () => { const x = difParseNum(e.value); if (isFinite(x)) { c[k] = x; DIF.cardKey = ''; difRedraw(); difCardSoon(); difCommit(); } e.value = difFmtIn(c[k]); }); return [l, e]; };
+      const inp = (lab, k) => { const l = difEl('label', null, lab); l.setAttribute('translate', 'no'); const e = j10Field({ num: true, width: '58px', value: difFmtIn(c[k]), label: lab, onChange: () => { const x = difParseNum(e.plain()); if (isFinite(x)) { c[k] = x; DIF.cardKey = ''; difRedraw(); difCardSoon(); difCommit(); } e.setPlain(difFmtIn(c[k])); } }); return [l, e]; };
       row.append(sel, ...inp('x', 'x'));
       if (c.t !== 'ex' && c.t !== 'wx') row.append(...inp(c.t === 's' ? 'm' : 'y', 'y'));
       row.append(difBtn('✕', () => { DIF.sc.splice(i, 1); DIF.cardKey = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); }, 'Bedingung entfernen'));
@@ -469,7 +467,7 @@ function difAnimFrame(ts) {
     const c = difGrMarks().find(c => c.x > DIF.x0 + 1e-9 && c.x <= x1);
     if (c) { DIF.x0 = c.x; a.wait = true; } else DIF.x0 = x1;          // an besonderer Stelle anhalten
     if (DIF.show.hidefp) { const tr = DIF.trace; tr.push(DIF.x0); if (tr.length > 300) tr.shift(); }
-    const i = DIF.ui && DIF.ui.x0inp; if (i) i.value = difFmtIn(DIF.x0);
+    const i = DIF.ui && DIF.ui.x0inp; if (i) i.setPlain(difFmtIn(DIF.x0));
     if (a.wait) { difRefreshUI(); difRedraw(); return; }
     if (DIF.x0 >= w.x1) { DIF.x0 = w.x1; DIF.anim = null; difRefreshUI(); difRedraw(); difCommit(); return; }
     difRedraw(); requestAnimationFrame(difAnimFrame); return;
@@ -549,7 +547,7 @@ function difAnimFrame(ts) {
       if (d.sub) { if (isFinite(w.s0)) { n.s0 = w.s0 + dy * (w.s1 - w.s0); n.s1 = w.s1 + dy * (w.s1 - w.s0); } } else { n.y0 = w.y0 + dy * (w.y1 - w.y0); n.y1 = w.y1 + dy * (w.y1 - w.y0); }
       DIF.win = n; DIF.Kkey = '';
     }
-    difRedraw(); if (d.type !== 'pan') difCardSoon(); if (d.type === 'x0' || d.type === 'P') { const i = DIF.ui && DIF.ui.x0inp; if (i) i.value = difFmtIn(DIF.x0); }
+    difRedraw(); if (d.type !== 'pan') difCardSoon(); if (d.type === 'x0' || d.type === 'P') { const i = DIF.ui && DIF.ui.x0inp; if (i) i.setPlain(difFmtIn(DIF.x0)); }
   };
   const up = e => {
     if (!difActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
@@ -557,7 +555,7 @@ function difAnimFrame(ts) {
     if (DIF.drag && DIF.drag.type === 'pinch' && e.touches && e.touches.length) return;
     if (DIF.drag) {
       const d = DIF.drag;
-      if (d.type === 'pan' && !d.moved && d.click !== null && e.type !== 'mouseleave' && e.type !== 'touchcancel') { setX0(d.click, d.shift); const i = DIF.ui && DIF.ui.x0inp; if (i) i.value = difFmtIn(DIF.x0); }   // Klick: Stelle x₀ setzen
+      if (d.type === 'pan' && !d.moved && d.click !== null && e.type !== 'mouseleave' && e.type !== 'touchcancel') { setX0(d.click, d.shift); const i = DIF.ui && DIF.ui.x0inp; if (i) i.setPlain(difFmtIn(DIF.x0)); }   // Klick: Stelle x₀ setzen
       if (d.auto) DIF.win = Object.assign({}, DIF_WIN0); DIF.drag = null; cv.style.cursor = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit();
     }
   };

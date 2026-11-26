@@ -11,9 +11,11 @@
 const VG_VIEWS = [['pl', 'Ebenen entdecken'], ['vec', 'Punkte und Vektoren'], ['line', 'Geraden: Lage und Schnittpunkt'], ['dot', 'Skalarprodukt und Winkel'], ['dist', 'Abstände: Punkt–Ebene, Punkt–Gerade'], ['sph', 'Kugel']];
 const VG_DESC = {
   pl: ['Gib links eine {{Ebene|E}} in Koordinatenform ein (z. B. 2x + 3y − z = 6) und drehe den Raum mit der Maus: {{Achsenabschnitte|ac}} und {{Spurgeraden|sp}} zeigen, wo sie die Achsen und Koordinatenebenen trifft. Mit zwei oder drei Ebenen erscheinen {{Schnittgerade|sg}} und {{Schnittpunkt|S}}.', 'Eine Ebene im Raum hat die Koordinatenform a·x + b·y + c·z = d. Der Normalenvektor (a | b | c) steht senkrecht auf ihr. Achsenabschnitte: zwei Koordinaten null setzen. Buchstaben in der Gleichung werden zu Schiebern.'],
-  // «Ebene entdecken» in drei Stufen (tdDiscStage in 30_3d_ui.js): a Balken, b nur Punkte, c die Ebene ist sichtbar geworden
-  plA: ['Drehe den Raum mit der Maus: Über jedem {{Gitterpunkt (x | y)|gp}} steht ein {{Balken|bal}}, dessen {{Höhe z|h}} aus der Gleichung folgt (Beispiele rechts). Schalte danach links «Nur Punkte (ohne Balken)» ein.'],
-  plB: ['Verkleinere links den Gitterabstand Schritt für Schritt: Von jedem Balken ist nur die Spitze geblieben, der {{Punkt (x | y | z)|h}}. Was entsteht, wenn diese Punkte immer dichter liegen?'],
+  // «Ebene entdecken» Schritt für Schritt (tdDiscK in 30_3d_ui.js): 0 Balken, 1 beschriftet, 2 Punkte, 3–5 feineres Gitter, 6 Ebene (plC)
+  pl0: ['Über jedem {{Gitterpunkt (x | y)|gp}} der xy-Ebene steht ein {{Balken|bal}}. Er reicht bis zur Ebene, die noch unsichtbar ist. Drehe den Raum mit der Maus und überlege, wie hoch die Balken sind. Decke dann Schritt für Schritt auf (Knopf links). Die Rechnung zum neuen Schritt hat dieselbe Farbe wie das Neue im Bild.'],
+  pl1: ['Jetzt sind die Balken beschriftet: unten der {{Gitterpunkt (x | y)|gp}}, oben die {{Höhe z|h}}. Die Höhe folgt aus der Gleichung der Ebene. Rechne eine Höhe selbst nach. Was bleibt übrig, wenn man nur die Spitzen der Balken zeichnet?'],
+  pl2: ['Von jedem Balken ist nur die Spitze geblieben: der {{Punkt (x | y | z)|h}} im Raum. Seine Koordinaten erfüllen die Gleichung. Was geschieht, wenn der Gitterabstand kleiner wird?'],
+  plF: ['Der Gitterabstand ist kleiner geworden: Die {{Punkte (x | y | z)|h}} liegen dichter und alle auf derselben, noch unsichtbaren Fläche. Was entsteht, wenn sie immer dichter liegen?'],
   plC: ['Aus den Punkten ist die {{ganze Ebene|E}} entstanden: Sie besteht aus allen Punkten (x | y | z), die die Gleichung erfüllen. Schalte links unter «Anzeigen» Achsenabschnitte und Spurgeraden ein oder gib eine weitere Ebene ein.'],
   vec: ['Gib links die Punkte A und B ein und drehe den Raum: Der {{Vektor AB|ab}} führt von A nach B; seine {{Komponenten|comp}} sind die Schritte in x-, y- und z-Richtung. Dazu die {{Ortsvektoren|pos}} und der {{Mittelpunkt M|M}}.', 'Ein Punkt A(a₁ | a₂ | a₃) hat den Ortsvektor OA. Der Verbindungsvektor ist AB = B − A (Spitze minus Fuss). Seine Länge |AB| = √(v₁² + v₂² + v₃²) ist der Abstand der Punkte, der Mittelpunkt ist M = ½(A + B).'],
   line: ['Gib links die Geraden g und h in Parameterform ein und drehe den Raum: Schneiden sie sich im {{Schnittpunkt S|S}}, sind sie parallel oder {{windschief|ws}}? Die {{Richtungsvektoren|dir}} entscheiden zuerst. Mit den Reglern t und s (oder «▶ t und s laufen lassen») wandern die Punkte {{X|X}} und {{Y|Y}} auf den Geraden: Jeder Parameterwert gibt genau einen Punkt.', 'Gerade in Parameterform: X = P + t·u mit Stützpunkt P und Richtungsvektor u. Zwei Geraden sind identisch, echt parallel, schneidend oder windschief. Prüfen: Sind u und v Vielfache? Sonst gleichsetzen: zwei Gleichungen lösen, die dritte prüfen.'],
@@ -38,7 +40,7 @@ const vgOn = () => typeof TD !== 'undefined' && TD.on && TD.view && TD.view !== 
 // Karte mit Rechenweg: in den Ansichten der Vektorgeometrie und beim Entdecken der Ebene (Balken über dem Gitter)
 const vgCardOn = () => vgOn() || (typeof TD !== 'undefined' && TD.on && typeof tdDisc === 'function' && !!tdDisc());
 // Überschrift: beim Entdecken der Ebene je nach Stufe, sonst die der Ansicht
-function vgHeadText() { const v = TD.view || 'pl', st = v === 'pl' && typeof tdDiscStage === 'function' ? tdDiscStage() : ''; return (st ? VG_DESC['pl' + st.toUpperCase()] : VG_DESC[v])[0]; }
+function vgHeadText() { const v = TD.view || 'pl', k = v === 'pl' && typeof tdDiscK === 'function' ? tdDiscK() : -1; return (k < 0 ? VG_DESC[v] : k >= 6 ? VG_DESC.plC : k >= 3 ? VG_DESC.plF : VG_DESC['pl' + k])[0]; }
 function vgHead() { if (typeof envHint === 'function') envHint('3d', vgHeadText(), () => VG.S); }
 
 // ── Zahlen und Vektoren als Text ──
@@ -117,20 +119,36 @@ function vgDiscCalc(E, step, R) {
 function vgDoc() {
   const d = Dif.DOC(), V = VG, v = TD.view;
   if ((v || 'pl') === 'pl') {
-    // Ebene entdecken: Gleichung nach z auflösen, Höhen über einigen Gitterpunkten ausrechnen, Probe mit einem Punkt
+    // Ebene entdecken Schritt für Schritt (tdDiscK): je Schritt eine Gruppe in der Farbe des Neuen im Bild; der aktuelle Schritt ist gerahmt.
     const it = tdDisc(); if (!it) return null;
-    const q = vgDiscCalc(it.pl, TD.bar.step, TD.range);
-    d.h('Höhe über einem Gitterpunkt');
-    d.p('Die Gleichung der Ebene nach $z$ auflösen:');
-    d.e(q.solve);
-    d.p('Die Koordinaten eines Gitterpunkts $(x\\,|\\,y)$ einsetzen. Das Ergebnis $z$ ist die **Höhe** des Balkens über diesem Punkt:');
-    q.ex.forEach(e => d.e(e.tex));
-    if (q.ex.some(e => e.z < 0)) d.p('Ist $z$ negativ, zeigt der Balken nach unten.');
-    const e0 = q.ex[q.ex.length - 1];
-    d.p('Die Spitze des Balkens ist der Punkt $(x\\,|\\,y\\,|\\,z)$. Probe mit dem Punkt $(' + [e0.x, e0.y, e0.z].map(c => '{' + vgT(c) + '}').join('\\,|\\,') + ')$:');
-    d.e(e0.check);
-    d.res('Die Koordinaten jeder Balkenspitze erfüllen die Gleichung.');
-    if (!(TD.bar.step > 0.5)) d.p('Je kleiner der Gitterabstand, desto dichter liegen die Punkte. Alle Punkte, deren Koordinaten die Gleichung erfüllen, bilden zusammen die **Ebene**.');
+    const k = Math.max(0, tdDiscK()), E = it.pl, R = TD.range, st = TD.bar.step;
+    // Beispiele immer auf dem Gitter mit Abstand 2, solange es im gezeichneten Gitter liegt: Die Zahlen bleiben beim Verfeinern dieselben
+    const exStep = k >= 3 && (!(st > 0) || Math.abs(2 / st - Math.round(2 / st)) < 1e-9) ? 2 : st;
+    const q = vgDiscCalc(E, exStep, R), e0 = q.ex[q.ex.length - 1], e1 = q.ex[1] || q.ex[0];
+    const pt = (x, y) => '(' + tdNum(x, 2) + ' | ' + tdNum(y, 2) + ')', H = TD_DISC_HUE;
+    const G = (hue, fill) => { const g = Dif.DOC(); fill(g); d.b.push({ k: 'sub', b: g.b, hue, cur: false }); };
+    const n = s0 => { const b = tdBars(E, R, s0); return b ? b.length : 0; };
+    d.h('Ebene Schritt für Schritt');
+    d.p('Gleichung der Ebene:'); d.e(tdPlaneTex(E));
+    G(it.p.color, g => { g.p('Über jedem Gitterpunkt $(x\\,|\\,y)$ steht ein Balken bis zur Ebene. Seine Höhe ist der $z$-Wert. Dafür die Gleichung nach $z$ auflösen:'); g.e(q.solve); });
+    let ask = 'Überlege zuerst: Wie hoch ist der Balken über dem Gitterpunkt ' + pt(e1.x, e1.y) + '? Decke dann die Beschriftung auf.';
+    if (k >= 1) {
+      G(H.lab, g => { g.p('Die Koordinaten eines Gitterpunkts einsetzen. Das Ergebnis ist die Höhe $z$ des Balkens:'); q.ex.forEach(x => g.e(x.tex)); if (q.ex.some(x => x.z < 0)) g.p('Ist $z$ negativ, zeigt der Balken nach unten.'); });
+      ask = 'Überlege zuerst: Was bleibt übrig, wenn man nur die Spitzen der Balken zeichnet? Decke es dann auf.';
+    }
+    if (k >= 2) {
+      G(H.pt, g => { g.p('Die Spitze des Balkens ist der Punkt $(x\\,|\\,y\\,|\\,z)$. Probe mit dem Punkt $(' + [e0.x, e0.y, e0.z].map(c => '{' + vgT(c) + '}').join('\\,|\\,') + ')$:'); g.e(e0.check); g.p('Die Koordinaten jeder Spitze erfüllen die Gleichung.'); });
+      ask = 'Überlege zuerst: Was geschieht, wenn der Gitterabstand kleiner wird? Decke es dann auf.';
+    }
+    if (k >= 3) {
+      // Gitterabstände bis zum aktuellen (von Hand eingestellt: der eingestellte), mit der Zahl der Punkte im gezeichneten Bereich
+      const ds = TD_DISC.slice(2, Math.min(k, 5) + 1).map(x => x.step); if (k <= 5) ds[ds.length - 1] = st;
+      G(H.pt, g => { g.p('Den Gitterabstand verkleinern: Die Punkte liegen immer dichter.'); ds.forEach(x => g.p('Gitterabstand $' + tdNum(x, 3).replace('−', '-') + '$: $' + n(x) + '$ Punkte')); });
+      ask = k < 5 ? 'Decke den nächsten, kleineren Gitterabstand auf.' : 'Überlege zuerst: Was entsteht, wenn die Punkte immer dichter liegen? Decke es dann auf.';
+    }
+    if (k >= 6) { G(it.p.color, g => { g.p('Alle Punkte $(x\\,|\\,y\\,|\\,z)$, deren Koordinaten die Gleichung erfüllen, bilden zusammen die **Ebene**:'); g.e(tdPlaneTex(E)); }); ask = ''; }
+    d.b[d.b.length - 1].cur = true;
+    if (ask) d.note(ask);
   } else if (v === 'vec') {
     const A = V.vA, B = V.vB, ab = V3.sub(B, A), M = V3.mul(V3.add(A, B), 0.5);
     d.h('Punkte und Vektoren');
@@ -351,14 +369,15 @@ function vgDock(w, h) {
 function vgCardRender() {
   const body = document.getElementById('dif-card-body'); if (!body || !vgCardOn() || !VG.show.card) return;
   const disc = vgOn() ? null : tdDisc();
-  const key = JSON.stringify(disc ? ['pl', disc.p.eq, disc.p.par, TD.bar.step, TD.range] : [TD.view, VG_KEYS.filter(k => k !== 'gt' && k !== 'gs').map(k => VG[k])]); if (key === VG.cardKey) return;   // t und s (wandernde Punkte) ändern den Rechenweg nicht
+  const key = JSON.stringify(disc ? ['pl', disc.p.eq, disc.p.par, TD.bar.step, TD.range, typeof tdDiscK === 'function' ? tdDiscK() : 0, disc.p.color] : [TD.view, VG_KEYS.filter(k => k !== 'gt' && k !== 'gs').map(k => VG[k])]); if (key === VG.cardKey) return;   // t und s (wandernde Punkte) ändern den Rechenweg nicht
   VG.cardKey = key;
   let d = null; try { d = vgDoc(); } catch (e) { d = null; }
   document.getElementById('dif-card-title').textContent = 'Rechenweg: ' + (VG_VIEWS.find(q => q[0] === (TD.view || 'pl')) || ['', ''])[1];
   body.innerHTML = d && typeof ST !== 'undefined' ? ST.renderDoc(d) : '<div class="sv"><div class="sv-p">Für diese Ansicht gibt es keinen Rechenweg.</div></div>';
   body.scrollTop = 0;
+  if (typeof ST !== 'undefined' && ST.scrollCur) ST.scrollCur(body);   // Entdecken: der neue Schritt soll sichtbar sein (breite Karte: Tabellen quer)
 }
-function vgCardLatex() { if (!vgCardOn()) return ''; try { return '% Rechenweg aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}\n' + Dif.docTex(vgDoc()); } catch (e) { return '% Fehler beim Erzeugen: ' + e.message; } }
+function vgCardLatex() { if (!vgCardOn()) return ''; try { const d = vgDoc(), col = d && d.b.some(b => b.k === 'sub' && b.hue); return '% Rechenweg aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb' + (col ? ',xcolor' : '') + '}\n' + Dif.docTex(d); } catch (e) { return '% Fehler beim Erzeugen: ' + e.message; } }
 function vgCapture() { const o = {}; VG_KEYS.forEach(k => { o[k] = VG[k]; }); return JSON.parse(JSON.stringify(o)); }
 function vgFix(o) {
   const d = vgDefaults();
@@ -422,7 +441,7 @@ function vgBuildUI() {
   VG_VIEWS.forEach(([id, nm]) => { const o = document.createElement('option'); o.value = id; o.textContent = nm; ui.sel.appendChild(o); });
   ui.sel.addEventListener('change', () => { TD.view = ui.sel.value; if (TD.view !== 'pl') vgFitRange(); vgChanged(); });
   ui.ex.addEventListener('change', () => { const i = ui.ex.value; ui.ex.value = ''; const e = (VG_EX[TD.view] || [])[+i]; if (!e) return; Object.keys(e[1]).forEach(k => { VG[k] = JSON.parse(JSON.stringify(e[1][k])); }); if (TD.view === 'dot' && !('sCross' in e[1])) VG.sCross = false; vgFix(VG); vgFitRange(); vgChanged(); });
-  const cl = document.getElementById('dif-card-close'); if (cl) cl.addEventListener('click', () => { if (!vgCardOn()) return; VG.show.card = false; vgChanged(); });
+  const cl = document.getElementById('dif-card-close'); if (cl) cl.addEventListener('click', () => { if (!vgCardOn()) return; VG.show.card = false; const bc = document.getElementById('td-b-card'); if (bc) bc.checked = false;   /* Häkchen in «Ebenen entdecken» mitführen */ vgChanged(); });
   vgRefreshUI();
 }
 function vgRefreshUI() {
@@ -441,9 +460,10 @@ function vgRefreshUI() {
   const B = ui.body; B.replaceChildren();
   const group = t => { const g = document.createElement('div'); g.className = 'subpanel-label'; g.style.marginTop = '8px'; g.textContent = t; B.appendChild(g); };
   const row = (label, el) => { const r = document.createElement('div'); r.className = 'settings-row'; r.style.gap = '8px'; const lb = document.createElement('label'); lb.textContent = label; lb.style.minWidth = '64px'; r.append(lb, el); B.appendChild(r); return r; };
-  const vec = (label, k, nonzero) => { const inp = document.createElement('input'); inp.type = 'text'; inp.value = VG[k].map(x => tdFrac(x).replace('−', '-')).join(' | '); inp.style.width = '130px'; inp.setAttribute('translate', 'no'); inp.placeholder = '1 | 2 | 3'; inp.addEventListener('change', () => { const p = vgParse3(inp.value); if (p && (!nonzero || V3.len(p) > 1e-9)) { VG[k] = p; vgFitRange(); } vgChanged(); }); row(label, inp); };
-  const txt = (label, k) => { const inp = document.createElement('input'); inp.type = 'text'; inp.value = VG[k]; inp.style.width = '130px'; inp.setAttribute('translate', 'no'); inp.addEventListener('change', () => { if (vgPlane(inp.value)) VG[k] = inp.value.trim(); vgChanged(); }); row(label, inp); };
-  const num = (label, k) => { const inp = document.createElement('input'); inp.type = 'text'; inp.value = tdFrac(VG[k]).replace('−', '-'); inp.style.width = '70px'; inp.addEventListener('change', () => { const x = vgNum(inp.value); if (x > 0) { VG[k] = x; vgFitRange(); } vgChanged(); }); row(label, inp); };
+  // Eingaben sind Formelfelder (j10Field, 02_core.js): Vektor «1 | 2 | 3», Ebenengleichung, Zahl
+  const vec = (label, k, nonzero) => { const inp = j10Field({ small: true, width: '150px', label, placeholder: '1 | 2 | 3', value: VG[k].map(x => tdFrac(x).replace('−', '-')).join(' | '), onChange: t => { const p = vgParse3(t); if (p && (!nonzero || V3.len(p) > 1e-9)) { VG[k] = p; vgFitRange(); } vgChanged(); } }); row(label, inp); };
+  const txt = (label, k) => { const inp = j10Field({ small: true, width: '150px', label, value: VG[k], onChange: t => { if (vgPlane(t)) VG[k] = t.trim(); vgChanged(); } }); row(label, inp); };
+  const num = (label, k) => { const inp = j10Field({ num: true, width: '80px', label, value: tdFrac(VG[k]).replace('−', '-'), onChange: t => { const x = vgNum(t); if (x > 0) { VG[k] = x; vgFitRange(); } vgChanged(); } }); row(label, inp); };
   const check = (label, k) => { const r = document.createElement('div'), lb = document.createElement('label'), cb = document.createElement('input'); r.className = 'settings-row'; cb.type = 'checkbox'; cb.checked = !!VG[k]; lb.append(cb, document.createTextNode(' ' + label)); cb.addEventListener('change', () => { VG[k] = cb.checked; if (k === 'sCross') vgFitRange(); vgChanged(); }); r.appendChild(lb); B.appendChild(r); };
   if (v === 'vec') { group('Punkte'); vec('A', 'vA'); vec('B', 'vB'); check('Ortsvektoren zeigen', 'vPos'); check('Komponenten (Weg entlang der Achsen)', 'vQuad'); }
   else if (v === 'line') {

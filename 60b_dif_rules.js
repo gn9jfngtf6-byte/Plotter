@@ -416,6 +416,7 @@
   const opTex = op => (/^[A-Za-z]/.test(op) && !/\\/.test(op) ? '\\text{\\small ' + escTxt(op) + '}' : '{\\scriptstyle ' + op.replace(/^\$|\$$/g, '') + '}');
   function docTex(d, depth) {
     const out = [];
+    if (!depth) { try { const w = (typeof JCheck !== 'undefined' && d && d.b) ? JCheck.docNote(d) : null; if (w) out.push('\\noindent\\emph{' + texInline(w.t) + '}\\par'); } catch (e) { /* die Kontrolle darf nie stören */ } }
     d.b.forEach(b => {
       switch (b.k) {
         case 'h': out.push('\\medskip\\noindent\\textbf{' + texInline(b.t) + '}\\par'); break;
@@ -427,7 +428,12 @@
         case 'res': out.push('\\noindent\\fbox{\\parbox{0.92\\linewidth}{' + texInline(b.t) + '}}\\par\\medskip'); break;
         case 'note': out.push('\\noindent\\emph{' + texInline(b.t) + '}\\par'); break;
         case 'sit': out.push('\\noindent\\fbox{\\parbox{0.92\\linewidth}{\\textbf{Situation:} ' + texInline(b.t) + (b.q ? '\\\\[2pt]\\textbf{Gefragt:} ' + texInline(b.q) : '') + '}}\\par\\medskip'); break;
-        case 'sub': out.push('\\begin{quote}', docTex({ b: b.b }, (depth || 0) + 1), '\\end{quote}'); break;
+        case 'sub': {
+          // Schritt mit Farbe (Entdecken): Formeln in der Farbe des Schritts, braucht \usepackage{xcolor}
+          const hx = b.hue && /^#[0-9a-fA-F]{6}$/.test(b.hue) ? b.hue.slice(1).toUpperCase() : '';
+          const bb = hx ? b.b.map(x => (x.k === 'e' ? Object.assign({}, x, { t: '\\color[HTML]{' + hx + '}' + x.t }) : x)) : b.b;
+          out.push('\\begin{quote}', docTex({ b: bb }, (depth || 0) + 1), '\\end{quote}'); break;
+        }
         case 'tab': {
           // liegende Tabellen mit vielen Spalten (Vorzeichentabellen) auf mehrere Teile verteilen, damit sie auf die Seite passen
           const n = b.head.length, all = [b.head].concat(b.rows);

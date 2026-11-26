@@ -36,6 +36,7 @@ const GEO_EPS = 1e-9;
 let geoObjs = [];            // alle Objekte in Abhängigkeits-Reihenfolge
 let geoSeq = 0;              // Zähler für neue IDs
 let geoVals = Object.create(null);   // id → berechneter Wert (oder null)
+let geoTpl = null;           // geladene Vorlage: { id, r: {Rolle: Objekt-Id}, card } — Grundlage der Karte «Musterlösung» (27b_geo_tpl.js)
 
 const GEO_FILE_VERSION = 1;
 
@@ -478,7 +479,13 @@ function geoRecompute() {
   geoVals = V;
   return V;
 }
-function geoReset() { geoObjs = []; geoSeq = 0; geoVals = Object.create(null); }
+function geoReset() { geoObjs = []; geoSeq = 0; geoVals = Object.create(null); geoTpl = null; }
+// Vorlage merken (nach geoPreset): Rollen = Namen der Objekte, mit denen die Musterlösung rechnet
+function geoTplSet(id, roles) { geoTpl = id && roles ? { id: String(id), r: Object.assign({}, roles), card: true } : null; }
+function geoTplGet() { return geoTpl; }
+// Die Vorlage gilt, solange alle ihre Objekte noch vorhanden sind (Löschen eines davon blendet die Karte aus, Rückgängig bringt sie zurück)
+function geoTplActive() { return !!geoTpl && Object.keys(geoTpl.r).every(k => !!geoGet(geoTpl.r[k])); }
+function geoTplCard(on) { if (geoTpl) geoTpl.card = !!on; }
 function geoGet(id) { return geoObjs.find(o => o.id === id) || null; }
 function geoVal(id) { return geoVals[id] || null; }
 function geoGetVals() { return geoVals; }
@@ -577,12 +584,14 @@ function geoFreeRoots(id) {
   })(id);
   return [...out];
 }
-function geoCapture() { return JSON.parse(JSON.stringify({ v: GEO_FILE_VERSION, seq: geoSeq, objs: geoObjs })); }
+function geoCapture() { const s = { v: GEO_FILE_VERSION, seq: geoSeq, objs: geoObjs }; if (geoTpl) s.tpl = geoTpl; return JSON.parse(JSON.stringify(s)); }
 function geoApply(s) {
   if (!s || !Array.isArray(s.objs)) { geoReset(); return; }
   const sc = JSON.parse(JSON.stringify(s));
   geoObjs = sc.objs.filter(o => o && o.id && o.t in GEO_ARITY && Array.isArray(o.a));
   geoSeq = Math.max(sc.seq || 0, ...geoObjs.map(o => parseInt(String(o.id).slice(1), 10) || 0), 0);
+  { const t = sc.tpl, ok = t && typeof t.id === 'string' && GEO_PRESETS.some(p => p.id === t.id) && t.r && typeof t.r === 'object' && Object.keys(t.r).every(k => typeof t.r[k] === 'string');
+    geoTpl = ok ? { id: t.id, r: Object.assign({}, t.r), card: t.card !== false } : null; }
   geoRecompute();
 }
 
@@ -718,12 +727,13 @@ function geoPreset(id, frame) {
   const X = x => f.cx + x * f.u, Y = y => f.cy + y * f.u;
   const P = (x, y, nm, o) => geoAddPoint(X(x), Y(y), Object.assign({ name: nm }, o));
   const aux = { aux: true };
-  const made = [];
+  const made = [], RL = {};          // RL: Rollen für die Musterlösung (Name → Objekt-Id)
   const rec = id2 => { made.push(id2); return id2; };
   const triangle = (A0, B0, C0) => {
     const A = rec(P(A0[0], A0[1], 'A')), B = rec(P(B0[0], B0[1], 'B')), C = rec(P(C0[0], C0[1], 'C'));
     const poly = rec(geoAdd('poly', [A, B, C], { name: 'ABC', stroke: false }));
     const sa = rec(geoAdd('seg', [B, C], { name: 'a' })), sb = rec(geoAdd('seg', [C, A], { name: 'b' })), sc = rec(geoAdd('seg', [A, B], { name: 'c' }));
+    Object.assign(RL, { A, B, C });
     return { A, B, C, poly, sa, sb, sc };
   };
   const tri0 = [[-6, -4], [6, -4], [2, 4]];
@@ -737,35 +747,35 @@ function geoPreset(id, frame) {
     case 'circum': {
       const T = triangle(...tri0);
       const m1 = rec(geoAdd('pbis', [T.A, T.B], aux)), m2 = rec(geoAdd('pbis', [T.B, T.C], aux)), m3 = rec(geoAdd('pbis', [T.C, T.A], aux));
-      const U = rec(geoAdd('inter', [m1, m2], { n: 0, name: 'U' }));
-      rec(geoAdd('circ3', [T.A, T.B, T.C], { name: 'k' }));
+      RL.U = rec(geoAdd('inter', [m1, m2], { n: 0, name: 'U' }));
+      RL.k = rec(geoAdd('circ3', [T.A, T.B, T.C], { name: 'k' }));
       break;
     }
     case 'alt': {
       const T = triangle(...tri0);
       const ha = rec(geoAdd('perpl', [T.A, T.sa], aux)), hb = rec(geoAdd('perpl', [T.B, T.sb], aux)), hc = rec(geoAdd('perpl', [T.C, T.sc], aux));
-      rec(geoAdd('inter', [ha, hb], { n: 0, name: 'H' }));
+      RL.H = rec(geoAdd('inter', [ha, hb], { n: 0, name: 'H' }));
       break;
     }
     case 'median': {
       const T = triangle(...tri0);
       const Ma = rec(geoAdd('mid', [T.B, T.C], { name: 'Ma' })), Mb = rec(geoAdd('mid', [T.C, T.A], { name: 'Mb' })), Mc = rec(geoAdd('mid', [T.A, T.B], { name: 'Mc' }));
       rec(geoAdd('seg', [T.A, Ma], { aux: true, name: 'sa' })); rec(geoAdd('seg', [T.B, Mb], { aux: true, name: 'sb' })); rec(geoAdd('seg', [T.C, Mc], { aux: true, name: 'sc' }));
-      rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'centroid', name: 'S' }));
+      RL.S = rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'centroid', name: 'S' }));
       break;
     }
     case 'incirc': {
       const T = triangle(...tri0);
       rec(geoAdd('abis', [T.B, T.A, T.C], aux)); rec(geoAdd('abis', [T.C, T.B, T.A], aux)); rec(geoAdd('abis', [T.A, T.C, T.B], aux));
-      rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'incenter', name: 'I' }));
-      rec(geoAdd('incirc', [T.A, T.B, T.C], { name: 'k' }));
+      RL.I = rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'incenter', name: 'I' }));
+      RL.k = rec(geoAdd('incirc', [T.A, T.B, T.C], { name: 'k' }));
       break;
     }
     case 'euler': {
       const T = triangle(...tri0);
       const U = rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'circum', name: 'U' })), S = rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'centroid', name: 'S' }));
       const H = rec(geoAdd('ctr', [T.A, T.B, T.C], { k: 'ortho', name: 'H' }));
-      rec(geoAdd('line', [U, H], { name: 'e', color: '#be185d' }));
+      RL.e = rec(geoAdd('line', [U, H], { name: 'e', color: '#be185d' })); Object.assign(RL, { U, S, H });
       rec(geoAdd('circ3', [T.A, T.B, T.C], { name: 'k', aux: true }));
       break;
     }
@@ -775,6 +785,7 @@ function geoPreset(id, frame) {
       const Pp = rec(geoAdd('pton', [k], { n: 1.15, name: 'C' }));
       rec(geoAdd('seg', [A, B], { name: 'c' })); rec(geoAdd('seg', [A, Pp], { name: 'b' })); rec(geoAdd('seg', [B, Pp], { name: 'a' }));
       rec(geoAdd('ang', [A, Pp, B], { name: 'γ' }));
+      Object.assign(RL, { A, B, C: Pp, k });
       break;
     }
     case 'periph': {
@@ -785,6 +796,7 @@ function geoPreset(id, frame) {
       rec(geoAdd('seg', [M, A], { name: 'MA', aux: true })); rec(geoAdd('seg', [M, B], { name: 'MB', aux: true }));
       rec(geoAdd('seg', [Pp, A], { name: 'PA' })); rec(geoAdd('seg', [Pp, B], { name: 'PB' }));
       rec(geoAdd('ang', [A, M, B], { name: 'ω' })); rec(geoAdd('ang', [A, Pp, B], { name: 'φ' }));
+      Object.assign(RL, { M, A, B, P: Pp, k });
       break;
     }
     case 'tangent': {
@@ -795,15 +807,17 @@ function geoPreset(id, frame) {
       const T1 = rec(geoAdd('inter', [t1, k], { n: 0, name: 'T1' })), T2 = rec(geoAdd('inter', [t2, k], { n: 0, name: 'T2' }));
       rec(geoAdd('seg', [M, T1], { aux: true, name: 'r1' })); rec(geoAdd('seg', [M, T2], { aux: true, name: 'r2' }));
       rec(geoAdd('ang', [M, T1, Pp], { name: 'α' }));
+      Object.assign(RL, { M, k, P: Pp, T1, T2 });
       break;
     }
     case 'ellipse': {
       const F1 = rec(P(-4, 0, 'F₁')), F2 = rec(P(4, 0, 'F₂')), Pp = rec(P(0, 4, 'S'));
-      const e = rec(geoAdd('ellf', [F1, F2, Pp], { name: 'e' }));
+      const e = rec(geoAdd('ellf', [F1, F2, Pp], { name: 'k' }));
       const Q = rec(geoAdd('pton', [e], { n: 0.8, name: 'Q' }));
       const s1 = rec(geoAdd('seg', [Q, F1], { name: 'r₁' })), s2 = rec(geoAdd('seg', [Q, F2], { name: 'r₂' }));
       rec(geoAdd('msum', [s1, s2], { name: 'r₁+r₂' }));
       rec(geoAdd('tang', [Q, e], { n: 0, name: 't', aux: true }));
+      Object.assign(RL, { F1, F2, S: Pp, k: e, Q });
       break;
     }
     case 'pyth': {
@@ -816,42 +830,44 @@ function geoPreset(id, frame) {
       };
       const s1 = sq(C, A, 'Q₁'), s2 = sq(A, B, 'Q₃'), s3 = sq(B, C, 'Q₂');
       rec(geoAdd('msum', [s1, s3], { name: 'Q₁+Q₂' }));
+      Object.assign(RL, { A, B, C });
       break;
     }
     case 'vadd': {
       const O = rec(P(-4, -2, 'O')), A = rec(P(0, 2, 'A')), B = rec(P(2, -4, 'B'));
       const u = rec(geoAdd('vec', [O, A], { name: 'u' })), v = rec(geoAdd('vec', [O, B], { name: 'v' }));
-      rec(geoAdd('vadd', [u, v], { name: 'u+v' }));
+      RL.s = rec(geoAdd('vadd', [u, v], { name: 'u+v' })); Object.assign(RL, { O, A, B });
       break;
     }
     case 'vdot': {
       const O = rec(P(-4, -2, 'O')), A = rec(P(4, 2, 'A')), B = rec(P(2, -4, 'B'));
       const u = rec(geoAdd('vec', [O, A], { name: 'u' })), v = rec(geoAdd('vec', [O, B], { name: 'v' }));
-      rec(geoAdd('dot', [u, v], { name: 'u·v' }));
-      rec(geoAdd('vproj', [u, v], { name: 'u∥', color: '#d97706' }));
+      RL.d = rec(geoAdd('dot', [u, v], { name: 'u·v' }));
+      RL.p = rec(geoAdd('vproj', [u, v], { name: 'u∥', color: '#d97706' })); Object.assign(RL, { O, A, B });
       break;
     }
     case 'mirror': {
       const T = triangle([-6, 0], [-2, 0], [-4, 4]);
       const G1 = rec(P(2, -4, 'G₁', aux)), G2_ = rec(P(2, 6, 'G₂', aux));
       const g = rec(geoAdd('line', [G1, G2_], { name: 'g', color: '#be185d' }));
-      rec(geoAdd('xf', [T.poly, g], { k: 'refl', name: 'A′B′C′' }));
+      RL.img = rec(geoAdd('xf', [T.poly, g], { k: 'refl', name: 'A′B′C′' })); Object.assign(RL, { G1, G2: G2_, g });
       break;
     }
     case 'rotate': {
       const T = triangle([-6, 0], [-2, 0], [-4, 4]);
       const Z = rec(P(2, -2, 'Z'));
-      rec(geoAdd('xf', [T.poly, Z], { k: 'rot', n: 60, name: 'A′B′C′' }));
+      RL.img = rec(geoAdd('xf', [T.poly, Z], { k: 'rot', n: 60, name: 'A′B′C′' })); RL.Z = Z;
       break;
     }
     case 'dilate': {
       const T = triangle([2, 0], [4, 0], [2, 2]);
       const Z = rec(P(-2, -2, 'Z'));
-      rec(geoAdd('xf', [T.poly, Z], { k: 'dil', n: 2, name: 'A′B′C′' }));
+      RL.img = rec(geoAdd('xf', [T.poly, Z], { k: 'dil', n: 2, name: 'A′B′C′' })); RL.Z = Z;
       break;
     }
     default: return [];
   }
+  made.roles = RL;
   return made;
 }
 
@@ -859,5 +875,5 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = { G2, geoReset, geoAdd, geoAddPoint, geoRecompute, geoGet, geoVal, geoGetVals, geoAll, geoRemove,
     geoDependents, geoFreeRoots, geoCapture, geoApply, geoDescribe, geoNum, geoIntersections, geoTangents, geoProjectParam,
     geoPointOn, geoMatrix, geoMapVal, geoCircumcenter, geoIncenter, geoLineEq, geoCircEq, geoEllEq, geoPreset, GEO_PRESETS,
-    geoNumSpecs, geoTypeLabel, geoQuad, geoLineCircle, geoCircleCircle, geoLineEllipse, geoCurveCurve, geoLineLine };
+    geoNumSpecs, geoTypeLabel, geoTplSet, geoTplGet, geoTplActive, geoTplCard, geoQuad, geoLineCircle, geoCircleCircle, geoLineEllipse, geoCurveCurve, geoLineLine };
 }

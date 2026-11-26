@@ -4,10 +4,11 @@
 // Gleiche Bauweise wie 94_exp_draw.js (Hilfen aus 81_lin_draw.js und 61_dif_draw.js). Die x-Achse der Graphen trägt
 // Vielfache von π (difFrame mit xstep/xfmt) oder Grad; der Einheitskreis ist ein eigener quadratischer Rahmen (gleicher Massstab).
 //
-// Ansichten:  circ  Einheitskreis → Sinus und Kosinus (ziehbarer Punkt P, Bogen, Sinus- und Kosinuskurve, Tabelle besonderer Winkel)
+// Ansichten:  circ  Einheitskreis → Sinus und Kosinus (ziehbarer Punkt P, Bogen, Sinus- und/oder Kosinuskurve (C.fn), Tabelle besonderer Winkel)
 //             gen   allgemeine Sinusfunktion a·sin(b(x − c)) + d (Griffe S, A, T; Verwandlung der Grundfunktion mit Animation)
 //             tan   Tangens am Einheitskreis (Tangentenabschnitt), Graph mit Polstellen, Beziehungen
-// Kontext C: {view, deg, unit ('deg'|'rad'), F, tt, win, fs, exp, smooth, show}
+//             disc  Sinus oder Kosinus Schritt für Schritt entdecken: Dreieck vom Kreis in den Graphen, Punkt für Punkt zur Kurve (tr62)
+// Kontext C: {view, deg, unit ('deg'|'rad'), fn ('both'|'sin'|'cos'), F, tt, win, fs, exp, smooth, show}
 // Farben: Sinus rot, Kosinus blau, Tangens grün, Winkel violett, Grundfunktion grau, Asymptoten rot gestrichelt.
 // ═══════════════════════════════════════════════════════════════════
 const TR_S = ST_R, TR_C = ST_B, TR_T = ST_G, TR_A = ST_V, TR_P = ST_O;
@@ -36,22 +37,30 @@ function trigCircleFrame(S, r, C, s, title) {
 }
 // Einheitskreis und Graph nebeneinander, auf gleicher Höhe und im gleichen Massstab in y (Fenster [−s, s]):
 // So liegt P auf dem Kreis genau auf der Höhe seines Funktionswerts im Graphen; eine gestrichelte Linie verbindet beide.
-// Rechts daneben (falls Platz) die Tabelle; ohne Rechenweg-Karte darunter die Formelzeilen.
+// Die Graphen bekommen die ganze restliche Breite (tr61): Die Tabelle besonderer Winkel steht in der Rechenweg-Karte,
+// ohne Karte darunter neben den Formelzeilen.
 function trigBand(W, H, C, tab) {
   const fs = C.fs, pad = Math.round(Math.min(W, H) * 0.02) + 6, head = fs * 2, gap = fs * 1.2;
   const below = C.cardOpen ? 0 : 0.34;
   const rowH = (H - 2 * pad) * (1 - below) - (below ? pad : 0);
   const side = Math.max(60, Math.min(rowH - fs * 2.5 - head, (W - 2 * pad) * 0.4 - fs * 3.9));
+  // Schmales Fenster (Handy): Kreis über dem Graphen, wenn beide so grösser werden (tr62). Beide Rahmen gleich hoch → gleicher Massstab in y.
+  const hb = ((H - 2 * pad) * (1 - below) - (below ? pad : 0) - pad) / 2, sideB = Math.min(hb - fs * 2.5 - head, W - 2 * pad - fs * 3.9);
+  if (W < 600 && sideB > side * 1.1) {
+    const hh = sideB + fs * 2.5 + head, rc = { x: pad, y: pad, w: W - 2 * pad, h: hh }, rg = { x: pad, y: pad + hh + pad, w: W - 2 * pad, h: hh };
+    const low = below || C.exp ? { x: pad, y: rg.y + hh + pad, w: W - 2 * pad, h: H - (rg.y + hh + pad) - pad } : null;
+    let rl = null, rt = null;
+    if (low && low.h > fs * 3) { if (tab) { rl = { x: low.x, y: low.y, w: low.w * 0.58, h: low.h }; rt = { x: low.x + low.w * 0.6, y: low.y, w: low.w * 0.4, h: low.h }; } else rl = low; }
+    return { rc, rg, rt, rl, stack: true };
+  }
   const h = side + fs * 2.5 + head, cw = side + fs * 3.9;
   const rc = { x: pad, y: pad, w: cw, h };
-  const tw = tab ? 15.6 * fs : 0, rest = W - 2 * pad - cw - gap;
-  const tabRight = tab && rest - tw - gap >= 320;
-  const rg = { x: pad + cw + gap, y: pad, w: rest - (tabRight ? tw + gap : 0), h };
-  const rt = tabRight ? { x: W - pad - tw, y: pad + head * 0.5, w: tw, h: Math.max(h, rowH) } : null;
+  const rest = W - 2 * pad - cw - gap;
+  const rg = { x: pad + cw + gap, y: pad, w: rest, h };
   const low = below || C.exp ? { x: pad, y: pad + h + pad, w: W - 2 * pad, h: H - (pad + h + pad) - pad } : null;
-  let rl = null, rt2 = null;
-  if (low && low.h > fs * 3) { if (tab && !tabRight) { rl = { x: low.x, y: low.y, w: low.w * 0.58, h: low.h }; rt2 = { x: low.x + low.w * 0.6, y: low.y, w: low.w * 0.4, h: low.h }; } else rl = low; }
-  return { rc, rg, rt: rt || rt2, rl };
+  let rl = null, rt = null;
+  if (low && low.h > fs * 3) { if (tab) { rl = { x: low.x, y: low.y, w: low.w * 0.58, h: low.h }; rt = { x: low.x + low.w * 0.6, y: low.y, w: low.w * 0.4, h: low.h }; } else rl = low; }
+  return { rc, rg, rt, rl };
 }
 const trAngLab = (C, deg) => (C.unit === 'deg' ? Trig.degTex(deg) : Trig.radTex(deg));
 // Bogen um O mit Radius rad (Welt) von 0 bis φ
@@ -64,7 +73,8 @@ function trigArc(S, m, rad, deg, o) {
 // ═════════════ Einheitskreis → Sinus und Kosinus ═════════════
 function trigSceneCirc(S, W, H, C) {
   const fs = C.fs, deg = C.deg, x = Trig.deg2rad(deg), sn = Math.sin(x), cs = Math.cos(x), v = Trig.vals(deg), wide = W >= 820;
-  const B = trigBand(W, H, C, C.show.tab), s0 = 1.35;
+  const B = trigBand(W, H, C, C.show.tab), s0 = 1.25;
+  const fn = C.fn === 'sin' || C.fn === 'cos' ? C.fn : 'both', sOn = fn !== 'cos', cOn = fn !== 'sin';   // nur Sinus, nur Kosinus oder beide
   void wide;
   // Kreis
   const mc = trigCircleFrame(S, B.rc, C, s0, '\\text{Einheitskreis}\\quad\\col{v}{\\varphi=' + trAngLab(C, deg) + '}');
@@ -73,34 +83,35 @@ function trigSceneCirc(S, W, H, C) {
   trigArc(S, mc, 0.28, deg, { col: TR_A, lw: 2 });
   if (Math.abs(deg) > 8) S.rich(mc.X(0.42 * Math.cos(x / 2)), mc.Y(0.42 * Math.sin(x / 2)), '\\col{v}{\\varphi}', { size: fs, col: 'T', al: 'c', bs: 'm' });
   difSeg(S, mc, 0, 0, cs, sn, { col: 'T', lw: 1.4 });
-  if (C.show.cos) difSeg(S, mc, 0, 0, cs, 0, { col: TR_C, lw: 3.4 });
-  difSeg(S, mc, cs, 0, cs, sn, { col: TR_S, lw: 3.4 });
-  if (C.show.cos) S.rich(mc.X(cs / 2), mc.Y(0) + (sn >= 0 ? fs * 1.0 : -fs * 1.0), '\\col{b}{\\cos\\varphi}', { size: fs * 0.95, col: 'T', al: 'c', bs: 'm' });
-  S.rich(mc.X(cs) + (cs >= 0 ? fs * 0.5 : -fs * 0.5), mc.Y(sn / 2), '\\col{r}{\\sin\\varphi}', { size: fs * 0.95, col: 'T', al: cs >= 0 ? 'l' : 'r', bs: 'm' });
+  if (cOn) difSeg(S, mc, 0, 0, cs, 0, { col: TR_C, lw: 3.4 });
+  if (sOn) difSeg(S, mc, cs, 0, cs, sn, { col: TR_S, lw: 3.4 });
+  if (cOn) S.rich(mc.X(cs / 2), mc.Y(0) + (sn >= 0 ? fs * 1.0 : -fs * 1.0), '\\col{b}{\\cos\\varphi}', { size: fs * 0.95, col: 'T', al: 'c', bs: 'm' });
+  if (sOn) S.rich(mc.X(cs) + (cs >= 0 ? fs * 0.5 : -fs * 0.5), mc.Y(sn / 2), '\\col{r}{\\sin\\varphi}', { size: fs * 0.95, col: 'T', al: cs >= 0 ? 'l' : 'r', bs: 'm' });
   linPt(S, mc, null, 0, 0, C, { fill: 'T', r: 3 });
   linPt(S, mc, 'P', cs, sn, C, { fill: TR_A, r: 6, lab: '\\col{v}{P(' + linFmtS(cs) + '\\,|\\,' + linFmtS(sn) + ')}', lines: [[cs, sn], [1, 0], [0, 1]], w: fs * 8 });
   // Tabelle besonderer Winkel unter dem Kreis
   const tb = B.rt;
   if (tb && tb.h > fs * 7 && C.show.tab) {
     const angs = [0, 30, 45, 60, 90, 180, 270];
-    const rows = angs.map(a => { const q = Trig.vals(a); return [a + '^\\circ', Trig.radTex(a), '\\col{r}{' + q.sinT + '}', '\\col{b}{' + q.cosT + '}']; });
-    linTab(S, tb, [{ h: '\\varphi', w: 3.4 }, { h: '\\text{Bogen}', w: 3.6 }, { h: '\\sin\\varphi', w: 4 }, { h: '\\cos\\varphi', w: 4 }], rows, angs.indexOf(Trig.norm(deg)), C);
+    const rows = angs.map(a => { const q = Trig.vals(a); return [a + '^\\circ', Trig.radTex(a)].concat(sOn ? ['\\col{r}{' + q.sinT + '}'] : [], cOn ? ['\\col{b}{' + q.cosT + '}'] : []); });
+    linTab(S, tb, [{ h: '\\varphi', w: 3.4 }, { h: '\\text{Bogen}', w: 3.6 }].concat(sOn ? [{ h: '\\sin\\varphi', w: 4 }] : [], cOn ? [{ h: '\\cos\\varphi', w: 4 }] : []), rows, angs.indexOf(Trig.norm(deg)), C);
   }
   // Graph
   const degU = C.unit === 'deg', k = degU ? 180 / Math.PI : 1, X = degU ? deg : x;
   const T0 = degU ? { x0: -40, x1: 400, y0: -1.6, y1: 1.6 } : { x0: -0.7, x1: 2 * Math.PI + 0.7, y0: -1.6, y1: 1.6 };
   const win = Object.assign({}, trigWindow(C, B.rg, T0, [[X, sn], [X, cs]], 'circ' + C.unit), { y0: -s0, y1: s0 });   // gleiche Höhe wie der Kreis
   const ax = trigAxis(C, win, B.rg.w - fs * 3.9);
-  const mg = difFrame(S, B.rg, win, C, Object.assign({ title: '\\col{r}{y=\\sin x}' + (C.show.cos ? '\\quad\\col{b}{y=\\cos x}' : ''), xlab: degU ? '\\varphi' : 'x', ylab: 'y' }, ax));
+  const mg = difFrame(S, B.rg, win, C, Object.assign({ title: [sOn ? '\\col{r}{y=\\sin x}' : '', cOn ? '\\col{b}{y=\\cos x}' : ''].filter(Boolean).join('\\quad'), xlab: degU ? '\\varphi' : 'x', ylab: 'y' }, ax));
   S.maps.main = mg;
-  if (C.show.cos) difCurve(S, mg, difRaw(t => Math.cos(t / k), Math.abs(k - 180 / Math.PI) < 1e-9 ? 'cos(x*pi/180)' : 'cos(x/' + difRN(k) + ')'), { hl: 'cos', col: TR_C, lw: 2.2, exp: C.exp });
-  difCurve(S, mg, difRaw(t => Math.sin(t / k), Math.abs(k - 180 / Math.PI) < 1e-9 ? 'sin(x*pi/180)' : 'sin(x/' + difRN(k) + ')'), { hl: 'sin', col: TR_S, lw: 2.6, exp: C.exp });
+  if (cOn) difCurve(S, mg, difRaw(t => Math.cos(t / k), Math.abs(k - 180 / Math.PI) < 1e-9 ? 'cos(x*pi/180)' : 'cos(x/' + difRN(k) + ')'), { hl: 'cos', col: TR_C, lw: 2.2, exp: C.exp });
+  if (sOn) difCurve(S, mg, difRaw(t => Math.sin(t / k), Math.abs(k - 180 / Math.PI) < 1e-9 ? 'sin(x*pi/180)' : 'sin(x/' + difRN(k) + ')'), { hl: 'sin', col: TR_S, lw: 2.6, exp: C.exp });
   difSeg(S, mg, X, win.y0, X, win.y1, { col: TR_A, lw: 1.2, dash: true, a: 0.8 });
-  difSeg(S, mg, X, 0, X, sn, { col: TR_S, lw: 3.2 });
-  if (C.show.cos) linPt(S, mg, 'GC', X, cs, C, { fill: TR_C, r: 5, lab: Math.abs(sn - cs) < 0.25 ? undefined : '\\col{b}{' + linFmtS(cs) + '}', lines: [[1, -Math.sin(x) * (degU ? 1 / k : 1)], [0, 1]], w: fs * 4 });
+  if (sOn) difSeg(S, mg, X, 0, X, sn, { col: TR_S, lw: 3.2 });
+  else difSeg(S, mg, X, 0, X, cs, { col: TR_C, lw: 3.2 });                                       // nur Kosinus: sein Wert als Strecke
+  if (cOn) linPt(S, mg, 'GC', X, cs, C, { fill: TR_C, r: sOn ? 5 : 5.6, lab: !sOn ? '\\col{b}{\\cos\\varphi=' + linFmtS(cs) + '}' : Math.abs(sn - cs) < 0.25 ? undefined : '\\col{b}{' + linFmtS(cs) + '}', lines: [[1, -Math.sin(x) * (degU ? 1 / k : 1)], [0, 1]], w: sOn ? fs * 4 : fs * 7, dx: sOn ? undefined : fs * 4.4, dy: sOn ? undefined : (cs >= 0 ? -fs * 1.3 : fs * 1.3) });
   // Verbindung: P auf dem Kreis – Funktionswert im Graphen (gleiche Höhe)
-  if (X >= win.x0 && X <= win.x1) S.line(mc.X(cs), mc.Y(sn), mg.X(X), mg.Y(sn), { col: TR_S, lw: 1.2, dash: true, a: 0.55, noclip: true });
-  linPt(S, mg, 'G', X, sn, C, { fill: TR_S, r: 5.6, lab: '\\col{r}{\\sin\\varphi=' + linFmtS(sn) + '}', dx: fs * 4.4, dy: sn >= 0 ? -fs * 1.3 : fs * 1.3, w: fs * 7 });   // rechts oberhalb: nicht auf der Verbindungslinie
+  if (sOn && !B.stack && X >= win.x0 && X <= win.x1) S.line(mc.X(cs), mc.Y(sn), mg.X(X), mg.Y(sn), { col: TR_S, lw: 1.2, dash: true, a: 0.55, noclip: true });
+  if (sOn) linPt(S, mg, 'G', X, sn, C, { fill: TR_S, r: 5.6, lab: '\\col{r}{\\sin\\varphi=' + linFmtS(sn) + '}', dx: fs * 4.4, dy: sn >= 0 ? -fs * 1.3 : fs * 1.3, w: fs * 7 });   // rechts oberhalb: nicht auf der Verbindungslinie
   if (B.rl) difLines(S, B.rl, Trig.sceneLines(Trig.st.circ(deg)), C, { max: fs * 1.12 });
 }
 
@@ -174,7 +185,7 @@ function trigSceneTan(S, W, H, C) {
   difCurve(S, mg, difRaw(t => Math.tan(t / k), Math.abs(k - 180 / Math.PI) < 1e-9 ? 'tan(x*pi/180)' : 'tan(x/' + difRN(k) + ')'), { hl: 'f', col: TR_T, lw: 2.6, exp: C.exp });
   difSeg(S, mg, X, win.y0, X, win.y1, { col: TR_A, lw: 1.2, dash: true, a: 0.8 });
   if (!v.pole && Math.abs(tn) < 100) { difSeg(S, mg, X, 0, X, tn, { col: TR_T, lw: 3.2 }); linPt(S, mg, 'G', X, tn, C, { fill: TR_T, r: 5.6, lab: '\\col{g}{\\tan\\varphi' + (v.exact ? '=' : '\\approx') + linFmtS(tn) + '}', lines: [[1, (1 + tn * tn) * (degU ? 1 / k : 1)], [0, 1], [1, 0]], w: fs * 7 }); }
-  if (!v.pole && Math.abs(tn) <= big && X >= win.x0 && X <= win.x1) S.line(mc.X(1), mc.Y(tn), mg.X(X), mg.Y(tn), { col: TR_T, lw: 1.2, dash: true, a: 0.55, noclip: true });   // Tangentenabschnitt – Funktionswert
+  if (!v.pole && !B.stack && Math.abs(tn) <= big && X >= win.x0 && X <= win.x1) S.line(mc.X(1), mc.Y(tn), mg.X(X), mg.Y(tn), { col: TR_T, lw: 1.2, dash: true, a: 0.55, noclip: true });   // Tangentenabschnitt – Funktionswert
   if (B.rl) difLines(S, B.rl, Trig.sceneLines(Trig.st.tan(deg)), C, { max: fs * 1.12 });
 }
 
@@ -242,7 +253,80 @@ function trigSceneTri(S, W, H, C) {
     amb ? { s: 'a<b\\text{: zwei Dreiecke möglich}', col: ST_R, size: 0.9 } : null].filter(x => x !== undefined), C, { max: fs * 1.15 });
 }
 
-const TRIG_SCENES = { circ: trigSceneCirc, gen: trigSceneGen, tan: trigSceneTan, rt: trigSceneRt, tri: trigSceneTri };
+// ═════════════ Sinus (Kosinus) Schritt für Schritt entdecken (tr62) ═════════════
+// Links das rechtwinklige Dreieck unter P im Einheitskreis, rechts dasselbe Dreieck über dem Winkel φ. Beim Aufdecken gleitet es
+// vom Kreis in den Graphen (C.dmv 0 → 1); beim Kosinus dreht es sich dabei um 90°, damit der waagrechte Abstand senkrecht steht.
+// Jeder frühere Winkel hat einen Punkt hinterlassen; im letzten Schritt verbindet die Kurve alle Punkte.
+// C.dset Winkelschritt, C.dfn 'sin'|'cos', C.dk Schritt, C.dmv Anteil der Bewegung (fehlt = fertig).
+function trigSceneDisc(S, W, H, C) {
+  const fs = C.fs, fn = C.dfn === 'cos' ? 'cos' : 'sin', sinF = fn === 'sin', col = sinF ? TR_S : TR_C, U = Trig.discSetup(C.dset, C.dk);
+  const B = trigBand(W, H, C, false), s0 = 1.25, degU = C.unit === 'deg', k = degU ? 180 / Math.PI : 1, xOf = a => (degU ? a : Trig.deg2rad(a));
+  const fv = a => { const x = Trig.deg2rad(a); return sinF ? Math.sin(x) : Math.cos(x); };
+  const deg = U.curve ? 360 : U.cur, x = Trig.deg2rad(deg), sn = Math.sin(x), cs = Math.cos(x);
+  // Kreis
+  const mc = trigCircleFrame(S, B.rc, C, s0, '\\text{Einheitskreis}\\quad\\col{v}{\\varphi=' + trAngLab(C, deg) + '}');
+  S.maps.circ = mc;
+  S.circ(mc.X(0), mc.Y(0), mc.X(1) - mc.X(0), { stroke: 'L', lw: 1.8 });
+  U.A.slice(0, U.curve ? U.kMax : U.k).forEach(a => { const r = Trig.deg2rad(a); S.circ(mc.X(Math.cos(r)), mc.Y(Math.sin(r)), 3, { fill: col, a: 0.45 }); });   // frühere Lagen von P
+  const sc = mc.Y(0) - mc.Y(1);                                                              // Pixel je Einheit (Kreis und Graph gleich)
+  const O = [mc.X(0), mc.Y(0)], tri = [[0, 0], [cs, 0], [cs, sn]];                          // Dreieck in Einheiten: O, Fusspunkt F, P
+  const px = (o, v) => [o[0] + v[0] * sc, o[1] - v[1] * sc];
+  if (!U.curve) {
+    trigArc(S, mc, 0.28, deg, { col: TR_A, lw: 2 });
+    // der Winkel ausdrücklich am Bogen (violett wie auf der Zahlengerade im Graphen, tr63)
+    if (deg > 0) { const small = mc.X(1) - mc.X(0) < 90, r = small ? (deg < 50 ? 0.66 : 0.55) : (deg < 50 ? 0.58 : 0.46), h = x / 2;   // kleiner Kreis (Handy): nur die Gradzahl
+      S.rich(mc.X(r * Math.cos(h)), mc.Y(r * Math.sin(h)), '\\col{v}{' + (small ? '' : '\\varphi=') + trAngLab(C, deg) + '}', { size: fs * (small ? 0.95 : 1.12), col: 'T', al: 'c', bs: 'm' }); }
+    const T0 = tri.map(v => px(O, v));
+    S.poly(T0, { fill: col, a: 0.12, col: 'T', lw: 1.2, close: true }); shl(S, 'tri', T0, true);
+    S.line(T0[0][0], T0[0][1], T0[1][0], T0[1][1], { col: sinF ? 'M' : TR_C, lw: sinF ? 1.4 : 3.4 });
+    S.line(T0[1][0], T0[1][1], T0[2][0], T0[2][1], { col: sinF ? TR_S : 'M', lw: sinF ? 3.4 : 1.4 });
+    S.rich(sinF ? T0[1][0] + (cs >= 0 ? fs * 0.5 : -fs * 0.5) : (T0[0][0] + T0[1][0]) / 2, sinF ? (T0[1][1] + T0[2][1]) / 2 : T0[0][1] + (sn >= 0 ? fs : -fs), sinF ? '\\col{r}{\\sin\\varphi}' : '\\col{b}{\\cos\\varphi}', { size: fs * 0.95, col: 'T', al: sinF ? (cs >= 0 ? 'l' : 'r') : 'c', bs: 'm' });
+  }
+  linPt(S, mc, null, 0, 0, C, { fill: 'T', r: 3 });
+  if (!U.curve) linPt(S, mc, 'P', cs, sn, C, { fill: TR_A, r: 6, lab: '\\col{v}{P}', w: fs * 2 });
+  // Graph
+  const T0w = degU ? { x0: -25, x1: 385, y0: -s0, y1: s0 } : { x0: -0.45, x1: 2 * Math.PI + 0.45, y0: -s0, y1: s0 };
+  const win = Object.assign({}, trigWindow(C, B.rg, T0w, [[xOf(0), 0], [xOf(360), 0]], 'disc' + C.unit), { y0: -s0, y1: s0 });   // gleiche Höhe wie der Kreis
+  const ax = trigAxis(C, win, B.rg.w - fs * 3.9);
+  const mg = difFrame(S, B.rg, win, C, Object.assign({ title: sinF ? '\\col{r}{y=\\sin x}' : '\\col{b}{y=\\cos x}', xlab: degU ? '\\varphi' : 'x', ylab: 'y' }, ax));
+  S.maps.main = mg;
+  if (U.curve) {                                                                             // die Kurve durch alle Punkte, nur von 0° bis 360°
+    const pts = []; for (let i = 0; i <= 240; i++) { const a = 360 * i / 240; pts.push([mg.X(xOf(a)), mg.Y(fv(a))]); }
+    S.poly(pts, { col, lw: 2.6 }); shl(S, fn, pts);
+  }
+  // Punkte der früheren Winkel
+  U.A.slice(0, U.curve ? U.kMax : U.k).forEach(a => { const q = [mg.X(xOf(a)), mg.Y(fv(a))]; if (difInside(mg, q[0], q[1], 1)) { S.circ(q[0], q[1], 4.6, { fill: col, stroke: 'T', lw: 0.8 }); shlC(S, 'pts', q[0], q[1], 9); } });
+  if (!U.curve) {
+    // der Winkel auf der Zahlengerade (x-Achse des Graphen): violette Strecke von 0 bis φ, Strich und grosse Beschriftung, gleiche Farbe wie der Bogen im Kreis (tr63)
+    const xa = mg.X(xOf(deg)), y0 = mg.Y(0), x0 = Math.max(mg.L, Math.min(mg.R, mg.X(0)));
+    if (xa >= mg.L - 1 && xa <= mg.R + 1) {
+      if (Math.abs(xa - x0) > 1) S.line(x0, y0, xa, y0, { col: TR_A, lw: 4.2, a: 0.6 });
+      S.line(xa, y0 - fs * 0.45, xa, y0 + fs * 0.45, { col: TR_A, lw: 2.6 });
+      const below = fv(deg) >= -1e-9, w = fs * 4.2, xl = Math.max(mg.L + w / 2, Math.min(mg.R - w / 2, xa));
+      S.rich(xl, y0 + (below ? fs * 1.35 : -fs * 1.35), '\\col{v}{\\varphi=' + trAngLab(C, deg) + '}', { size: fs * 1.3, col: 'T', al: 'c', bs: 'm' }); shlC(S, 'ang', xa, y0, 12);
+    }
+    // dasselbe Dreieck über dem Winkel φ: Sinus verschoben (Fusspunkt F auf φ), Kosinus um 90° gedreht (O auf φ, Ankathete senkrecht)
+    const t0 = C.dmv === undefined ? 1 : Math.max(0, Math.min(1, C.dmv)), t = t0 * t0 * (3 - 2 * t0);   // sanft beschleunigen und bremsen
+    const G0 = [mg.X(xOf(deg)), mg.Y(0)];
+    let Tc;
+    if (sinF) { const F0 = px(O, tri[1]), d = [G0[0] - F0[0], G0[1] - F0[1]]; Tc = tri.map(v => { const p = px(O, v); return [p[0] + d[0] * t, p[1] + d[1] * t]; }); }
+    else { const th = Math.PI / 2 * t, c = Math.cos(th), s = Math.sin(th), Ot = [O[0] + (G0[0] - O[0]) * t, O[1] + (G0[1] - O[1]) * t]; Tc = tri.map(v => px(Ot, [v[0] * c - v[1] * s, v[0] * s + v[1] * c])); }
+    S.poly(Tc, { fill: col, a: 0.16, col: 'T', lw: 1.2, close: true, noclip: true }); shl(S, 'cp', Tc, true);
+    const leg = sinF ? [Tc[1], Tc[2]] : [Tc[0], Tc[1]];
+    S.line(leg[0][0], leg[0][1], leg[1][0], leg[1][1], { col, lw: 3.4, noclip: true });
+    if (t >= 1) {
+      const v = fv(deg), q = [mg.X(xOf(deg)), mg.Y(v)];
+      S.circ(q[0], q[1], 6.2, { fill: col, stroke: 'T', lw: 1.2 }); shlC(S, 'pts', q[0], q[1], 10);
+      { const lft = q[0] + fs * 7.6 > mg.R;                                    // am rechten Rand: Beschriftung links vom Punkt
+        S.rich(q[0] + (lft ? -fs * 0.7 : fs * 0.7), q[1] + (v >= 0 ? -fs * 1.1 : fs * 1.1), '\\col{' + (sinF ? 'r' : 'b') + '}{\\' + fn + '\\varphi=' + linFmtS(v) + '}', { size: fs * 1.05, col: 'T', al: lft ? 'r' : 'l', bs: 'm' }); }
+      if (sinF && !B.stack) S.line(mc.X(cs), mc.Y(sn), q[0], q[1], { col: TR_S, lw: 1.2, dash: true, a: 0.5, noclip: true });   // gleiche Höhe wie P
+    }
+  }
+  // ohne Karte: die Formelzeile des neuen Schritts unter dem Bild
+  if (B.rl) { const g = Trig.discDoc(C.dset, fn, C.dk, C.unit).b.find(b => b.k === 'sub'), ls = g ? g.b.filter(b => b.k === 'e').map(b => ({ s: '\\col{' + (sinF ? 'r' : 'b') + '}{' + b.t + '}' })) : []; if (ls.length) difLines(S, B.rl, ls, C, { max: fs * 1.3 }); }
+}
+
+const TRIG_SCENES = { circ: trigSceneCirc, disc: trigSceneDisc, gen: trigSceneGen, tan: trigSceneTan, rt: trigSceneRt, tri: trigSceneTri };
 function trigBuildScene(W, H, C) {
   const S = linScene(), fn = TRIG_SCENES[C.view];
   if (fn) fn(S, W, H, C);

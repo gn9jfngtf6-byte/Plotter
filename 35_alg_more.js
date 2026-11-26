@@ -693,6 +693,8 @@ const AlgMore = (function () {
     o = o || {};
     const num = sideStr(g.num, { split: o.split, canc: o.cancN, bare: true }), den = sideStr(g.den, { split: o.split, canc: o.cancD, bare: true });
     const body = g.den.length ? '\\frac{' + num + '}{' + den + '}' : num;
+    // Minus vor einer Summe ohne Bruchstrich: das Vorzeichen gilt für jedes Glied (−(x + 2) = −x − 2)
+    if (g.s < 0 && !g.den.length && g.num.length === 1 && !g.num[0].c && g.num[0].e === 1 && g.num[0].p.length > 1 && !(o.cancN && o.cancN.size)) return C.polyTex(C.pNeg(g.num[0].p));
     return (g.s < 0 ? '-' : '') + body;
   }
   // Definitionsmenge
@@ -786,7 +788,7 @@ const AlgMore = (function () {
       push('Auf den Hauptnenner erweitern', join((g, i) => termStrs(g, i, true)));
       const numSum = d.its.map((g, i) => {
         let t = sideStr(g.num, { split }); const e = d.ext[i].length ? sideStr(d.ext[i], { split }) : '';
-        if (e) t = (g.num.length ? t : '1') + '\\cdot ' + e;
+        if (e) t = g.num.length ? t + '\\cdot ' + e : e;                    // Zähler 1: nur der Erweiterungsfaktor, also x − (x − 1) statt x − 1·(x − 1)
         return (i === 0 ? (g.s < 0 ? '-' : '') : (g.s < 0 ? ' - ' : ' + ')) + t;
       }).join('');
       const H = Hs;
@@ -1321,12 +1323,259 @@ const AlgMore = (function () {
     return r;
   }
 
+  // ── Potenzschema (tr55): obere Zeile Potenzen, untere Zeile ihre Hochzahlen ──
+  // Zwischen zwei Nachbarn stehen Pfeile: oben «mal Basis» nach rechts und «durch Basis» nach links, unten «+1» und «−1».
+  // opt.pv 'neg': Hochzahlen −3 … 3; bekannt sind die Potenzen mit Hochzahl ≥ 1, nach links wird Zahl um Zahl aufgedeckt
+  //               (Hochzahl 0, dann negative Hochzahlen).
+  // opt.pv 'rat': Hochzahlen in Teilschritten von 1/n (n = opt.pn: 2, 3 oder 4). Vom Bekannten zum Neuen (tr56): Bekannt sind die
+  //               Potenzen mit ganzer Hochzahl und «ein ganzer Schritt = mal Basis» (lange Pfeile). Jeder Teilschritt multipliziert
+  //               mit dem unbekannten Faktor x (kurze Pfeile). Schritt 1: Gleichung x^n = Basis; Schritt 2: Lösung x = n-te Wurzel;
+  //               ab Schritt 3: die Zahlen dazwischen. Im Schema der gebrochenen Hochzahlen gibt es nur Pfeile nach rechts.
+  // opt.pb Basis (2 … 10), opt.pk Anzahl aufgedeckter Schritte, opt.narrow weniger Spalten (schmales Fenster).
+  const gcd2 = (x, y) => { x = Math.abs(x); y = Math.abs(y); while (y) { const t = x % y; x = y; y = t; } return x; };
+  // a^(j/n) für ganze a ≥ 2, j ≥ 0, n ≥ 1 als möglichst einfache Wurzel, z. B. 2^(3/2) = 2√2, 4^(1/4) = √2, 8^(2/3) = 4
+  function powRootTex(a, j, n) {
+    let int = 1, rad = 1, g = n; const rem = [];
+    primeFactors(a).forEach(([pr, e]) => { const t = e * j, r = t % n; int *= Math.pow(pr, Math.floor(t / n)); rem.push([pr, r]); if (r) g = gcd2(g, r); });
+    const idx = n / g; rem.forEach(([pr, r]) => { rad *= Math.pow(pr, r / g); });
+    const root = rad > 1 ? (idx === 2 ? '\\sqrt{' + rad + '}' : '\\sqrt[' + idx + ']{' + rad + '}') : '';
+    return { tex: root ? (int > 1 ? int : '') + root : String(int), val: Math.pow(a, j / n), exact: !root };
+  }
+  function schemaSetup(opt) {
+    opt = opt || {};
+    const rat = opt.pv === 'rat', a = Math.max(2, Math.min(10, Math.round(Number(opt.pb)) || 2));
+    const n = rat ? ([2, 3, 4].indexOf(Number(opt.pn)) >= 0 ? Number(opt.pn) : 2) : 1, nar = !!opt.narrow, js = [];
+    if (rat) for (let j = 0; j <= 4; j++) js.push(j); else for (let j = (nar ? -2 : -3); j <= (nar ? 2 : 3); j++) js.push(j);
+    const hidden = rat ? js.filter(j => j % n !== 0) : js.filter(j => j <= 0).reverse();     // in dieser Reihenfolge wird aufgedeckt
+    const kMax = hidden.length + (rat ? 2 : 0), k = Math.max(0, Math.min(kMax, Math.round(Number(opt.pk)) || 0));
+    return { rat, a, n, js, hidden, kMax, k, cells: rat ? Math.max(0, k - 2) : k, fac: !rat || k >= 2, eq: rat && k >= 1 };
+  }
+  // Farben der Schritte (Index in ALG_HUES): Jeder aufgedeckte Schritt hat seine Farbe – im Schema und in der Rechnung daneben (tr57).
+  // Blau (0) und Orange (2) gehören den Kästchen der Potenzen und Hochzahlen.
+  const SCHEMA_HUES = [3, 4, 1, 5, 0];
+  function processSchema(opt) {
+    const U = schemaSetup(opt), { rat, a, n, js, hidden } = U, out = { steps: [], hints: [], vars: [], kind: 'schema', schema: { k: U.k, kMax: U.kMax, a, n, rat } };
+    const eTex = j => { if (j % n === 0) return String(j / n); const g = gcd2(j, n); return (j < 0 ? '-' : '') + '\\frac{' + Math.abs(j) / g + '}{' + n / g + '}'; };
+    const pTex = j => a + '^{' + eTex(j) + '}';
+    const vOf = j => (j < 0 ? { tex: qTex(q(1, Math.pow(a, -j))), exact: true, val: Math.pow(a, j) } : powRootTex(a, j, n));       // negative Hochzahlen gibt es nur im ganzzahligen Schema
+    const shown = hidden.slice(0, U.cells), last = U.cells ? hidden[U.cells - 1] : null;
+    const fac = powRootTex(a, 1, n), stepT = rat ? '\\frac{1}{' + n + '}' : '1';
+    // Farbe je Schritt: gebrochene Hochzahlen beginnen mit «Gleichung» und «Lösung», dann folgen die Zahlen
+    const hEq = SCHEMA_HUES[0], hSol = SCHEMA_HUES[1], hCell = i => SCHEMA_HUES[((rat ? 2 : 0) + i) % SCHEMA_HUES.length];
+    const curEq = rat && U.k === 1, curSol = rat && U.k === 2;
+    // Bild
+    const facT = U.fac ? fac.tex : 'x';
+    const S = Scene(), W = 1.7, ST = 2.3, Y1 = rat ? 2.45 : 1.0, yb = Y1 + 3.15, Y2 = rat ? Y1 + 5.6 : yb + 2.7;
+    js.forEach((j, i) => {
+      const x = i * ST, cx = x + W / 2, si = shown.indexOf(j), hid = hidden.indexOf(j) >= 0 && si < 0, v = vOf(j);
+      S.chip(x, Y1, W, pTex(j), 0, '');
+      S.text(cx, Y1 + (rat ? 1.6 : 1.22), hid ? '=\\,?' : '=' + v.tex, Object.assign(rat ? {} : { ay: 't' }, hid ? { muted: true } : si >= 0 ? { hue: hCell(si), emph: j === last } : {}));
+      if (rat && !hid && !v.exact) S.text(cx, Y1 + 2.45, '\\approx ' + fmtNum(Math.round(v.val * 100) / 100), { muted: true });
+      S.chip(x, Y2, W, eTex(j), 2, '');
+      if (i === js.length - 1) return;
+      const xa = cx + 0.32, xb = cx + ST - 0.32, xm = cx + ST / 2;
+      if (!rat) {
+        // nach rechts (bekannt) und nach links: Der Pfeil, über den eine Zahl aufgedeckt wurde, trägt ihre Farbe
+        const sj = shown.indexOf(j), hl = sj >= 0 ? hCell(sj) : -1, now = sj >= 0 && j === last;
+        S.line(xa, Y1 - 0.3, xb, Y1 - 0.3, { arrow: true, hue: -1 }); S.text(xm, Y1 - 0.48, '\\cdot ' + facT, { ay: 'b' });
+        S.line(xa, Y2 - 0.3, xb, Y2 - 0.3, { arrow: true, hue: -1 }); S.text(xm, Y2 - 0.48, '+' + stepT, { ay: 'b' });
+        S.line(xb, yb, xa, yb, { arrow: true, hue: hl, thick: now }); S.text(xm, yb + 0.18, ':' + facT, sj >= 0 ? { ay: 't', hue: hl, emph: now } : { ay: 't', muted: true });
+        S.line(xb, Y2 + 1.3, xa, Y2 + 1.3, { arrow: true, hue: hl, thick: now }); S.text(xm, Y2 + 1.48, '-' + stepT, sj >= 0 ? { ay: 't', hue: hl, emph: now } : { ay: 't', muted: true });
+      } else {
+        // Teilschritte: unter dem ersten ganzen Schritt in der Farbe der Gleichung; der Faktor in der Farbe der Lösung
+        const first = i < n, lh = U.eq && first ? hEq : -1;
+        S.line(xa, Y1 - 0.3, xb, Y1 - 0.3, { arrow: true, hue: lh }); S.text(xm, Y1 - 0.48, '\\cdot ' + facT, U.fac ? { ay: 'b', hue: hSol, emph: curSol } : U.eq && first ? { ay: 'b', hue: hEq, emph: curEq } : { ay: 'b', muted: true });
+        S.line(xa, Y2 - 0.3, xb, Y2 - 0.3, { arrow: true, hue: lh }); S.text(xm, Y2 - 0.48, '+' + stepT, U.eq && first ? { ay: 'b', hue: hEq } : { ay: 'b' });
+        if (j % n === 0 && i + n < js.length) {                           // der bekannte ganze Schritt als langer Pfeil über n Teilschritten
+          const xe = cx + n * ST - 0.32, xc = cx + n * ST / 2, eqh = U.eq && j === 0;
+          S.line(xa, Y1 - 1.55, xe, Y1 - 1.55, { arrow: true, thick: true, hue: eqh ? hEq : 0 }); S.text(xc, Y1 - 1.75, '\\cdot ' + a, eqh ? { ay: 'b', hue: hEq, emph: curEq } : { ay: 'b' });
+          S.line(xa, Y2 - 1.55, xe, Y2 - 1.55, { arrow: true, thick: true, hue: eqh ? hEq : 2 }); S.text(xc, Y2 - 1.75, '+1', eqh ? { ay: 'b', hue: hEq } : { ay: 'b' });
+        }
+      }
+    });
+    out.fig = S.fig(); out.fig.schema = true;
+    out.fig.Y0 -= 0.6; out.fig.H += 0.6 + (rat ? 0.15 : 0.75);                // Platz für die Beschriftungen über der ersten und unter der letzten Pfeilreihe
+    // Rechnung: Gruppen je Schritt (id, Farbe, Zeilen). Sie steht neben dem Schema auf der Zeichenfläche; out.steps trägt dieselben Zeilen
+    // für die Kontrolle und den LaTeX-Export.
+    const G = []; let cur = null;
+    const grp = (id, hue) => { cur = { id, hue, items: [] }; G.push(cur); };
+    const push = (label, tex) => { out.steps.push({ label, tex: tex || '' }); cur.items.push({ label, tex: tex || '' }); };
+    let ask = '', now = 'known';
+    if (!rat) {
+      const hi = js[js.length - 1];
+      grp('known', -1);
+      push('Ein Schritt nach rechts: mal Basis, die Hochzahl wächst um 1', pTex(hi - 1) + '\\cdot ' + a + '=' + pTex(hi));
+      push('Ein Schritt nach links: durch die Basis, die Hochzahl sinkt um 1', '\\dfrac{' + pTex(hi) + '}{' + a + '}=' + pTex(hi - 1));
+      shown.forEach((j, i) => { grp('c' + j, hCell(i)); now = 'c' + j; push(j === 0 ? 'Von der Hochzahl 1 einen Schritt nach links' : 'Noch einen Schritt nach links', pTex(j) + '=\\dfrac{' + pTex(j + 1) + '}{' + a + '}=' + vOf(j).tex); });
+      if (U.k >= 1) { grp('rule', -1); push('Hochzahl 0: Jede Potenz mit der Hochzahl 0 hat den Wert 1', 'a^{0}=1'); }
+      if (U.k >= 2) push('Negative Hochzahl: Kehrwert der Potenz mit positiver Hochzahl', 'a^{-n}=\\dfrac{1}{a^{n}}');
+      if (U.k < U.kMax) ask = 'Überlege zuerst, welche Zahl beim Fragezeichen steht. Decke sie dann auf.';
+      const jc = U.cells ? last : hidden[0];
+      out.caption = U.cells ? (jc < 0 ? pTex(jc) + ' = \\frac{1}{' + pTex(-jc) + '}=' + vOf(jc).tex : pTex(jc) + ' = ' + vOf(jc).tex) : pTex(jc) + ' = \\,?';
+    } else {
+      const word = n === 2 ? 'Zwei' : n === 3 ? 'Drei' : 'Vier', rootW = n === 2 ? 'Quadratwurzel' : n === 3 ? 'dritte Wurzel' : 'vierte Wurzel';
+      grp('known', -1);
+      push('Bekannt: Ein ganzer Schritt (Hochzahl plus 1) bedeutet «mal ' + a + '»', pTex(0) + '\\cdot ' + a + '=' + pTex(n));
+      push('Neu: Die Hochzahl wächst in Teilschritten von 1/' + n + '. Jeder Teilschritt multipliziert mit demselben, noch unbekannten Faktor x.', '');
+      if (!U.eq) ask = 'Überlege zuerst: Welche Gleichung muss x erfüllen? Decke sie dann auf.';
+      else {
+        grp('eq', hEq); now = 'eq';
+        push(word + ' Teilschritte ergeben zusammen einen ganzen Schritt', Array(n).fill(stepT).join('+') + '=1');
+        push('Darum ergibt ' + n + '-mal «mal x» zusammen «mal ' + a + '»', Array(n).fill('x').join('\\cdot ') + '=' + a);
+        push('Als Potenz geschrieben', 'x^{' + n + '}=' + a);
+        if (!U.fac) ask = 'Überlege zuerst: Welche positive Zahl löst diese Gleichung? Decke sie dann auf.';
+      }
+      if (U.fac) {
+        grp('sol', hSol); now = 'sol';
+        push('Die positive Lösung ist die ' + rootW + ' aus ' + a, 'x=' + fac.tex + (fac.exact ? '' : '\\approx ' + fmtNum(fac.val)));
+        push('Probe', Array(n).fill(fac.tex).join('\\cdot ') + '=' + a);
+        if (!U.cells) ask = 'Überlege zuerst, welche Zahl beim Fragezeichen steht. Decke sie dann auf.';
+      }
+      shown.forEach((j, i) => {
+        grp('c' + j, hCell(i)); now = 'c' + j;
+        push(i === 0 ? 'Von der Hochzahl 0 einen Teilschritt nach rechts' : 'Von der vorherigen Potenz einen Teilschritt nach rechts', pTex(j) + '=' + (j - 1 === 0 ? '1' : vOf(j - 1).tex) + '\\cdot ' + fac.tex + '=' + vOf(j).tex);
+        if (i === 0) push('Bedeutung: «hoch 1/' + n + '» ist die positive Zahl, deren ' + n + '. Potenz die Basis ergibt', '\\left(' + pTex(1) + '\\right)^{' + n + '}=' + a);
+      });
+      if (U.k >= U.kMax) { grp('rule', -1); push('Hochzahl mit Zähler 1: Wurzel', 'a^{\\frac{1}{n}}=\\sqrt[n]{a}'); push('Gebrochene Hochzahl allgemein', 'a^{\\frac{m}{n}}=\\sqrt[n]{a^{m}}'); }
+      else if (U.cells) ask = 'Überlege zuerst, welche Zahl beim Fragezeichen steht. Decke sie dann auf.';
+      const jc = U.cells ? last : 1;
+      out.caption = U.cells ? pTex(jc) + ' = ' + vOf(jc).tex : pTex(1) + ' = \\,?';
+    }
+    if (ask) out.steps.push({ label: ask, tex: '' });
+    out.calc = { groups: G, now, ask };
+    out.captionTxt = '';
+    return out;
+  }
+
+  // ── Potenzschema für den Logarithmus (tr58): oben die Potenzen als Zahlen, unten ihre Hochzahlen. Bekannt ist das Schema; neu ist die
+  // Leserichtung von oben nach unten (Logarithmus). Danach je zwei Schritte pro Regel: zuerst die Rechnung oben mit Frage, dann die Rechnung unten.
+  function logSchemaSetup(opt) {
+    opt = opt || {};
+    const a = Math.max(2, Math.min(10, Math.round(Number(opt.pb)) || 2)), K = 6, int = x => Math.round(Number(x));
+    // Beispiel zu einer Regel (tr59): pl = 'prod' | 'quot' | 'pow', pi und pj sind Spalten bzw. die Hochzahl. Ungültiges fällt auf das Standardbeispiel zurück.
+    const li = ['prod', 'quot', 'pow'].indexOf(opt.pl), i = int(opt.pi), j = int(opt.pj);
+    let ex = null;
+    if (li === 0) ex = i >= 1 && j >= 1 && i + j <= K ? [i, j, i + j] : [1, 4, 5];                       // a^i · a^j = a^(i+j)
+    else if (li === 1) ex = j >= 1 && i > j && i <= K ? [i, j, i - j] : [5, 3, 2];                       // a^i : a^j = a^(i−j)
+    else if (li === 2) ex = i >= 1 && j >= 2 && i * j <= K ? [i, j, i * j] : [3, 2, 6];                  // (a^i)^j = a^(j·i)
+    const kMax = ex ? 1 : 7, k = Math.max(0, Math.min(kMax, int(opt.pk) || 0));
+    // Entdecken: Zahl definieren, Produkt (i, j → i + j), Quotient (m, i → m − i), Potenz (i hoch e → e · i)
+    const U = { a, K, kMax, k, def: 3, prod: [2, 3, 5], quot: [6, 2, 4], pow: [2, 3, 6], own: { def: 5, prod: [1, 4], quot: [5, 3], pow: [3, 2] }, ex: !!ex, li };
+    if (ex) U[['prod', 'quot', 'pow'][li]] = ex;
+    return U;
+  }
+  function processLogSchema(opt) {
+    const U = logSchemaSetup(opt), { a, K, k } = U, out = { steps: [], hints: [], vars: [], kind: 'schema', schema: { k, kMax: U.kMax, a, log: true } };
+    const v = j => String(Math.pow(a, j)), lg = t => '\\log_{' + a + '}(' + t + ')';
+    const hDef = SCHEMA_HUES[0], hLaw = [SCHEMA_HUES[1], SCHEMA_HUES[2], SCHEMA_HUES[3]];
+    // Stand: welche Regel ist dran (0 Produkt, 1 Quotient, 2 Potenz), ist ihre untere Rechnung schon aufgedeckt?
+    const li = U.ex ? U.li : k >= 2 ? Math.floor((k - 2) / 2) : -1, ans = U.ex ? k >= 1 : k >= 2 && (k - 2) % 2 === 1;
+    const laws = [
+      { id: 'prod', cols: U.prod, arg: v(U.prod[0]) + '\\cdot ' + v(U.prod[1]), top: v(U.prod[0]) + '\\cdot ' + v(U.prod[1]) + '=' + v(U.prod[2]), q: U.prod[0] + '\\;?\\;' + U.prod[1] + '=' + U.prod[2], bot: U.prod[0] + '+' + U.prod[1] + '=' + U.prod[2] },
+      { id: 'quot', cols: U.quot, arg: v(U.quot[0]) + ':' + v(U.quot[1]), top: v(U.quot[0]) + ':' + v(U.quot[1]) + '=' + v(U.quot[2]), q: U.quot[0] + '\\;?\\;' + U.quot[1] + '=' + U.quot[2], bot: U.quot[0] + '-' + U.quot[1] + '=' + U.quot[2] },
+      { id: 'pow', cols: [U.pow[0], U.pow[2]], arg: v(U.pow[0]) + '^{' + U.pow[1] + '}', top: v(U.pow[0]) + '^{' + U.pow[1] + '}=' + v(U.pow[2]), q: U.pow[1] + '\\;?\\;' + U.pow[0] + '=' + U.pow[2], bot: U.pow[1] + '\\cdot ' + U.pow[0] + '=' + U.pow[2] }
+    ];
+    // Spalten, deren Logarithmus das Beispiel aus dem Schema abliest (ohne die Ergebnisspalte)
+    const given = U.ex ? (li === 2 ? [U.pow[0]] : [...new Set(laws[li].cols.slice(0, 2))]) : [];
+    // Bild
+    const dg = v(K).length, W = dg <= 4 ? 1.7 : dg === 5 ? 1.9 : dg === 6 ? 2.2 : 2.5, ST = W + 0.6, Y1 = 2.6, Y2 = Y1 + 4.3, S = Scene(), cx = j => j * ST + W / 2;
+    const labCol = U.ex ? [0, 1, 2, 3, 4, 5, 6].find(j => laws[li].cols.indexOf(j) < 0 && j >= 1) : U.def;       // Beschriftung «log» an einer Spalte ohne Klammerstrich
+    for (let j = 0; j <= K; j++) {
+      S.chip(j * ST, Y1, W, v(j), 0, ''); S.text(cx(j), Y1 + 1.5, '=' + a + '^{' + j + '}', { muted: true }); S.chip(j * ST, Y2, W, String(j), 2, '');
+      if (k >= 1 || U.ex) {                                                // von der Zahl zur Hochzahl: Logarithmus
+        const now = !U.ex && k === 1 && j === U.def;
+        S.line(cx(j), Y1 + 2.0, cx(j), Y2 - 0.12, { arrow: true, hue: hDef, thick: now || given.indexOf(j) >= 0 });
+        if (j === labCol) S.text(cx(j) + 0.16, Y1 + 2.55, '\\log_{' + a + '}', { ax: 'l', hue: hDef, emph: now });
+      }
+      if (j === K) continue;
+      const xa = cx(j) + 0.32, xb = cx(j + 1) - 0.32, xm = (xa + xb) / 2;
+      S.line(xa, Y1 - 0.3, xb, Y1 - 0.3, { arrow: true, hue: -1 }); S.text(xm, Y1 - 0.48, '\\cdot ' + a, { ay: 'b' });
+      S.line(xa, Y2 - 0.3, xb, Y2 - 0.3, { arrow: true, hue: -1 }); S.text(xm, Y2 - 0.48, '+1', { ay: 'b' });
+    }
+    if (li >= 0) {                                                          // Klammer über der oberen und unter der unteren Zeile: Die letzte Spalte ist das Ergebnis
+      const L = laws[li], h = hLaw[li], cs = L.cols, lo = Math.min(...cs), hi = Math.max(...cs), res = cs[cs.length - 1], xc = (cx(lo) + cx(hi)) / 2;
+      const yt = Y1 - 1.5, yu = Y2 + 1.5, hb = ans ? h : -1, ops = [...new Set(cs.slice(0, -1))].filter(c => c !== res);
+      S.line(cx(lo), yt, cx(hi), yt, { hue: h, thick: !ans });
+      ops.forEach(c => S.line(cx(c), Y1 - 0.08, cx(c), yt, { hue: h, thick: !ans })); S.line(cx(res), yt, cx(res), Y1 - 0.08, { arrow: true, hue: h, thick: !ans });
+      S.text(xc, yt - 0.22, L.top, { ay: 'b', hue: h, emph: !ans });
+      S.line(cx(lo), yu, cx(hi), yu, { hue: hb, thick: ans });
+      ops.forEach(c => S.line(cx(c), Y2 + 1.08, cx(c), yu, { hue: hb, thick: ans })); S.line(cx(res), yu, cx(res), Y2 + 1.08, { arrow: true, hue: hb, thick: ans });
+      S.text(xc, yu + 0.22, ans ? L.bot : L.q, ans ? { ay: 't', hue: h, emph: true } : { ay: 't', muted: true });
+    }
+    out.fig = S.fig(); out.fig.schema = true;
+    { const top = Y1 - 2.7, bot = Y2 + 2.7; out.fig.H = bot - top; out.fig.Y0 = top; }            // feste Höhe: Das Bild springt nicht, wenn eine Klammer dazukommt
+    // Rechnung in Gruppen (wie processSchema)
+    const G = []; let cur = null;
+    const grp = (id, hue) => { cur = { id, hue, items: [] }; G.push(cur); };
+    const push = (label, tex, brief) => { out.steps.push({ label, tex: tex || '' }); cur.items.push(brief ? { label, tex: tex || '', brief: true } : { label, tex: tex || '' }); };   // brief: steht nur beim aktuellen Schritt
+    let ask = '', now = 'known';
+    const T = [
+      { top: 'Oben wird multipliziert', bot: 'Unten wird addiert', ask: 'Überlege zuerst: Mit welcher Rechnung entsteht unten aus ' + U.prod[0] + ' und ' + U.prod[1] + ' die ' + U.prod[2] + '? Decke sie dann auf.',
+        lg: lg(laws[0].arg) + '=' + lg(v(U.prod[0])) + '+' + lg(v(U.prod[1])), own: 'Prüfe die Regel an einem eigenen Beispiel, zum Beispiel an ' + v(U.own.prod[0]) + ' · ' + v(U.own.prod[1]) + '.',
+        want: 'Gesucht ist der Logarithmus eines Produkts', rule: ['Produkt wird Summe', '\\log_{a}(u\\cdot v)=\\log_{a}(u)+\\log_{a}(v)'] },
+      { top: 'Oben wird dividiert', bot: 'Unten wird subtrahiert', ask: 'Überlege zuerst: Mit welcher Rechnung entsteht unten aus ' + U.quot[0] + ' und ' + U.quot[1] + ' die ' + U.quot[2] + '? Decke sie dann auf.',
+        lg: lg(laws[1].arg) + '=' + lg(v(U.quot[0])) + '-' + lg(v(U.quot[1])), own: 'Prüfe die Regel an einem eigenen Beispiel, zum Beispiel an ' + v(U.own.quot[0]) + ' : ' + v(U.own.quot[1]) + '.',
+        want: 'Gesucht ist der Logarithmus eines Quotienten', rule: ['Quotient wird Differenz', '\\log_{a}(u:v)=\\log_{a}(u)-\\log_{a}(v)'] },
+      { top: 'Oben wird potenziert', bot: 'Unten wird multipliziert', ask: 'Überlege zuerst: Mit welcher Rechnung entsteht unten aus ' + U.pow[1] + ' und ' + U.pow[0] + ' die ' + U.pow[2] + '? Decke sie dann auf.',
+        lg: lg(laws[2].arg) + '=' + U.pow[1] + '\\cdot ' + lg(v(U.pow[0])), own: 'Prüfe die Regel an einem eigenen Beispiel, zum Beispiel an ' + v(U.own.pow[0]) + ' hoch ' + U.own.pow[1] + '.',
+        want: 'Gesucht ist der Logarithmus einer Potenz', rule: ['Hochzahl wird Faktor', '\\log_{a}(u^{n})=n\\cdot \\log_{a}(u)'] }
+    ];
+    const reason = () => push('Grund: ' + U.pow[1] + '-mal derselbe Faktor oben bedeutet ' + U.pow[1] + '-mal derselbe Summand unten', Array(U.pow[1]).fill(String(U.pow[0])).join('+') + '=' + U.pow[1] + '\\cdot ' + U.pow[0], true);
+    if (U.ex) {
+      // Beispiel zu einer Regel: Aufgabe, im Schema abgelesene Logarithmen, dann die Rechnung oben (Frage) und unten (Antwort)
+      const L = laws[li], t = T[li], resCol = L.cols[L.cols.length - 1];
+      grp('known', -1); cur.full = true; push(t.want, lg(L.arg));                 // full: Die Beschriftung bleibt stehen, auch wenn der Schritt nicht der aktuelle ist
+      grp('def', hDef); cur.full = true; given.forEach((c, n) => push(n === 0 ? 'Im Schema abgelesen: von der Zahl oben zur Hochzahl unten' : '', lg(v(c)) + '=' + c));
+      grp(L.id, hLaw[li]); now = L.id;
+      push(t.top, L.top);
+      if (!ans) ask = t.ask;
+      else {
+        push(t.bot, L.bot);
+        if (li === 2) reason();
+        push('Mit Logarithmen geschrieben', t.lg);
+        push('Ergebnis', lg(L.arg) + '=' + resCol);
+        grp('rule', -1); push(t.rule[0], t.rule[1]);
+      }
+      out.caption = lg(L.arg) + ' = ' + (ans ? resCol : '\\,?');
+      out.schema.law = L.id;
+    } else {
+      grp('known', -1);
+      push('Bekannt: Oben stehen die Potenzen von ' + a + ', unten ihre Hochzahlen', a + '^{' + U.def + '}=' + v(U.def));
+      push('Ein Schritt nach rechts: oben mal ' + a + ', unten plus 1', a + '^{' + U.def + '}\\cdot ' + a + '=' + a + '^{' + (U.def + 1) + '}');
+      if (k === 0) ask = 'Überlege zuerst: Mit welcher Hochzahl ergibt ' + a + ' die Zahl ' + v(U.def) + '? Decke dann auf, wie diese Hochzahl heisst.';
+      if (k >= 1) {
+        grp('def', hDef); now = 'def';
+        push('Der Weg von der Zahl oben zur Hochzahl unten heisst Logarithmus zur Basis ' + a, lg(v(U.def)) + '=' + U.def);
+        push('Begründung: ' + a + ' hoch ' + U.def + ' ergibt ' + v(U.def), a + '^{' + U.def + '}=' + v(U.def), true);
+        if (k === 1) ask = 'Lies im Schema weitere Logarithmen ab, zum Beispiel den von ' + v(U.own.def) + '. Decke dann die nächste Rechnung auf.';
+      }
+      for (let i = 0; i <= li; i++) {
+        const L = laws[i], t = T[i], done = i < li || ans;
+        grp(L.id, hLaw[i]); now = L.id;
+        push(t.top, L.top, true);
+        if (!done) { ask = t.ask; continue; }
+        push(t.bot, L.bot, true);
+        if (i === 2) reason();
+        push('Mit Logarithmen geschrieben', t.lg);
+        if (i === li) ask = t.own;
+      }
+      { const nr = li < 0 ? 0 : li + (ans ? 1 : 0); if (nr) { grp('rule', -1); for (let i = 0; i < nr; i++) push(T[i].rule[0], T[i].rule[1]); } }
+      out.caption = k === 0 ? lg(v(U.def)) + ' = \\,?' : li < 0 ? lg(v(U.def)) + ' = ' + U.def : ans ? T[li].lg.replace('=', ' = ') : lg(laws[li].arg) + ' = \\,?';
+    }
+    if (ask) out.steps.push({ label: ask, tex: '' });
+    out.calc = { groups: G, now, ask, ruleLast: true };                    // schmal: nur die Regel des aktuellen Schritts
+    out.captionTxt = '';
+    return out;
+  }
+
   function process(text, mode, vals, opt) {
     opt = opt || {}; vals = vals || {};
     const out = { ok: false, error: null, text, mode, steps: [], fig: null, caption: '', vars: [], kind: 'none', hints: [] };
     try {
       let r, ast = null;
-      if (mode === 'sys' && EXT.sys) { r = EXT.sys(null, text, vals, opt); Object.assign(out, r); out.ok = true; out.steps.forEach(s => { s.tex = C.bigParens(s.tex); }); if (out.caption) out.caption = C.bigParens(out.caption); out.lineTxt = out.captionTxt || text; return out; }
+      if (mode === 'log' && opt.pv === 'log') { Object.assign(out, processLogSchema(opt)); out.ok = true; out.lineTxt = ''; return C.checked(out); }   // Logarithmus im Potenzschema: ohne Term
+      if (mode === 'pow' && (opt.pv === 'neg' || opt.pv === 'rat')) { Object.assign(out, processSchema(opt)); out.ok = true; out.lineTxt = ''; return C.checked(out); }   // Potenzschema: ohne Term
+      if (mode === 'sys' && EXT.sys) { r = EXT.sys(null, text, vals, opt); Object.assign(out, r); out.ok = true; out.steps.forEach(s => { s.tex = C.bigParens(s.tex); }); if (out.caption) out.caption = C.bigParens(out.caption); out.lineTxt = out.captionTxt || text; return C.checked(out); }
       ast = parse(text);
       if (mode === 'pow' && EXT.root && hasRootish(ast)) r = EXT.root(ast, text, vals, opt);   // Wurzeln, gebrochene Hochzahlen (36_alg_root.js)
       else if (mode === 'pow') r = processPow(ast, text, vals, opt);
@@ -1343,9 +1592,9 @@ const AlgMore = (function () {
     out.steps.forEach(s => { s.tex = C.bigParens(s.tex); });
     if (out.caption) out.caption = C.bigParens(out.caption);
     out.lineTxt = out.captionTxt || text;
-    return out;
+    return C.checked(out);
   }
 
-  return { register, normalize, fieldLatex, process, processPow, processFrac, processLog, tokenize, parse, astTex, strip, toPoly, primeFactors, Scene, chipW, C, fail, fmtNum, wrapPar, hasTopSign, pConstVal };
+  return { register, normalize, fieldLatex, process, processPow, processFrac, processLog, processSchema, schemaSetup, powRootTex, processLogSchema, logSchemaSetup, tokenize, parse, astTex, strip, toPoly, primeFactors, Scene, chipW, C, fail, fmtNum, wrapPar, hasTopSign, pConstVal };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AlgMore;

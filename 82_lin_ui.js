@@ -309,11 +309,10 @@ function linRefreshUI() {
   // Zahl mit ◀ ▶; step: feste Schrittweite (sonst nach Ausschnitt)
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = difFmtIn(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no');
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
     lb.setAttribute('translate', 'no');
-    const apply = () => { const x = difParseNum(inp.value); if (isFinite(x)) { set(linR6(x)); LIN.cardKey = ''; linSyncFields(); difRedraw(); linCardSoon(); difCommit(); } inp.value = difFmtIn(get()); (P._sync || []).forEach(f => f()); };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || linStep(25); set(linR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); LIN.cardKey = ''; inp.value = difFmtIn(get()); linSyncFields(); difRedraw(); linCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { set(linR6(x)); LIN.cardKey = ''; linSyncFields(); difRedraw(); linCardSoon(); difCommit(); } inp.setPlain(difFmtIn(get())); (P._sync || []).forEach(f => f()); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || linStep(25); set(linR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); LIN.cardKey = ''; inp.setPlain(difFmtIn(get())); linSyncFields(); difRedraw(); linCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); return inp;
   };
   const slider = (label, get, set, min, max, step, fmt) => {

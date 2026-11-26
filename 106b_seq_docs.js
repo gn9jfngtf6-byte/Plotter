@@ -30,7 +30,7 @@
       B.p('**Rekursive Darstellung:** Man braucht den Startwert und die Regel vom Vorgänger $a_n$ zum Nachfolger $a_{n+1}$.');
       B.e('a_1=' + q(S.a1) + ',\\qquad a_{n+1}=' + S.tex);
       B.p('**Glied für Glied** bis $a_{' + k + '}$:');
-      for (let i = 1; i < Math.min(k, 9); i++) B.e('a_{' + (i + 1) + '}=' + S.tex.replace(/a_n/g, par(t[i - 1])) + '=' + q(t[i]));
+      for (let i = 1; i < Math.min(k, 9); i++) B.e('a_{' + (i + 1) + '}=' + S.tex.replace(/a_n/g, (m0, off, str) => (/[0-9}]$/.test(str.slice(0, off)) ? '\\cdot ' : '') + par(t[i - 1])) + '=' + q(t[i]));
       if (k > 9) B.e('\\ldots\\qquad a_{' + k + '}=' + q(t[k - 1]));
       B.note('Für $a_{100}$ braucht man rekursiv alle 99 Glieder davor; explizit genügt Einsetzen.');
     }

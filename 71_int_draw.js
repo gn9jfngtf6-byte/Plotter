@@ -114,11 +114,11 @@ function itgSceneSum(S, W, H, C) {
   const tw = 18.4 * tfs, x00 = tr.x + Math.max(0, (tr.w - tw) / 2);
   difTable(S, x00, tr.y + tfs * 0.4, cols, rows, tfs, ns.indexOf(n), ST_V);
   // Formeln
-  const br = R[2], lines = [], dxs = (b - a) / n;
-  lines.push({ s: '\\Delta x=\\frac{b-a}{n}=\\frac{' + itgQ(b) + (a === 0 ? '' : '-' + (a < 0 ? '\\left(' + itgQ(a) + '\\right)' : itgQ(a))) + '}{' + n + '}=\\col{b}{' + itgFmt(Math.abs(dxs)) + '}' });
-  if (ok) lines.push({ s: '\\col{g}{U_n=' + itgFmt(rs.lo) + '}\\ \\le\\ \\int_{' + itgQ(a) + '}^{' + itgQ(b) + '}f(x)\\,dx\\ \\le\\ \\col{b}{O_n=' + itgFmt(rs.up) + '}' });
+  const br = R[2], lines = [], dxs = (hi - lo) / n;   // Formeln mit den geordneten Grenzen (lo < hi), mit denen auch gerechnet wird – sonst stimmen Δx und das Vorzeichen des Integrals nicht
+  lines.push({ s: '\\Delta x=\\frac{b-a}{n}=\\frac{' + itgQ(hi) + (lo === 0 ? '' : '-' + (lo < 0 ? '\\left(' + itgQ(lo) + '\\right)' : itgQ(lo))) + '}{' + n + '}=\\col{b}{' + itgFmt(Math.abs(dxs)) + '}' });
+  if (ok) lines.push({ s: '\\col{g}{U_n=' + itgFmt(rs.lo) + '}\\ \\le\\ \\int_{' + itgQ(lo) + '}^{' + itgQ(hi) + '}f(x)\\,dx\\ \\le\\ \\col{b}{O_n=' + itgFmt(rs.up) + '}' });
   lines.push(null);
-  if (isFinite(I.val)) lines.push({ s: '\\int_{' + itgQ(a) + '}^{' + itgQ(b) + '}f(x)\\,dx=' + (I.q ? Dif.E.qTex(I.q) + (I.q.d === 1n ? '' : '\\approx ' + itgFmt(I.val)) : '\\approx ' + itgFmt(I.val)), col: ST_V, bold: true });
+  if (isFinite(I.val)) lines.push({ s: '\\int_{' + itgQ(lo) + '}^{' + itgQ(hi) + '}f(x)\\,dx=' + (I.q ? Dif.E.qTex(I.q) + (I.q.d === 1n ? '' : '\\approx ' + itgFmt(I.val)) : '\\approx ' + itgFmt(I.val)), col: ST_V, bold: true });
   difLines(S, br, lines, C, { max: fs * 1.25 });
 }
 

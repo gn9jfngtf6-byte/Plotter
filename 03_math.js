@@ -273,10 +273,19 @@ function mnus(s) {
 (function () {
   const P = (typeof CanvasRenderingContext2D !== 'undefined') && CanvasRenderingContext2D.prototype;
   if (!P || P.__minusPatched) return;
-  const orig = P.fillText;
+  // Beschriftungen dürfen nicht übereinanderliegen: solange draw() ein Bild offen hat (lblBegin/lblEnd in 41_stat_draw.js),
+  // rückt ein Text, der auf einem früheren läge, an den nächsten freien Platz (Umriss und Füllung gemeinsam).
+  const place = (c, text, x, y) => { try { return (typeof LBL !== 'undefined' && LBL.on && typeof text === 'string') ? lblText(c, text, x, y) : null; } catch (e) { return null; } };
+  const orig = P.fillText, origS = P.strokeText;
   P.fillText = function (text, x, y, maxWidth) {
     if (typeof text === 'string' && text.indexOf('-') >= 0) text = mnus(text);
+    const d = place(this, text, x, y); if (d === false) return; if (d) { x += d[0]; y += d[1]; }
     return maxWidth === undefined ? orig.call(this, text, x, y) : orig.call(this, text, x, y, maxWidth);
+  };
+  P.strokeText = function (text, x, y, maxWidth) {
+    if (typeof text === 'string' && text.indexOf('-') >= 0) text = mnus(text);
+    const d = place(this, text, x, y); if (d === false) return; if (d) { x += d[0]; y += d[1]; }
+    return maxWidth === undefined ? origS.call(this, text, x, y) : origS.call(this, text, x, y, maxWidth);
   };
   P.__minusPatched = true;
 })();

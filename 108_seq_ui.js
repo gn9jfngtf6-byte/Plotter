@@ -389,11 +389,10 @@ function seqRefreshUI() {
   const select = (label, opts, get, set) => { const r = difEl('div', 'settings-row'); r.style.gap = '8px'; const lb = difEl('label', null, label), sel = difEl('select'); opts.forEach(o => sel.appendChild(Object.assign(difEl('option', null, o[1]), { value: o[0] }))); sel.value = get(); sel.addEventListener('change', () => { set(sel.value); SEQ.cardKey = ''; SEQ.win = Object.assign({}, SEQ_WIN0); seqSyncFields(); redo(); }); r.append(lb, sel); P.appendChild(r); };
   const numRow = (label, get, set, o) => {
     o = o || {}; const r = difEl('div', 'settings-row'); r.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = get() === null ? '' : (o.fmt || difFmtIn)(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no'); lb.setAttribute('translate', 'no'); lb.style.minWidth = '46px';
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: get() === null ? '' : (o.fmt || difFmtIn)(get()), onChange: () => apply() }); lb.setAttribute('translate', 'no'); lb.style.minWidth = '46px';
     const ok = x => (o.ok ? o.ok(x) : true), fix = x => (o.int ? Math.round(x) : seqR6(x));
-    const apply = () => { if (o.empty && inp.value.trim() === '') { set(null); touch(); difCommit(); seqRefreshUI(); return; } const x = difParseNum(inp.value); if (isFinite(x) && ok(fix(x))) { set(fix(x)); touch(); difCommit(); } inp.value = get() === null ? '' : (o.fmt || difFmtIn)(get()); };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const cur = get() === null ? 0 : get(), st = typeof o.step === 'function' ? o.step(cur, s) : (o.step || 1), x = fix(o.mul ? cur * Math.pow(st, s) : cur + s * st); if (ok(x)) { set(x); inp.value = difFmtIn(get()); touch(); difCommit(); } }, s > 0 ? 'Grösser' : 'Kleiner');
+    const apply = () => { if (o.empty && inp.plain().trim() === '') { set(null); touch(); difCommit(); seqRefreshUI(); return; } const x = difParseNum(inp.plain()); if (isFinite(x) && ok(fix(x))) { set(fix(x)); touch(); difCommit(); } inp.setPlain(get() === null ? '' : (o.fmt || difFmtIn)(get())); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const cur = get() === null ? 0 : get(), st = typeof o.step === 'function' ? o.step(cur, s) : (o.step || 1), x = fix(o.mul ? cur * Math.pow(st, s) : cur + s * st); if (ok(x)) { set(x); inp.setPlain(difFmtIn(get())); touch(); difCommit(); } }, s > 0 ? 'Grösser' : 'Kleiner');
     r.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(r); return inp;
   };
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };

@@ -657,7 +657,9 @@ function pbSceneNorm(S, W, H, C) {
   });
   y += rh * 0.3;
   const L = [{ s: '\\text{links: }X\\le\\mu+z\\sigma\\qquad\\text{rechts: }X\\ge\\mu+z\\sigma', size: 0.8 }, { s: '\\text{innen: }\\mu-z\\sigma\\le X\\le\\mu+z\\sigma\\qquad\\text{aussen: der Rest}', size: 0.8 }, null];
-  const zf = (nm, v) => '\\col{o}{' + nm + '=\\frac{' + Pb.sigXF(mu, s, v) + '-' + F(mu) + '}{' + F(s) + '}\\approx ' + F(v, 3) + '}';
+  // x so genau anschreiben, dass die gezeigte Rechnung auch wirklich z ergibt (x = 190.005 nicht als 190)
+  const xz = v => { const t = Pb.sigXF(mu, s, v), x = mu + v * s; return Math.abs((parseFloat(String(t).replace('−', '-')) - mu) / s - v) < 4e-4 ? t : F(x, 4); };
+  const zf = (nm, v) => '\\col{o}{' + nm + '=\\frac{' + xz(v) + '-' + F(mu) + '}{' + F(s) + '}\\approx ' + F(v, 3) + '}';
   if (bt) { if (!std) L.push({ s: zf('z_1', Math.min(z, z2)), hl: 'z' }, { s: zf('z_2', Math.max(z, z2)), hl: 'z' }); }
   else if (!std) L.push(C.sdir === 'x' && !two ? { s: zf('z', z), hl: 'z' } : { s: '\\col{o}{' + (two ? 'x=\\mu\\pm ' + F(za, 3) + '\\sigma=' + F(mu) + '\\pm ' + F(za * s, 3) : 'x=\\mu' + (z < 0 ? '-' : '+') + F(za, 3) + '\\sigma=' + Pb.sigXF(mu, s, z)) + '}', hl: 'z' });
   L.push({ s: '\\col{g}{' + (q === 'out' ? 'P(|X-\\mu|\\ge ' + F(za, 3) + '\\sigma)' : Pb.sigTex(q, z, mu, s, z2)) + '\\approx ' + pc(P) + '\\,\\%}', bold: true, hl: 'area' });
@@ -900,13 +902,17 @@ function pbRefreshUI() {
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
   const row = (label, el) => { const r = difEl('div', 'settings-row'); r.style.gap = '8px'; const lb = difEl('label', null, label); lb.style.minWidth = '74px'; r.append(lb, el); P.appendChild(r); return r; };
   const select = (label, opts, k, num) => { const sel = difEl('select'); opts.forEach(o => sel.appendChild(Object.assign(difEl('option', null, o[1]), { value: String(o[0]) }))); sel.value = String(PB[k]); sel.addEventListener('change', () => { PB[k] = num ? Number(sel.value) : sel.value; redo(); }); return row(label, sel); };
-  const input = (label, k, o) => { o = o || {}; const inp = difEl('input'); inp.type = 'text'; inp.inputMode = o.num ? 'decimal' : 'text'; inp.value = o.num ? difFmtIn(PB[k]) : String(PB[k]); inp.style.width = o.w || '80px'; if (o.ph) inp.placeholder = o.ph; inp.addEventListener('change', () => { if (o.num) { const x = difParseNum(inp.value); if (isFinite(x) && (!o.pos || x > 0)) PB[k] = x; } else PB[k] = inp.value.trim(); redo(); }); return row(label, inp); };
+  const input = (label, k, o) => { o = o || {};
+    if (o.word) { const inp = difEl('input'); inp.type = 'text'; inp.value = String(PB[k]); inp.style.width = o.w || '80px'; inp.addEventListener('change', () => { PB[k] = inp.value.trim(); redo(); }); return row(label, inp); }   // Wort (Einheit): gewöhnliches Textfeld
+    const inp = j10Field({ num: !!o.num, small: true, width: o.w || '84px', label, hint: o.ph || '', value: o.num ? (PB[k] === null || PB[k] === undefined || PB[k] === '' ? '' : difFmtIn(PB[k])) : String(PB[k]),
+      onChange: tx => { if (o.num) { const x = difParseNum(tx); if (isFinite(x) && (!o.pos || x > 0)) PB[k] = x; } else PB[k] = tx.replace(/\s+/g, ''); redo(); } });
+    return row(label, inp); };
   const check = (label, k) => { const r = difEl('div', 'settings-row'), lb = difEl('label'), cb = difEl('input'); cb.type = 'checkbox'; cb.checked = !!PB[k]; lb.append(cb, document.createTextNode(' ' + label)); cb.addEventListener('change', () => { PB[k] = cb.checked; redo(); }); r.appendChild(lb); P.appendChild(r); };
   if (v === 'data') {
     group('Daten');
     const ta = difEl('textarea'); ta.rows = 3; ta.style.cssText = 'width:100%;box-sizing:border-box;font-family:inherit;font-size:13px;'; ta.placeholder = 'z.B. 4, 4.5, 5, 3.5 (mit «;» getrennt: Dezimalkomma)'; ta.value = PB.data.map(x => difFmtIn(x)).join(', ');
     ta.addEventListener('change', () => { PB.data = Pb.parseData(ta.value); redo(); }); P.appendChild(ta);
-    input('Einheit', 'unit', { w: '90px' });
+    input('Einheit', 'unit', { w: '90px', word: true });
     select('Diagramm', [['box', 'Boxplot'], ['hist', 'Histogramm'], ['bar', 'Säulendiagramm'], ['pie', 'Kreisdiagramm'], ['dot', 'nur Punktdiagramm']], 'dia');
     if (PB.dia === 'hist') input('Klassenbreite', 'cw', { num: true, ph: 'automatisch' });
   } else if (v === 'tree') {
@@ -936,8 +942,7 @@ function pbRefreshUI() {
     group('Auszahlung x und Wahrscheinlichkeit');
     PB.er.forEach((r, i) => {
       const rr = difEl('div', 'settings-row'); rr.style.gap = '5px';
-      const a = difEl('input'), b = difEl('input'); a.type = b.type = 'text'; a.value = r[0]; b.value = r[1]; a.style.width = '70px'; b.style.width = '70px'; a.placeholder = 'x'; b.placeholder = 'P';
-      a.addEventListener('change', () => { PB.er[i][0] = a.value.trim(); redo(); }); b.addEventListener('change', () => { PB.er[i][1] = b.value.trim(); redo(); });
+      const a = j10Field({ small: true, width: '74px', label: 'x', placeholder: 'x', value: r[0], onChange: tx => { PB.er[i][0] = tx.replace(/\s+/g, ''); redo(); } }), b = j10Field({ small: true, width: '74px', label: 'P', placeholder: 'P', value: r[1], onChange: tx => { PB.er[i][1] = tx.replace(/\s+/g, ''); redo(); } });
       const del = difBtn('✕', () => { if (PB.er.length > 1) { PB.er.splice(i, 1); redo(); } }, 'Zeile löschen');
       rr.append(difEl('span', null, 'x =') , a, difEl('span', null, 'P ='), b, del); P.appendChild(rr);
     });
@@ -945,10 +950,10 @@ function pbRefreshUI() {
     input('Einsatz', 'ee', { ph: 'leer: ohne' });
   } else if (v === 'norm') {
     // Eigenes Zahlfeld (nicht an einen Zustandsschlüssel gebunden): Grenze x, Anzahl σ und Prozent hängen voneinander ab
-    const field = (label, val, set, w) => { const inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.value = val; inp.style.width = w || '80px'; inp.setAttribute('translate', 'no'); inp.addEventListener('change', () => { const x = difParseNum(String(inp.value).replace('%', '')); if (isFinite(x)) set(x); redo(); }); return row(label, inp); };
+    const field = (label, val, set, w) => { const inp = j10Field({ num: true, width: w || '84px', label, value: val, onChange: tx => { const x = difParseNum(String(tx).replace('%', '')); if (isFinite(x)) set(x); redo(); } }); return row(label, inp); };
     const q = PB.sq, two = q === 'in' || q === 'out', r6 = x => Math.round(x * 1e6) / 1e6 + 0, xOf = z => difFmtIn(r6(Math.round((PB.sm + z * PB.ss) * 1e4) / 1e4)), zOf = x => r6((x - PB.sm) / PB.ss);
     group('Verteilung');
-    input('μ', 'sm', { num: true }); input('σ', 'ss', { num: true, pos: true }); input('Einheit', 'sunit', { w: '90px' });
+    input('μ', 'sm', { num: true }); input('σ', 'ss', { num: true, pos: true }); input('Einheit', 'sunit', { w: '90px', word: true });
     group('Gesucht');
     { // Art wechseln: die Grenzen sinnvoll mitnehmen
       const sel = difEl('select'); [['l', 'linksseitig: P(X ≤ x)'], ['r', 'rechtsseitig: P(X ≥ x)'], ['bt', 'zwischen zwei Grenzen: P(a ≤ X ≤ b)'], ['in', 'beidseitig: innerhalb μ ± z·σ'], ['out', 'beidseitig: ausserhalb μ ± z·σ']].forEach(o => sel.appendChild(Object.assign(difEl('option', null, o[1]), { value: o[0] })));

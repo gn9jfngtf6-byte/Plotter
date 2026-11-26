@@ -8,18 +8,34 @@
 // ═══════════════════════════════════════════════════════════════════
 
 const ALG_MODES = [['expand', 'Ausmultiplizieren'], ['factor', 'Faktorisieren'], ['complete', 'Quadratische Ergänzung'], ['binom', 'Binomischer Lehrsatz'], ['pow', 'Potenzen und Wurzeln'], ['log', 'Logarithmen'], ['frac', 'Bruchterme'], ['eq', 'Gleichungen'], ['sys', 'Gleichungssysteme']];
-const ALG_MODE_SHORT = { expand: 'Ausmultiplizieren', factor: 'Faktorisieren', complete: 'Quadr. Ergänzung', binom: '(a+b)ⁿ', pow: 'Potenzen, Wurzeln', log: 'Logarithmen', frac: 'Bruchterme', eq: 'Gleichungen', sys: 'Gleichungssysteme' };
 const ALG_MORE_MODES = ['pow', 'root', 'log', 'frac', 'eq', 'sys'];   // Darstellungen aus 35_alg_more.js
 const ALG_HINTS = {
+  binom: 'Gib eine Potenz mit einer Summe aus zwei Gliedern ein, z. B. (a + b)^5 oder (2x − 3)^6.',
   pow: 'Potenzen mit ^ schreiben, z. B. (a^2·b)^3 / (a·b^2), 2^3·2^4 oder x^-2. Auch Wurzeln und gebrochene Hochzahlen: sqrt(12), root(3, x), 8^(2/3), x^(3/2).',
   eq: 'Gleichungen mit = schreiben, z. B. 3x+2 = x+8, x^2-5x+6 = 0, 1/x + 1/(x+1) = 1, √(x+2) = x oder 2^x = 20.',
   log: 'Logarithmen mit log_2(8), log(100) oder ln(x). Auch Gleichungen wie 2^x = 20 oder log_2(x+1) = 3.',
   sys: 'Eine Gleichung pro Zeile, z. B. 2x+3y=7 und x-y=1. Auch drei Gleichungen mit x, y und z sowie Brüche wie x/2+y/3=1.',
   frac: 'Bruchterme mit / schreiben, z. B. (x^2-4)/(x+2) oder 1/x + 1/(x+1). Auch reine Zahlen wie 12/18.'
 };
+// Überschrift über dem Bild je Ansicht ({{Wort|Ziel}}: Ziel wird im Bild hervorgehoben; die Ziele legt algDraw in ALG.hlS ab)
+const ALG_HEAD = {
+  expand: 'Wähle links ein Beispiel oder tippe ein Produkt ein: Das {{Rechteck|fig}} hat die Klammern als Seiten, jedes Teilprodukt ist eine Teilfläche. Darunter steht die {{Ergebniszeile|cap}}.',
+  factor: 'Wähle links ein Beispiel oder tippe eine Summe ein: Ihre Glieder werden als Teilflächen zu einem {{Rechteck|fig}} gelegt, dessen Seiten die Faktoren sind. Darunter steht die {{Ergebniszeile|cap}}.',
+  complete: 'Wähle links ein Beispiel oder tippe einen quadratischen Term ein: Das {{Flächenbild|fig}} zeigt, welches Quadrat fehlt, damit ein vollständiges Quadrat entsteht. Darunter steht die {{Ergebniszeile|cap}}.',
+  binom: 'Klicke im {{Zahlendreieck|fig}} auf eine Zeile: Die {{markierte Zeile|row}} liefert die Vorzahlen von (a + b)ⁿ. Darunter steht die {{Ergebniszeile|cap}}.',
+  pow: 'Wähle links ein Beispiel oder tippe einen Term mit Potenzen oder Wurzeln ein: Die {{Bausteine|fig}} zeigen jede Potenz als Reihe gleicher Faktoren. Darunter steht die {{Ergebniszeile|cap}}.',
+  pow_neg: 'Das {{Potenzschema|fig}} zeigt oben Potenzen und unten ihre Hochzahlen. Ein Schritt nach links teilt oben durch die Basis und zieht unten 1 ab. Überlege, welche Zahl beim Fragezeichen steht, und decke sie dann auf (Klick ins Bild oder Knopf links). Die {{Rechnung zum neuen Schritt|calc}} hat dieselbe Farbe wie der Schritt im Schema. Was bedeuten die Hochzahl 0 und negative Hochzahlen?',
+  pow_rat: 'Im {{Potenzschema|fig}} wächst die Hochzahl unten in gleichen Teilschritten. Bekannt sind nur die Potenzen mit ganzer Hochzahl: Ein ganzer Schritt bedeutet «mal Basis». Jeder Teilschritt multipliziert mit demselben unbekannten Faktor x. Decke Schritt für Schritt auf (Klick ins Bild oder Knopf links). Die {{Rechnung zum neuen Schritt|calc}} hat dieselbe Farbe wie der Schritt im Schema. Was bedeutet darum eine gebrochene Hochzahl?',
+  log_log: 'Das {{Potenzschema|fig}} zeigt oben die Potenzen der Basis als Zahlen und unten ihre Hochzahlen. Der Logarithmus führt von der Zahl oben zur Hochzahl unten. Decke Schritt für Schritt auf (Klick ins Bild oder Knopf links): Was geschieht unten, wenn oben multipliziert, dividiert oder potenziert wird? Die {{Rechnung zum neuen Schritt|calc}} hat dieselbe Farbe wie der Schritt im Schema.',
+  log_law: 'Im {{Potenzschema|fig}} steht oben die Rechnung mit den Zahlen. Überlege, welche Rechnung unten mit den Hochzahlen dazugehört, und decke sie dann auf (Klick ins Bild oder Knopf links). Die {{Rechnung zum neuen Schritt|calc}} hat dieselbe Farbe wie der Schritt im Schema.',
+  log: 'Wähle links ein Beispiel oder tippe einen Logarithmus ein: Die {{Rechenzeilen|fig}} im Bild zeigen den Weg; gesucht ist die Hochzahl, mit der die Basis die Zahl ergibt. Umrahmt ist die {{letzte Zeile|cap}} mit dem Ergebnis.',
+  frac: 'Wähle links ein Beispiel oder tippe einen Bruchterm ein: Die {{Rechenzeilen|fig}} im Bild zeigen den Weg; zuerst zerlegen, dann gemeinsame Faktoren kürzen. Umrahmt ist die {{letzte Zeile|cap}} mit dem Ergebnis.',
+  eq: 'Wähle links ein Beispiel oder tippe eine Gleichung ein: Die {{Zeichnung|fig}} zeigt die Umformungen; eine lineare Gleichung ist eine Waage, die im Gleichgewicht bleibt, solange auf beiden Seiten dasselbe geschieht. Darunter steht die {{Ergebniszeile|cap}}.',
+  sys: 'Tippe links zwei oder drei Gleichungen ein und wähle das Verfahren: Jede {{Gleichung|leg}} mit zwei Unbekannten ist eine Gerade, der {{gemeinsame Punkt|sol}} ist die Lösung; mit drei Unbekannten sind es Ebenen. Darunter steht die {{Ergebniszeile|cap}}.'
+};
 const ALG_HUES = ['#378ADD', '#2fa36b', '#f08a24', '#8a5cd0', '#d9486b', '#13a5a5'];
 const ALG_DEF_VALS = [2, 1.2, 1, 2.5, 1.4, 1.8];
-const ALG = { text: '', mode: 'expand', vals: {}, opt: { tiles: false, style: 'area', explode: 0, method: 'add', card: true }, res: null, ui: null, cardKey: '' };
+const ALG = { text: '', mode: 'expand', vals: {}, opt: { tiles: false, style: 'area', explode: 0, method: 'add', card: true, pv: 'blocks', pb: 2, pn: 2, pk: 0 }, res: null, ui: null, cardKey: '', hlS: null, pas: null, pasHover: -1 };
 
 function algActive() { return typeof ENV !== 'undefined' && ENV.cur === 'alg'; }
 const $alg = id => document.getElementById(id);
@@ -31,7 +47,7 @@ function algCapture() {
 }
 function algApply(s) {
   ALG.anim = null;                                                       // laufende Animation beenden (Rückgängig, Laden, Zurücksetzen)
-  const d = { text: '', mode: 'expand', vals: {}, opt: { tiles: false, style: 'area', explode: 0, method: 'add', card: true } };
+  const d = { text: '', mode: 'expand', vals: {}, opt: ALG_OPT0() };
   if (s && typeof s === 'object') {
     if (typeof s.text === 'string') d.text = s.text.slice(0, 300);
     if (s.mode === 'root') s.mode = 'pow';   // früher eigene Darstellung «Wurzeln»
@@ -43,15 +59,20 @@ function algApply(s) {
       if (s.opt.method === 'add' || s.opt.method === 'sub' || s.opt.method === 'eq' || s.opt.method === 'gauss') d.opt.method = s.opt.method;
       const e = Number(s.opt.explode); if (isFinite(e)) d.opt.explode = Math.max(0, Math.min(1, e));
       if (s.opt.card === false) d.opt.card = false;
+      // Potenzschema (Ansicht «Potenzen und Wurzeln»): Darstellung, Basis, Nenner des Teilschritts, aufgedeckte Schritte
+      if (s.opt.pv === 'neg' || s.opt.pv === 'rat' || s.opt.pv === 'log') d.opt.pv = s.opt.pv;
+      if (ALG_LAWS.indexOf(s.opt.pl) >= 0) { d.opt.pl = s.opt.pl; ['pi', 'pj'].forEach(q => { const x = Math.round(Number(s.opt[q])); if (x >= 1 && x <= 6) d.opt[q] = x; }); }   // Beispiel zu einer Logarithmusregel
+      { const b = Math.round(Number(s.opt.pb)); if (b >= 2 && b <= 10) d.opt.pb = b; const n = Number(s.opt.pn); if (n === 2 || n === 3 || n === 4) d.opt.pn = n; const k = Math.round(Number(s.opt.pk)); if (k >= 0 && k <= 8) d.opt.pk = k; }
     }
   }
   ALG.text = d.text; ALG.mode = d.mode; ALG.vals = d.vals; ALG.opt = d.opt;
+  if (!ALG.text.trim()) algLoadDefault(ALG.mode);                        // Anfangszustand und Zurücksetzen: erstes Beispiel der Ansicht (nie ein leeres Bild)
   algRefresh(true);
 }
 
 // ── Rechnen ──────────────────────────────────────────────────────────
 function algRecompute() {
-  if (ALG_MORE_MODES.indexOf(ALG.mode) >= 0 && typeof AlgMore !== 'undefined') { ALG.res = AlgMore.process(ALG.text, ALG.mode, ALG.vals, ALG.opt); return ALG.res; }
+  if (ALG_MORE_MODES.indexOf(ALG.mode) >= 0 && typeof AlgMore !== 'undefined') { ALG.res = AlgMore.process(ALG.text, ALG.mode, ALG.vals, algRunOpt()); return ALG.res; }
   let res = AlgCore.process(ALG.text, ALG.mode, ALG.vals, ALG.opt);
   let added = false;
   (res.vars || []).forEach((v, i) => { if (!(v in ALG.vals)) { ALG.vals[v] = ALG_DEF_VALS[i % ALG_DEF_VALS.length]; added = true; } });
@@ -69,24 +90,51 @@ function algAutoMode() {
   else if ((ALG.mode === 'factor' || ALG.mode === 'complete') && hasFactors) ALG.mode = 'expand';
 }
 
+// ── Ansicht und Beispiele ────────────────────────────────────────────
+const ALG_POLY = ['expand', 'factor', 'complete', 'binom'];             // Ansichten, zwischen denen dieselbe Aufgabe sinnvoll bleiben kann
+const ALG_OPT0 = () => ({ tiles: false, style: 'area', explode: 0, method: 'add', card: true, pv: 'blocks', pb: 2, pn: 2, pk: 0 });
+// Potenzschema statt Bausteine? (Ansicht «Potenzen und Wurzeln», 35_alg_more.js processSchema)
+// Entdeckungsansicht im Potenzschema: 'neg' | 'rat' (Potenzen und Wurzeln), 'log' (Logarithmus), sonst ''
+const algSchemaKind = () => (ALG.mode === 'pow' ? (ALG.opt.pv === 'neg' || ALG.opt.pv === 'rat' ? ALG.opt.pv : '') : ALG.mode === 'log' && ALG.opt.pv === 'log' ? 'log' : '');
+const algSchemaOn = () => !!algSchemaKind();
+// Logarithmus-Schema mit einem Beispiel zu einer Regel (pl = 'prod' | 'quot' | 'pow'), sonst die Entdeckungsfolge
+const ALG_LAWS = ['prod', 'quot', 'pow'];
+const algLogLaw = () => algSchemaKind() === 'log' && ALG_LAWS.indexOf(ALG.opt.pl) >= 0;
+const algRunOpt = () => (algSchemaOn() ? Object.assign({}, ALG.opt, { narrow: !!ALG.narrow }) : ALG.opt);
+function algExamples(mode) { return (typeof AlgLearn !== 'undefined' && AlgLearn.EXAMPLES && AlgLearn.EXAMPLES[mode]) || []; }
+// Anfangsaufgabe einer Ansicht: ihr erstes Beispiel (wie in den anderen Themen zeigt jede Ansicht sofort ein Bild)
+function algDefaultText(mode) { const e = algExamples(mode)[0]; return e ? e[1] : ''; }
+function algLoadDefault(mode) {
+  const e = algExamples(mode)[0]; if (!e) return false;
+  ALG.text = e[1]; ALG.opt = Object.assign(ALG_OPT0(), { card: ALG.opt.card !== false, method: ALG.opt.method || 'add' }, e[3] || {});
+  return true;
+}
+// Ansicht wechseln. Die Aufgabe bleibt nur stehen, wenn sie in der neuen Ansicht ein Bild ergibt (Ausmultiplizieren ↔ Faktorisieren
+// ↔ Quadratische Ergänzung ↔ Binomischer Lehrsatz); sonst erscheint das erste Beispiel der neuen Ansicht.
+function algSetMode(id) {
+  if (!ALG_MODES.some(m => m[0] === id)) return;
+  if (id === ALG.mode) { algRefresh(false); return; }
+  const was = ALG.mode; ALG.anim = null; ALG.mode = id;
+  let keep = ALG_POLY.indexOf(was) >= 0 && ALG_POLY.indexOf(id) >= 0 && !!ALG.text.trim();
+  if (keep) { let r = null; try { r = algRecompute(); } catch (e) { r = null; } keep = !!(r && r.ok && r.fig); }
+  if (!keep && !algLoadDefault(id)) ALG.text = '';
+  algRefresh(true); algCommit();
+}
+
 // ── Panel ────────────────────────────────────────────────────────────
 function algBuildUI() {
   if (ALG.ui || !$alg('alg-panel')) return;
   const ui = ALG.ui = {};
-  // Darstellung
-  const mw = $alg('alg-modes');
-  ALG_MODES.forEach(([id, label]) => {
-    const b = algEl('button', 'alg-mode', ALG_MODE_SHORT[id]); b.type = 'button'; b.setAttribute('data-mode', id); b.title = label;
-    b.addEventListener('click', () => {
-      const wasMore = ALG_MORE_MODES.indexOf(ALG.mode) >= 0, toMore = ALG_MORE_MODES.indexOf(id) >= 0;
-      if (wasMore && !toMore && typeof AlgMore !== 'undefined') { try { ALG.text = AlgMore.normalize(ALG.text); } catch (e) {} }
-      const was = ALG.mode; let reset = false;
-      if (id === 'sys' && was !== 'sys' && !/;/.test(ALG.text)) { ALG.text = ''; reset = true; }       // Gleichungssysteme: leer beginnen
-      else if (was === 'sys' && id !== 'sys' && /;/.test(ALG.text)) { ALG.text = ''; reset = true; }
-      ALG.mode = id; if (id === 'sys') { const d = $alg('alg-custom'); if (d) d.open = true; }
-      algRefresh(wasMore !== toMore || reset); algCommit();
-    });
-    mw.appendChild(b);
+  // Ansicht: Auswahlliste wie in den anderen Themen (#alg-view), darunter die Idee des Bildes (#alg-desc)
+  const vs = ui.sel = $alg('alg-view');
+  ALG_MODES.forEach(([id, label]) => { const o = algEl('option', null, label); o.value = id; vs.appendChild(o); });
+  vs.addEventListener('change', () => algSetMode(vs.value));
+  // Beispiele der Ansicht (#alg-ex); die Erklärung zum gewählten Beispiel steht darunter (#alg-ex-note)
+  const xs = ui.ex = $alg('alg-ex');
+  xs.addEventListener('change', () => {
+    const k = xs.value; xs.value = ''; if (k === '') return;
+    const e = algExamples(ALG.mode)[+k]; if (!e) return;
+    if (typeof algLoadExample === 'function') algLoadExample(ALG.mode, e[1], e[3]); else { ALG.text = e[1]; algRefresh(true); algCommit(); }
   });
   // Term-Eingabe (wie bei den Folgen: math-field)
   const wrap = $alg('alg-inp-wrap');
@@ -147,9 +195,33 @@ function algBuildUI() {
     ex.addEventListener('input', () => { ALG.opt.explode = parseFloat(ex.value) || 0; algChanged(false); });
     ex.addEventListener('change', () => algCommit());
   }
+  // Potenzschema (Ansicht «Potenzen und Wurzeln»): Darstellung, Basis, Teilschritt, Aufdecken
+  { const box = document.querySelector('#alg-panel .alg-opts'), first = box && box.firstChild;
+    if (box) {
+      const row = (id, label) => { const r = algEl('div', 'settings-row'); r.id = id; r.style.gap = '8px'; if (label) r.appendChild(algEl('label', null, label)); box.insertBefore(r, first); return r; };
+      const sel = (r, opts, get, set) => { const e = algEl('select'); e.style.cssText = 'flex:1;min-width:0;'; opts.forEach(o => e.appendChild(Object.assign(algEl('option', null, o[1]), { value: String(o[0]) }))); e.addEventListener('change', () => { set(e.value); ALG.opt.pk = 0; algChanged(false); }); r.appendChild(e); r._sync = () => { e.value = String(get()); }; return e; };
+      const r1 = row('alg-pv-row', 'Darstellung');
+      ui.pv = sel(r1, [['blocks', 'Bausteine (Term eingeben)'], ['neg', 'Schema: negative Hochzahlen'], ['rat', 'Schema: gebrochene Hochzahlen']], () => (ALG.mode === 'pow' && algSchemaKind()) || 'blocks', v => { ALG.opt.pv = v; });
+      const r0 = row('alg-lv-row', 'Darstellung');
+      ui.lv = sel(r0, [['blocks', 'Rechenzeilen (Logarithmus eingeben)'], ['log', 'Schema: Logarithmus entdecken'], ['law', 'Schema: Regeln an Beispielen']], () => (ALG.mode === 'log' && algSchemaKind() ? (algLogLaw() ? 'law' : 'log') : 'blocks'),
+        v => { if (v === 'law') { ALG.opt.pv = 'log'; if (ALG_LAWS.indexOf(ALG.opt.pl) < 0) ALG.opt.pl = 'prod'; } else { ALG.opt.pv = v; delete ALG.opt.pl; delete ALG.opt.pi; delete ALG.opt.pj; } });
+      const r5 = row('alg-pl-row', 'Regel');
+      ui.pl = sel(r5, [['prod', 'Produktregel'], ['quot', 'Quotientenregel'], ['pow', 'Potenzregel']], () => (algLogLaw() ? ALG.opt.pl : 'prod'), v => { ALG.opt.pl = v; delete ALG.opt.pi; delete ALG.opt.pj; });
+      const r2 = row('alg-pb-row', 'Basis');
+      ui.pb = j10Field({ num: true, width: '70px', label: 'Basis', value: String(ALG.opt.pb || 2), onChange: (tx, el) => { const x = Math.round(el.num()); if (x >= 2 && x <= 10) { ALG.opt.pb = x; ALG.opt.pk = 0; } el.setPlain(String(ALG.opt.pb || 2)); algChanged(false); } });
+      r2.appendChild(ui.pb); r2.appendChild(Object.assign(algEl('span', 'act-hint', 'ganze Zahl von 2 bis 10'), { style: 'margin:0;' })); r2._sync = () => { if (document.activeElement !== ui.pb) ui.pb.setPlain(String(ALG.opt.pb || 2)); };
+      const r3 = row('alg-pn-row', 'Teilschritt der Hochzahl');
+      ui.pn = sel(r3, [[2, '1/2 (Quadratwurzel)'], [3, '1/3 (dritte Wurzel)'], [4, '1/4 (vierte Wurzel)']], () => ALG.opt.pn || 2, v => { ALG.opt.pn = Number(v); });
+      const r4 = row('alg-pk-row', ''); r4.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+      const mk = (txt, fn) => { const bt = algEl('button', null, txt); bt.type = 'button'; bt.style.cssText = 'flex:1 1 auto;min-width:0;white-space:normal;'; bt.addEventListener('click', fn); r4.appendChild(bt); return bt; };
+      ui.pkNext = mk('Nächsten Schritt aufdecken', () => algSchemaStep(1)); ui.pkBack = mk('Alles wieder verdecken', () => algSchemaStep(0));
+      [r4, r3, r2, r5, r0, r1].forEach(r => box.insertBefore(r, box.firstChild));        // Reihenfolge: Darstellung, Basis, Teilschritt, Knöpfe
+      ui.schemaRows = [r1, r0, r5, r2, r3, r4];
+    } }
   // Export
   const bj = $alg('alg-jpeg'); if (bj) bj.addEventListener('click', () => { if (typeof exportJPEG === 'function') exportJPEG(); });
   const bl = $alg('alg-latex'); if (bl) bl.addEventListener('click', algMakeLatex);
+  const br = $alg('alg-latex-calc'); if (br) br.addEventListener('click', () => { const ta = $alg('alg-latex-out'); if (ta) ta.value = algCalcLatex(); });
   const bc = $alg('alg-latex-copy'); if (bc) bc.addEventListener('click', algCopyLatex);
   if (typeof algLearnBuild === 'function') algLearnBuild();
 }
@@ -171,8 +243,17 @@ function algRefresh(setInput) {
     try { ui.inp.value = ALG.text.trim() ? (more ? AlgMore.fieldLatex(ALG.text) : rawToLatex(ALG.text)) : ''; } catch (e) { ui.inp.value = ALG.text; }
     ui.inp.setAttribute('data-raw', ALG.text);
   }
-  // Darstellung wählen
-  document.querySelectorAll('#alg-modes .alg-mode').forEach(b => b.classList.toggle('active-btn', b.getAttribute('data-mode') === ALG.mode));
+  // Ansicht, Überschrift über dem Bild, Idee des Bildes, Beispiele dieser Ansicht
+  if (ui.sel.value !== ALG.mode) ui.sel.value = ALG.mode;
+  if (typeof envHint === 'function') envHint('alg', (algSchemaOn() ? ALG_HEAD[algLogLaw() ? 'log_law' : ALG.mode + '_' + algSchemaKind()] : ALG_HEAD[ALG.mode]) || '', () => ALG.hlS);
+  { const ds = $alg('alg-desc'), tx = (typeof AlgLearn !== 'undefined' && AlgLearn.INTRO && AlgLearn.INTRO[ALG.mode]) || ''; if (ds && ds.textContent !== tx) ds.textContent = tx; if (ds) ds.style.display = tx ? '' : 'none'; }
+  { const list = algExamples(ALG.mode);
+    if (ui.exMode !== ALG.mode) { ui.exMode = ALG.mode; ui.ex.replaceChildren(Object.assign(algEl('option', null, 'Beispiel wählen …'), { value: '' })); list.forEach((e, k) => { const o = algEl('option', null, e[0]); o.value = String(k); if (/^\(/.test(e[0])) o.setAttribute('translate', 'no'); ui.ex.appendChild(o); }); ui.ex.value = ''; }
+    ui.ex.style.display = list.length ? '' : 'none';
+    const pvOf = e => (e[3] && e[3].pv) || 'blocks', pvNow = algSchemaKind() || 'blocks';
+    const plOf = e => (e[3] && e[3].pl) || '', plNow = algLogLaw() ? ALG.opt.pl : '';   // Beispiele zu den Logarithmusregeln: Regel und Aufgabe müssen passen
+    const cur = list.find(e => pvOf(e) === pvNow && plOf(e) === plNow && ((pvNow !== 'blocks' && !plNow) || e[1] === ALG.text)), nt = $alg('alg-ex-note'), tx = cur ? cur[2] || '' : '';
+    if (nt) { if (nt.textContent !== tx) nt.textContent = tx; nt.style.display = tx ? '' : 'none'; } }
   { // Gleichungssysteme: eigene Zeilen statt eines Feldes
     const sys = ALG.mode === 'sys';
     ui.inp.style.display = sys ? 'none' : ''; ui.sysWrap.style.display = sys ? 'flex' : 'none';
@@ -204,26 +285,94 @@ function algRenderSteps(res) {
   const box = $alg('alg-steps'); if (!box) return;
   let cb = $alg('alg-card-on');
   if (!cb) {
-    const row = algEl('div', 'settings-row'); row.style.gap = '8px'; row.style.marginTop = '6px';
+    const grp = algEl('div', 'subpanel-label', 'Rechenweg'); grp.style.marginTop = '8px';
+    const row = algEl('div', 'settings-row'); row.style.gap = '8px';
     const lb = algEl('label'); cb = algEl('input'); cb.type = 'checkbox'; cb.id = 'alg-card-on';
     lb.append(cb, document.createTextNode(' '), algEl('span', null, 'Rechenweg als Karte anzeigen')); row.appendChild(lb);
     cb.addEventListener('change', () => { ALG.opt.card = cb.checked; ALG.cardKey = ''; if (typeof scheduleDraw === 'function') scheduleDraw(); if (typeof difCommit === 'function') difCommit(); });
-    box.replaceChildren(row);
+    box.replaceChildren(grp, row);
   }
   cb.checked = ALG.opt.card !== false;
   ALG.cardKey = '';
 }
+// ── Lösungsweg im Quiz (116_quiz.js: QUIZ_WAY.alg) ──
+// Steht in der Frage eine Aufgabe, die diese Ansicht rechnen kann («Was ergibt $(x+3)^2$?»), liefert der Rechenkern denselben
+// Rechenweg wie die Karte rechts. Fragen ohne solche Aufgabe (Begriffe, Wahr/Falsch zu Aussagen) haben nur die Begründung.
+function algQuizTask(q, view) {
+  if (!q || !ALG_MODES.some(m => m[0] === view) || typeof AlgMore === 'undefined') return null;
+  const segs = []; String(q.q).replace(/\$([^$]+)\$/g, (m, t) => { segs.push(t); return m; });
+  const norm = t => t.replace(/\\log_([0-9a-z])\s*([0-9]+(?:\.[0-9]+)?)(?![0-9.])/g, '\\log_{$1}($2)');   // \log_28 heisst log₂(8)
+  const isTask = t => t.length >= 3 && /[+\-(^=]|\\frac|\\sqrt|\\log|\\lg|\\ln|\\cdot/.test(t);
+  let cand;
+  if (view === 'sys') { const eqs = segs.filter(t => /=/.test(t) && !/\\ne|\\le|\\ge|[<>]|\\cdot\s*[a-z]|[a-z]\s*\\cdot/.test(t)); cand = eqs.length >= 2 && eqs.length <= 3 && eqs.length === segs.length ? [eqs.join('; ')] : []; }
+  else cand = segs.filter(isTask).map(norm);
+  const more = ALG_MORE_MODES.indexOf(view) >= 0, opt = { tiles: false, style: 'area', explode: 0, method: 'add', card: true }, hits = [];
+  for (const c of cand) {
+    if (hits.some(h => h.text === c)) continue;
+    let res = null;
+    try { res = more ? AlgMore.process(c, view, {}, opt) : AlgCore.process(AlgMore.normalize(c), view, {}, opt); } catch (e) { res = null; }
+    if (!res || !res.ok || !(res.steps && res.steps.length) || !/=|\\Rightarrow|\\mathbb/.test(res.caption || '')) continue;
+    if ((res.hints || []).some(h => typeof JCheck !== 'undefined' && h === JCheck.MSG)) continue;             // die Kontrolle zweifelt: lieber keinen Weg zeigen
+    hits.push({ text: c, res });
+  }
+  if (hits.length !== 1) return null;                                    // keine oder mehrere Aufgaben in der Frage: kein eindeutiger Weg
+  const t = hits[0], solve = view === 'eq' || view === 'sys';
+  const parts = String(t.res.caption).split(/\;\\Rightarrow\;|\\Rightarrow|\\approx|=/).map(x => x.trim()).filter(Boolean), flat = x => x.replace(/\s|\\,|\\left|\\right/g, '');
+  if (!solve && parts.length === 2 && flat(parts[0]) === flat(parts[1])) return null;                         // nichts umgeformt
+  if ('tf' in q) return solve || q.tf === true ? t : null;               // Aussage: Der Weg darf einer falschen Aussage nicht scheinbar recht geben
+  // Fragt die Frage nach dem Wert des Terms, muss der Weg bei der richtigen Antwort ankommen (sonst kein Weg, z. B. √(x²) = |x|)
+  if (!solve && /^(Was ergibt|Wie lautet|Wie gross ist|Was bedeutet|Was ist dasselbe wie|Welcher Term ist dasselbe wie)\b/.test(String(q.q))) {
+    const m = /^\$([^$]+)\$$/.exec(String(q.a[0]).trim());
+    if (!m || /\|/.test(m[1]) || !algQuizSame(parts, m[1])) return null;
+  }
+  return t;
+}
+// Stimmt einer der Teile der Ergebniszeile mit der Antwort überein? (Zahlenprobe an mehreren Stellen; nicht vergleichbar → nein)
+function algQuizSame(parts, ansTex) {
+  if (typeof JCheck === 'undefined' || !JCheck.tryParse) return false;
+  const parse = t => { let P = null; try { P = JCheck.tryParse(t); } catch (e) { P = null; } if (!P) { try { P = JCheck.tryParse(AlgMore.normalize(t)); } catch (e) { P = null; } } return P; };   // auch Kurzformen wie \frac12
+  const A = parse(ansTex); if (!A) return false;
+  const S = [[1.37, 0.83, 2.21, 0.59], [-1.21, 1.73, 0.47, 2.9], [2.63, -0.71, 1.19, 1.4]];
+  return parts.some(pt => {
+    const B = parse(pt); if (!B) return false;
+    const vs = [...new Set([...A.vars, ...B.vars])]; let n = 0;
+    for (const smp of S) { const env = {}; vs.forEach((v, k) => { env[v] = smp[k % smp.length] * (1 + 0.137 * Math.floor(k / smp.length)); }); if ('e' in env) env.e = Math.E; let a = NaN, b = NaN; try { a = A.f(env); b = B.f(env); } catch (e) { a = NaN; } if (!isFinite(a) || !isFinite(b)) continue; n++; if (Math.abs(a - b) > 5e-3 * Math.max(1, Math.abs(a))) return false; }
+    return n > 0;
+  });
+}
+function algQuizWay(q, view) {
+  const t = algQuizTask(q, view); if (!t || typeof Dif === 'undefined' || typeof ST === 'undefined') return null;
+  const d = Dif.DOC(); d.h('Lösungsweg');
+  t.res.steps.forEach(st => { if (st.label) d.p('**' + String(st.label).replace(/\*/g, '') + '**'); if (st.tex) d.e(st.tex); });
+  if (t.res.caption) d.res('$' + t.res.caption + '$');
+  return { html: ST.renderDoc(d), tex: Dif.docTex(d) };
+}
+if (typeof window !== 'undefined') (window.QUIZ_WAY = window.QUIZ_WAY || {}).alg = algQuizWay;
+
 // ── Rechenweg-Karte rechts ──
+// Rechenweg als LaTeX (Knopf «LaTeX (Rechenweg)» wie in den anderen Themen)
+function algCalcLatex() {
+  const d = algCardDoc(ALG.res), m = ALG_MODES.find(q => q[0] === ALG.mode); if (!d) return '% Für diese Ansicht gibt es keinen Rechenweg.';
+  let tex = Dif.docTex(d), need = 'amsmath,amssymb', defs = '';
+  const C = ALG.res && ALG.res.calc;
+  if (C) {                                                                  // Potenzschema: jede Rechnung in der Farbe ihres Schritts im Bild
+    const q = []; C.groups.forEach(g => g.items.forEach(it => { if (it.tex) q.push([it.tex, g.hue]); }));
+    const used = new Set(); let i = 0;
+    tex = tex.split('\n').map(ln => { const mm = /^\\\[ (.*) \\\]$/.exec(ln); if (!mm || i >= q.length || mm[1] !== q[i][0]) return ln; const h = q[i++][1]; if (!(h >= 0)) return ln; used.add(h % 6); return '\\[ \\color{algH' + (h % 6) + '} ' + mm[1] + ' \\]'; }).join('\n');
+    if (used.size) { need += ',xcolor'; used.forEach(h => { const n = parseInt(ALG_HUES[h].slice(1), 16); defs += '\\definecolor{algH' + h + '}{RGB}{' + [n >> 16, (n >> 8) & 255, n & 255].join(',') + '}\n'; }); }
+  }
+  return '% Rechenweg: ' + (m ? m[1] : 'Algebra') + ' aus J\\sqrt{10} — benötigt \\usepackage{' + need + '}\n' + defs + tex;
+}
 function algCardDoc(res) {
   if (!res || !res.ok || typeof Dif === 'undefined' || !((res.steps && res.steps.length) || res.caption)) return null;
   const d = Dif.DOC(), m = (typeof ALG_MODES !== 'undefined' ? ALG_MODES.find(q => q[0] === ALG.mode) : null);
   d.h(m ? m[1] : 'Rechenweg');
   (res.steps || []).forEach(st => { if (st.label) d.p('**' + String(st.label).replace(/\*/g, '') + '**'); if (st.tex) d.e(st.tex); });
-  (res.hints || []).forEach(h => d.note(h));
+  (res.hints || []).forEach(h => { d.note(h); if (typeof JCheck !== 'undefined' && h === JCheck.MSG) d.last().warn = true; });
   if (res.caption) d.res('$' + res.caption + '$');
   return d;
 }
-const algCardShown = () => algActive() && ALG.opt.card !== false && !!(ALG.res && ALG.res.ok && ((ALG.res.steps && ALG.res.steps.length) || ALG.res.caption));
+const algCardShown = () => algActive() && ALG.opt.card !== false && !algSchemaOn() && !!(ALG.res && ALG.res.ok && ((ALG.res.steps && ALG.res.steps.length) || ALG.res.caption));
 const algDock = w => (algCardShown() && w >= 760 ? stCardW(w, 0.34) : 0);
 const algDockH = (w, h) => (algCardShown() && w < 760 ? Math.round(h * 0.5) : 0);
 function algCardRender(w, h) {
@@ -255,6 +404,14 @@ function algRenderOptions(res) {
   show('alg-tiles-row', tilesRelevant);
   show('alg-explode-row', ALG.mode === 'expand' && kind === 'cube' && !!res.fig);
   show('alg-method-row', ALG.mode === 'sys');
+  { // Potenzschema: eigene Zeilen; die Term-Eingabe gehört zur Darstellung «Bausteine»
+    const pw = ALG.mode === 'pow', sch = algSchemaOn(), u = ALG.ui || {}, sc = (res && res.schema) || { k: 0, kMax: 0 };
+    show('alg-pv-row', pw); show('alg-lv-row', ALG.mode === 'log'); show('alg-pl-row', algLogLaw()); show('alg-pb-row', sch); show('alg-pn-row', algSchemaKind() === 'rat'); const r4 = $alg('alg-pk-row'); if (r4) r4.style.display = sch ? 'flex' : 'none';
+    (u.schemaRows || []).forEach(r => { if (r._sync) r._sync(); });
+    if (u.pkNext) { u.pkNext.disabled = !sch || sc.k >= sc.kMax; u.pkBack.disabled = !sch || sc.k <= 0; }
+    ['alg-inp-wrap', 'alg-hint', 'alg-err', 'alg-steps'].forEach(id => { const e = $alg(id); if (e) e.style.display = sch ? 'none' : ''; });   // im Schema steht die Rechnung neben dem Bild, nicht in der Karte
+    const lab = $alg('alg-inp-wrap'), tl = lab && lab.previousElementSibling; if (tl && tl.classList.contains('subpanel-label')) tl.style.display = sch ? 'none' : '';
+  }
   // Quadratische Ergänzung als Bewegung (Knopf wird beim ersten Mal angelegt)
   let ar = $alg('alg-anim-row');
   if (!ar) { const ref = $alg('alg-explode-row'); if (ref && ref.parentNode) { ar = document.createElement('div'); ar.id = 'alg-anim-row'; ar.className = 'settings-row'; const b = document.createElement('button'); b.type = 'button'; b.id = 'alg-anim-btn'; b.style.width = '100%'; b.addEventListener('click', algAnimToggle); ar.appendChild(b); ref.parentNode.insertBefore(ar, ref.nextSibling); } }
@@ -371,7 +528,7 @@ function algLabelTex(s) { // Beschriftung (Unicode) → LaTeX-Teilmenge
   return out.replace(/\((-?\d+)\/(\d+)\)/g, '\\frac{$1}{$2}').replace(/(-?\d+)\/(\d+)/g, '\\frac{$1}{$2}');
 }
 function algTexParse(src) {
-  const s = String(src).replace(/\\left|\\right/g, '').replace(/\\middle\|/g, '|').replace(/\\[,;:! ]/g, ' ');
+  const s = String(src).replace(/\\left|\\right/g, '').replace(/\\middle\|/g, '|').replace(/\\[,:! ]/g, ' ');   // \; bleibt: mittlerer Abstand (siehe atom)
   let i = 0;
   function seq(stop) { const out = []; while (i < s.length && s[i] !== stop) { const n = atom(); if (n) out.push(n); } return out; }
   function group() { i++; const r = seq('}'); i++; return r; }
@@ -393,6 +550,7 @@ function algTexParse(src) {
       if (cmd === 'frac') { const a = group(), b = group(); return post({ t: 'frac', a, b }); }
       if (cmd === 'cdot') return { t: 'op', s: '·', sp: 0.16 };
       if (cmd === 'quad') return { t: 'sp', w: 1 };
+      if (cmd === ';') return { t: 'sp', w: 0.3 };
       if (cmd === 'in') return { t: 'op', s: '∈', sp: 0.25 };
       if (cmd === 'approx') return { t: 'op', s: '≈', sp: 0.25 };
       if (cmd === 'neq') return { t: 'op', s: '≠', sp: 0.25 };
@@ -508,6 +666,14 @@ function algDrawMath(tex, x, y, size, col, align, anchor) {
   ctx.save(); ctx.fillStyle = col; b.draw(bx, by); ctx.restore();
   return b;
 }
+// Ziele für die Verweise der Überschrift (02_core.js envHintPlace): Kästen in Canvas-Koordinaten, bei jedem Zeichnen neu
+function algHl(id, x0, y0, x1, y1) { if (ALG.hlS && isFinite(x0 + y0 + x1 + y1)) ALG.hlS.hl.push({ id, box: [x0, y0, x1, y1] }); }
+// Rechnung unter dem Bild (Ziel «cap»)
+function algCap(res, cx, cy, maxW, size, col) {
+  if (!res.caption) return;
+  const sz = algFitMath(res.caption, cx, cy, maxW, size, col), b = algMath(res.caption, sz), hh = (b.a + b.d) / 2;
+  algHl('cap', cx - b.w / 2 - 8, cy - hh - 5, cx + b.w / 2 + 8, cy + hh + 5);
+}
 function algFitMath(tex, x, y, maxW, size, col) {
   let sz = size; while (sz > 9 && algMathW(tex, sz) > maxW) sz -= 1;
   algDrawMath(tex, x, y, sz, col, 'center', 'middle');
@@ -520,6 +686,9 @@ function algDraw(w0, h0) {
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, w0, h0);
   try { if (typeof clearMathLabelOverlay === 'function') clearMathLabelOverlay(); } catch (e) {}
   if (!ALG.res) algRecompute();
+  { const nar = w0 - algDock(w0) < 560; if (algSchemaOn() && nar !== !!ALG.narrow) { ALG.narrow = nar; algRecompute(); if (ALG.ui) algRenderOptions(ALG.res); } }   // Potenzschema: im schmalen Fenster fünf statt sieben Spalten
+  ALG.sch = null;
+  ALG.hlS = { hl: [], pts: [] };                                         // neues Objekt je Bild: daran erkennt die Überschrift, dass neu gezeichnet wurde
   algCardRender(w0, h0);
   const w = w0 - algDock(w0), h = h0 - algDockH(w0, h0);                // Platz neben bzw. über der Rechenweg-Karte
   const res = ALG.res, fs = bf(14);
@@ -530,15 +699,80 @@ function algDraw(w0, h0) {
   } else if (!res.fig) {
     if (res.steps && res.steps.length > 1) algDrawSteps(res, w, h, P, fs);
     else {
-      if (res.caption) algFitMath(res.caption, w / 2, h / 2 - fs, w - 40, fs * 2.1, P.text);
-      (res.hints || []).forEach((t, i) => algDrawText(t, w / 2, h / 2 + fs * 1.6 + i * fs * 1.5, fs, P.muted, 'center', 'middle'));
+      algCap(res, w / 2, h / 2 - fs, w - 40, fs * 2.1, P.text);
+      (res.hints || []).forEach((t, i) => algDrawText(t, w / 2, h / 2 + fs * 1.6 + i * fs * 1.5, fs, algHintCol(t, P), 'center', 'middle'));
     }
+  } else if (res.fig.schema && res.calc) {
+    // Potenzschema: Die Rechnung steht nicht in der Karte, sondern gross neben dem Schema (schmales Fenster: darunter)
+    const side = w >= 820, sw = side ? Math.round(w * 0.56) : w, sh = side ? h : Math.round(h * 0.5);
+    algDrawScene(res, sw, sh, P, fs);
+    if (side) algDrawSchemaCalc(res, sw + 6, 18, w - sw - 22, h - 36, P, fs, false); else algDrawSchemaCalc(res, 12, sh + 4, w - 24, h - sh - 12, P, fs, true);
   } else {
     algDrawFigure(res, w, h, P, fs);
   }
   if (typeof drawLaserPointer === 'function') drawLaserPointer();
 }
+// Potenzschema: Rechnung zum Schema. Jede Gruppe gehört zu einem Schritt und trägt dessen Farbe (wie im Schema); der neue Schritt steht
+// in einem Kasten mit grösserer Schrift. Frühere Schritte zeigen nur noch ihre Formeln. compact (schmales Fenster): nur der neue Schritt
+// und die Regeln. Passt nicht alles, wird die Schrift schrittweise kleiner.
+function algWrapLines(text, size, maxW, bold) {
+  const words = String(text).split(/\s+/), lines = []; let cur = '';
+  words.forEach(wd => { const t = cur ? cur + ' ' + wd : wd; if (cur && algMeasure(t, size, bold) > maxW) { lines.push(cur); cur = wd; } else cur = t; });
+  if (cur) lines.push(cur); return lines;
+}
+function algDrawSchemaCalc(res, x0, y0, w, h, P, fs, compact) {
+  const C = res.calc; if (!C || w < 80 || h < 40) return;
+  const tr = s => { try { return (window.AI18N && AI18N.tr) ? AI18N.tr(s) : s; } catch (e) { return s; } };
+  const cv = t => String(t).replace(/\\dfrac/g, '\\frac').replace(/\\left\(/g, '(').replace(/\\right\)/g, ')');       // die Zeichenfläche setzt \frac und einfache Klammern
+  const groups = C.groups.filter(g => !compact || g.id === C.now || g.id === 'rule');
+  const hints = (res.hints || []).slice();
+  let k = 1, plan = null;
+  for (let guard = 0; guard < 14; guard++) {
+    const fN = fs * 1.5 * k, fC = fs * 2.0 * k, fL = fs * 1.06 * k, pad = 12, iw = w - 2 * pad - 8; let y = 0; const rows = [];
+    groups.forEach(g => {
+      const cur = g.id === C.now, full = cur || !!g.full || g.id === 'rule' || (g.id === 'known' && C.now === 'known'), items = [];
+      let gh = cur ? 16 : 6;
+      (compact && C.ruleLast && g.id === 'rule' ? g.items.slice(-1) : g.items).forEach(it => {
+        if (it.brief && !cur) return;                                       // Zwischenzeilen stehen nur beim aktuellen Schritt
+        const lab = full && it.label ? algWrapLines(tr(it.label), fL, iw, cur) : [], tex = it.tex ? cv(it.tex) : '';
+        let sz = cur ? fC : fN; if (tex) while (sz > 10 && algMathW(tex, sz) > iw) sz -= 1;
+        const b = tex ? algMath(tex, sz) : null, mh = b ? Math.max(b.a + b.d, sz * 1.05) + 6 : 0, lh = lab.length * fL * 1.32 + (lab.length ? 3 : 0);
+        if (!lab.length && !tex) return;
+        items.push({ lab, tex, sz, mh, lh }); gh += lh + mh + (cur ? 5 : 3);
+      });
+      if (!items.length) return;
+      rows.push({ g, cur, items, y, h: gh }); y += gh + (cur ? 10 : 6);
+    });
+    const askL = C.ask ? algWrapLines(tr(C.ask), fL, w - 2 * pad, false) : [], askH = askL.length ? askL.length * fL * 1.32 + 8 : 0;
+    plan = { rows, total: y + askH + hints.length * fL * 1.5, fL, pad, askL, askH };
+    if (plan.total <= h || k <= 0.62) break;
+    k -= 0.06;
+  }
+  const top = y0 + Math.max(0, compact ? 0 : Math.min(40, (h - plan.total) / 2));
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  plan.rows.forEach(r => {
+    const col = r.g.hue >= 0 ? ALG_HUES[r.g.hue % 6] : P.muted, y = top + r.y, pad = plan.pad;
+    ctx.save();
+    if (r.cur) { ctx.fillStyle = algRgba(col.startsWith('#') ? col : '#888888', P.dark ? 0.2 : 0.1); ctx.strokeStyle = algRgba(col.startsWith('#') ? col : '#888888', 0.6); ctx.lineWidth = 1.6; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, y, w, r.h, 10); else ctx.rect(x0, y, w, r.h); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = r.g.hue >= 0 ? col : algRgba('#888888', 0.45); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0 + (r.cur ? 5 : 0), y + (r.cur ? 8 : 3), 4, r.h - (r.cur ? 16 : 6), 2); else ctx.rect(x0, y + 3, 4, r.h - 6); ctx.fill();
+    ctx.restore();
+    let yy = y + (r.cur ? 9 : 3); const tx = x0 + pad + 6;
+    r.items.forEach(it => {
+      it.lab.forEach(ln => { algDrawText(ln, tx, yy + plan.fL * 0.66, plan.fL, r.cur ? P.text : P.muted, 'left', 'middle', r.cur); yy += plan.fL * 1.32; });
+      if (it.lab.length) yy += 3;
+      if (it.tex) { algDrawMath(it.tex, tx + 4, yy + it.mh / 2, it.sz, r.g.hue >= 0 ? col : P.text, 'left', 'middle'); yy += it.mh; }
+      yy += r.cur ? 5 : 3;
+    });
+    bx0 = Math.min(bx0, x0); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x0 + w); by1 = Math.max(by1, y + r.h);
+    if (r.cur) algHl('calc', x0 - 4, y - 4, x0 + w + 4, y + r.h + 4);
+  });
+  let ya = top + (plan.rows.length ? plan.rows[plan.rows.length - 1].y + plan.rows[plan.rows.length - 1].h + 10 : 0);
+  plan.askL.forEach(ln => { algDrawText(ln, x0 + plan.pad, ya + plan.fL * 0.66, plan.fL, P.muted, 'left', 'middle'); ya += plan.fL * 1.32; });
+  hints.forEach(t => { algDrawText(tr(t), x0 + plan.pad, ya + plan.fL * 0.9, plan.fL, algHintCol(t, P), 'left', 'middle'); ya += plan.fL * 1.5; });
+}
 // Rechenweg ohne Bild (Logarithmen, Bruchterme): Beschriftung links, Formel rechts, Ergebnis hervorgehoben
+// Hinweis der Kontrolle (39c_check.js) in Warnfarbe, andere Hinweise gedämpft
+function algHintCol(t, P) { return typeof JCheck !== 'undefined' && t === JCheck.MSG ? JCheck.WARN : P.muted; }
 function algDrawSteps(res, w, h, P, fs) {
   const steps = res.steps, hints = res.hints || [];
   let size = fs * 1.9, rows, gap, lw, totalH, totalW;
@@ -553,28 +787,34 @@ function algDrawSteps(res, w, h, P, fs) {
   }
   const x0 = Math.max(20, (w - totalW) / 2), x1 = x0 + lw + 24;
   let y = Math.max(20, (h - totalH) / 2);
+  algHl('fig', x0 - 10, y - 10, x0 + totalW + 14, y + rows.reduce((a, r) => a + r.h + gap, -gap) + 10);
   rows.forEach((r, i) => {
     const last = i === rows.length - 1;
+    if (last) algHl('cap', x1 - 14, y - 10, x1 + r.b.w + 14, y + r.h + 10);
     if (last) { ctx.save(); ctx.fillStyle = algRgba(ALG_HUES[0], 0.1); ctx.strokeStyle = algRgba(ALG_HUES[0], 0.45); ctx.lineWidth = 1.5; const bx = x1 - 10, bw = r.b.w + 20; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(bx, y - 6, bw, r.h + 12, 8) : ctx.rect(bx, y - 6, bw, r.h + 12)); ctx.fill(); ctx.stroke(); ctx.restore(); }
     algDrawText(r.lb, x0 + lw, y + r.h / 2, size * 0.5, P.muted, 'right', 'middle');
     algDrawMath(steps[i].tex, x1, y + r.h / 2, size, last ? P.text : P.text, 'left', 'middle');
     y += r.h + gap;
   });
-  hints.forEach((t, i) => { algDrawText(t, w / 2, y + size * 0.5 * 0.8 + i * size * 0.8, size * 0.5, P.muted, 'center', 'middle'); });
+  hints.forEach((t, i) => { algDrawText(t, w / 2, y + size * 0.5 * 0.8 + i * size * 0.8, size * 0.5, algHintCol(t, P), 'center', 'middle'); });
 }
 // ── Szenen (Potenzen, Logarithmen, Bruchterme): Bausteine, Strecken, Klammern ─────
 function algHueCol(P, h) { return h === undefined || h < 0 ? P.muted : ALG_HUES[h % 6]; }
 function algDrawScene(res, w, h, P, fs) {
   const fig = res.fig, prims = fig.prims;
   const lineH = fs * 1.9;
-  const capB = res.caption ? algMath(res.caption, fs * 1.9) : null;
-  const capH = capB ? Math.max(lineH, capB.a + capB.d + 14) : lineH;
-  const padX = 40, padT = 46, padB = 34 + capH;
+  const sch = !!fig.schema;                                              // Potenzschema: braucht die ganze Höhe; die Ergebniszeile steht in der Karte
+  const capB = res.caption && !sch ? algMath(res.caption, fs * 1.9) : null;
+  const capH = sch ? 0 : capB ? Math.max(lineH, capB.a + capB.d + 14) : lineH;
+  const padX = sch ? 24 : 40, padT = sch ? 30 : 46, padB = sch ? 18 : 34 + capH;
   const aw = Math.max(40, w - 2 * padX), ah = Math.max(40, h - padT - padB);
   const s = Math.min(aw / fig.W, ah / fig.H, fs * 4.4);
   const ox = padX + (aw - fig.W * s) / 2 - fig.X0 * s, oy = padT + (ah - fig.H * s) / 2 - fig.Y0 * s;
   const X = x => ox + x * s, Y = y => oy + y * s;
   const rrect = (x, y, rw, rh, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, rw, rh, r); else ctx.rect(x, y, rw, rh); };
+  algHl('fig', X(fig.X0) - 8, Y(fig.Y0) - 8, X(fig.X0 + fig.W) + 8, Y(fig.Y0 + fig.H) + 8);
+  if (fig.schema) ALG.sch = { x0: X(fig.X0) - 14, y0: Y(fig.Y0) - 30, x1: X(fig.X0 + fig.W) + 14, y1: Y(fig.Y0 + fig.H) + 30 };   // Potenzschema: Klick ins Bild deckt auf
+  prims.forEach(p => { if (p.k === 'dot' && p.hue === 3 && ALG.hlS) ALG.hlS.pts.push({ id: 'sol', x: X(p.x), y: Y(p.y) }); });   // Lösungspunkt (Gleichungssysteme)
   // gefüllte Vielecke (z. B. Ebenen im Schrägbild)
   prims.forEach(p => {
     if (p.k !== 'fpoly' || p.pts.length < 3) return;
@@ -641,15 +881,36 @@ function algDrawScene(res, w, h, P, fs) {
       if (p.s) algDrawMath(p.s, x + (p.dir === 'r' ? 7 : -7), (ya + yb) / 2, fs * 1.15, P.text, p.dir === 'r' ? 'left' : 'right', 'middle');
     }
   });
-  // Texte
-  prims.forEach(p => {
-    if (p.k !== 'text') return;
-    const col = p.hue !== undefined ? algHueCol(P, p.hue) : (p.muted ? P.muted : P.text);
-    const fz = p.big ? Math.min(fs * 2, Math.max(fs * 1.2, s * 0.8)) : fs * 1.15;
-    const al = p.ax === 'l' ? 'left' : p.ax === 'r' ? 'right' : 'center', an = p.ay === 't' ? 'top' : p.ay === 'b' ? 'bottom' : 'middle';
-    algDrawMath(p.s, X(p.x), Y(p.y), fz, col, al, an);
+  // Texte. Ganze Beschriftungen überdecken sich nie – auch nicht auf dem Handy, wo der Massstab s klein wird, die Schrift aber nicht:
+  //  · Legende (p.leg, Gleichungen in der Farbe ihrer Geraden/Ebenen): nebeneinander, wenn der Platz reicht, sonst untereinander
+  //    mit festem Zeilenabstand in Pixeln (verankert an der untersten Zeile).
+  //  · Danach der Reihe nach: zuerst farbige Texte (Legende, Lösung, Namen), dann graue (Achsenzahlen, Achsennamen). Liegt ein Text
+  //    auf einem früheren, weicht er in kleinen Schritten aus; ein grauer ohne freien Platz fällt weg.
+  const kS = sch ? Math.max(0.7, Math.min(1, s / 27)) : 1;               // Potenzschema im kleinen Massstab (Handy): Schrift geht ein Stück mit
+  const TX = prims.filter(p => p.k === 'text').map((p, i) => ({ p, i, x: X(p.x), y: Y(p.y), fz: (p.big ? Math.min(fs * 2, Math.max(fs * 1.2, s * 0.8)) : p.emph ? fs * 1.6 : fs * 1.15) * kS }));
+  const tRect = (t, dx, dy) => { const b = algMath(t.p.s, t.fz), x = t.x + dx, y = t.y + dy, x0 = t.p.ax === 'l' ? x : t.p.ax === 'r' ? x - b.w : x - b.w / 2, y0 = t.p.ay === 't' ? y : t.p.ay === 'b' ? y - b.a - b.d : y - (b.a + b.d) / 2; return [x0, y0, x0 + b.w, y0 + b.a + b.d]; };
+  { const LG = TX.filter(t => t.p.leg !== undefined).sort((a, b) => a.p.leg - b.p.leg);
+    if (LG.length > 1) {
+      const R = LG.map(t => tRect(t, 0, 0)), lh = Math.max(...R.map(r => r[3] - r[1])) + 5; let clash = false;
+      for (let a = 0; a < R.length && !clash; a++) for (let b = a + 1; b < R.length; b++) if (R[a][0] < R[b][2] + 10 && R[b][0] < R[a][2] + 10 && R[a][1] < R[b][3] + 2 && R[b][1] < R[a][3] + 2) { clash = true; break; }
+      if (clash) { const x0 = Math.max(4, Math.min(...LG.map(t => t.x), w - 4 - Math.max(...R.map(r => r[2] - r[0])))), yb = Math.max(...LG.map(t => t.y)), n = LG.length; LG.forEach((t, k) => { t.x = x0; t.y = Math.max(lh * (k + 0.6), yb - (n - 1 - k) * lh); }); }
+    } }
+  const done = [], tHit = r => done.some(q => r[0] < q[2] - 1 && q[0] < r[2] - 1 && r[1] < q[3] - 1 && q[1] < r[3] - 1);
+  TX.slice().sort((a, b) => (a.p.muted ? 1 : 0) - (b.p.muted ? 1 : 0) || a.i - b.i).forEach(t => {
+    let r = tRect(t, 0, 0); t.dx = 0; t.dy = 0; t.on = true;
+    if (tHit(r)) { const st = (r[3] - r[1]) * 0.5; let ok = false;
+      for (let k = 1; k <= 8 && !ok; k++) for (const u of [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]]) { const c = tRect(t, u[0] * k * st, u[1] * k * st); if (!tHit(c) && c[0] >= 2 && c[2] <= w - 2 && c[1] >= 2 && c[3] <= h - capH - 2) { t.dx = u[0] * k * st; t.dy = u[1] * k * st; r = c; ok = true; break; } }
+      if (!ok && t.p.muted) { t.on = false; return; } }
+    done.push(r);
   });
-  if (res.caption) algFitMath(res.caption, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
+  { const LG = TX.filter(t => t.on && t.p.leg !== undefined).map(t => tRect(t, t.dx, t.dy)); if (LG.length) algHl('leg', Math.min(...LG.map(r => r[0])) - 6, Math.min(...LG.map(r => r[1])) - 4, Math.max(...LG.map(r => r[2])) + 6, Math.max(...LG.map(r => r[3])) + 4); }
+  TX.forEach(t => {
+    if (!t.on) return; const p = t.p;
+    const col = p.hue !== undefined ? algHueCol(P, p.hue) : (p.muted ? P.muted : P.text);
+    const al = p.ax === 'l' ? 'left' : p.ax === 'r' ? 'right' : 'center', an = p.ay === 't' ? 'top' : p.ay === 'b' ? 'bottom' : 'middle';
+    algDrawMath(p.s, t.x + t.dx, t.y + t.dy, t.fz, col, al, an);
+  });
+  if (!sch) algCap(res, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
 }
 // ── Würfel (a+b)³: durchsichtig und drehbar ───────────────────────────
 const ALG_VIEW0 = { yaw: -0.62, pitch: 0.42 };
@@ -664,6 +925,7 @@ function algDrawCube(res, w, h, P, fs) {
   const L = C.a + C.b + C.e, c0 = L / 2;               // Würfelmitte (Drehzentrum)
   const R = Math.sqrt(3) * L / 2;                        // Umkugel → Grösse bleibt beim Drehen gleich
   const sc = Math.min(aw, ah) / 2 * 0.94 / R, cx = w / 2, cy = mT + ah / 2;
+  algHl('fig', cx - R * sc * 0.86, cy - R * sc * 0.86, cx + R * sc * 0.86, cy + R * sc * 0.86);
   const cy_ = Math.cos(ALG_VIEW.yaw), sy_ = Math.sin(ALG_VIEW.yaw), cp = Math.cos(ALG_VIEW.pitch), sp = Math.sin(ALG_VIEW.pitch);
   const tr = (x, y, z) => {                              // Welt → Bild (x rechts, y Tiefe, z oben)
     const X = x - c0, Y = y - c0, Z = z - c0;
@@ -710,7 +972,7 @@ function algDrawCube(res, w, h, P, fs) {
       x += ws[i];
     });
   }
-  if (res.caption) algFitMath(res.caption, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
+  algCap(res, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
 }
 (function () {   // Drehen per Maus/Finger; muss vor dem Sperr-Block unten registriert werden
   const cv = document.getElementById('canvas'); if (!cv) return;
@@ -733,6 +995,44 @@ function algDrawCube(res, w, h, P, fs) {
   cv.addEventListener('touchstart', e => { if (!algCubeActive() || blocked() || e.touches.length !== 1) return; begin(e.touches[0].clientX, e.touches[0].clientY, e); }, { capture: true, passive: false });
   cv.addEventListener('touchmove', e => { if (!drag) return; if (e.touches.length === 1) move(e.touches[0].clientX, e.touches[0].clientY); e.stopImmediatePropagation(); e.preventDefault(); }, { capture: true, passive: false });
   ['touchend', 'touchcancel'].forEach(ev => cv.addEventListener(ev, e => { if (drag) { end(); e.stopImmediatePropagation(); } }, { capture: true, passive: false }));
+})();
+
+// ── Pascal'sches Dreieck: Klick auf eine Zeile zeigt (a + b)ⁿ zu dieser Zeile ─────────
+function algPascalOn() { return algActive() && ALG.mode === 'binom' && !!ALG.pas && !!(ALG.res && ALG.res.ok && ALG.res.fig && ALG.res.fig.prims && ALG.res.fig.prims[0] && ALG.res.fig.prims[0].k === 'cellnum'); }
+function algPascalRowAt(x, y) {                                         // Canvas-Koordinaten → Zeile n oder −1
+  if (!algPascalOn()) return -1;
+  const g = ALG.pas, row = Math.round((y - g.oy) / (0.9 * g.s));
+  if (row < 1 || row > g.N || Math.abs(y - (g.oy + row * 0.9 * g.s)) > 0.42 * g.s) return -1;   // Zeile 0 gehört zu (a + b)⁰ = 1: keine Formel
+  return x >= g.ox - (row / 2 + 1.4) * g.s && x <= g.ox + (row / 2 + 0.6) * g.s ? row : -1;   // Zellen und «n=…» davor
+}
+function algPascalPick(n) {
+  if (!(n >= 0 && n <= 12)) return false;
+  const old = ALG.text, m = /^(.*\))\s*\^\s*\{?\(?\s*\d+\s*\)?\}?\s*$/.exec(old);   // Summe behalten, nur die Hochzahl wechseln
+  const tryText = t => { ALG.text = t; let r = null; try { r = algRecompute(); } catch (e) { r = null; } return !!(r && r.ok && r.kind === 'binom' && r.n === n); };
+  if (!(m && tryText(m[1] + '^' + n)) && !tryText('(a+b)^' + n)) { ALG.text = old; algRecompute(); return false; }
+  ALG.anim = null; algRefresh(true); algCommit(); return true;
+}
+// Potenzschema: nächsten Schritt aufdecken (dir = 1) oder alles wieder verdecken (dir = 0)
+function algSchemaStep(dir) {
+  if (!algSchemaOn()) return false;
+  const sc = (ALG.res && ALG.res.schema) || { k: 0, kMax: 0 }, k = dir ? Math.min(sc.kMax, sc.k + 1) : 0;
+  if (k === sc.k) return false;
+  ALG.opt.pk = k; algChanged(false); return true;
+}
+function algSchemaHit(x, y) { const g = ALG.sch; return algActive() && algSchemaOn() && !!g && x >= g.x0 && x <= g.x1 && y >= g.y0 && y <= g.y1; }
+(function () {
+  const cv = typeof document !== 'undefined' ? document.getElementById('canvas') : null; if (!cv) return;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('click', e => { const q = pos(e); if (!algSchemaHit(q[0], q[1])) return; e.stopImmediatePropagation(); e.preventDefault(); algSchemaStep(1); }, true);
+  cv.addEventListener('mousemove', e => { if (!algActive() || !algSchemaOn()) { if (ALG.schCur) { ALG.schCur = false; cv.style.cursor = ''; } return; } const q = pos(e), on = algSchemaHit(q[0], q[1]) && !!(ALG.res && ALG.res.schema && ALG.res.schema.k < ALG.res.schema.kMax); if (on !== !!ALG.schCur) { ALG.schCur = on; cv.style.cursor = on ? 'pointer' : ''; } }, { capture: true, passive: true });
+})();
+(function () {
+  const cv = typeof document !== 'undefined' ? document.getElementById('canvas') : null; if (!cv) return;
+  const at = e => { const r = cv.getBoundingClientRect(); return algPascalRowAt(e.clientX - r.left, e.clientY - r.top); };
+  const hover = row => { if (row === ALG.pasHover) return; ALG.pasHover = row; if (typeof scheduleDraw === 'function') scheduleDraw(); };
+  cv.addEventListener('click', e => { if (!algPascalOn()) return; const row = at(e); if (row < 0) return; e.stopImmediatePropagation(); e.preventDefault(); algPascalPick(row); }, true);
+  cv.addEventListener('mousemove', e => { if (!algPascalOn()) { if (ALG.pasHover >= 0) hover(-1); return; } const row = at(e); cv.style.cursor = row >= 0 ? 'pointer' : ''; hover(row); }, { capture: true, passive: true });
+  cv.addEventListener('mouseleave', () => hover(-1), { passive: true });
 })();
 
 function algDrawFigure(res, w, h, P, fs) {
@@ -758,14 +1058,18 @@ function algDrawFigure(res, w, h, P, fs) {
   let s, ox, oy;
   if (fig.prims[0] && fig.prims[0].k === 'cellnum') {
     const bw = 1.0, bh = 0.9;
-    s = Math.min(aw / (fig.N + 1.2), ah / ((fig.N + 1) * bh + 0.2));
+    s = Math.min(aw / (fig.N + 2.7), ah / ((fig.N + 1) * bh + 0.2));       // links und rechts Platz für «n=…»
     ox = mL + aw / 2; oy = mT + (ah - (fig.N + 1) * bh * s) / 2 + bh * s / 2;
+    ALG.pas = { ox, oy, s, N: fig.N, n: fig.n };                          // Lage des Dreiecks: Klick auf eine Zeile (algPascalRowAt)
+    algHl('fig', ox - (fig.N / 2 + 1.35) * s, oy - 0.5 * s, ox + (fig.N / 2 + 0.6) * s, oy + (fig.N * bh + 0.5) * s);
+    algHl('row', ox - (fig.n / 2 + 1.35) * s, oy + (fig.n * bh - 0.44) * s, ox + (fig.n / 2 + 0.6) * s, oy + (fig.n * bh + 0.44) * s);
     prims.forEach(p => {
       if (p.k !== 'cellnum') return;
       const cx = ox + p.x * s, cy = oy + p.y * s, cw = s * 0.9, ch = s * 0.72;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 6); else ctx.rect(cx - cw / 2, cy - ch / 2, cw, ch);
       if (p.hi) { ctx.fillStyle = algRgba(ALG_HUES[0], P.dark ? 0.7 : 0.6); ctx.fill(); ctx.strokeStyle = ALG_HUES[0]; ctx.lineWidth = 2; }
+      else if (p.row === ALG.pasHover) { ctx.fillStyle = algRgba(ALG_HUES[0], 0.2); ctx.fill(); ctx.strokeStyle = algRgba(ALG_HUES[0], 0.8); ctx.lineWidth = 1.4; }   // Zeile unter der Maus: anklickbar
       else { ctx.fillStyle = algRgba(ALG_HUES[0], p.row < fig.n ? 0.07 : 0.03); ctx.fill(); ctx.strokeStyle = P.dark ? '#3a4050' : '#d5dae3'; ctx.lineWidth = 1; }
       ctx.stroke();
       const fz = Math.min(s * 0.38, fs * (p.hi ? 1.5 : 1.15), (cw - 4) / Math.max(1, String(p.s).length * 0.62));
@@ -775,6 +1079,7 @@ function algDrawFigure(res, w, h, P, fs) {
     for (let r = 0; r <= fig.N; r++) algDrawText('n=' + r, ox - (r / 2 + 0.75) * s, oy + r * 0.9 * s, Math.min(fs * 0.85, s * 0.3), r === fig.n ? P.text : P.muted, 'right', 'middle', r === fig.n);
   } else if (prims[0] && prims[0].k === 'poly') {
     s = Math.min(aw / fig.W, ah / fig.H); ox = mL + (aw - fig.W * s) / 2 - fig.X0 * s; oy = mT + (ah - fig.H * s) / 2 - fig.Y0 * s;
+    algHl('fig', ox + fig.X0 * s - 6, oy + fig.Y0 * s - 6, ox + (fig.X0 + fig.W) * s + 6, oy + (fig.Y0 + fig.H) * s + 6);
     prims.forEach(p => {
       if (p.k !== 'poly') return;
       const base = ALG_HUES[p.hue % 6], shade = [0, 0.28, -0.22][p.shade];
@@ -784,6 +1089,7 @@ function algDrawFigure(res, w, h, P, fs) {
     });
   } else {
     s = Math.min(aw / fig.W, ah / fig.H); ox = mL + (aw - fig.W * s) / 2; oy = mT + (ah - fig.H * s) / 2;
+    algHl('fig', ox - 4, oy - 4, ox + fig.W * s + 4, oy + fig.H * s + 4);
     const anim = fig.complete && ALG.anim && !ALG._exporting && algDrawCompleteAnim(res, ALG.anim.u, mL, mT, aw, ah, P, fs);
     // erst Flächen, dann Texte
     if (!anim) prims.forEach(p => {
@@ -837,12 +1143,17 @@ function algDrawFigure(res, w, h, P, fs) {
     });
   }
   // Rechnung unter dem Bild
-  if (res.caption) algFitMath(res.caption, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
+  algCap(res, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
 }
 
 // ── LaTeX (TikZ) ─────────────────────────────────────────────────────
 function algUniToTex(s) { return AlgCore.bigParens(algLabelTex(s)); }
+// LaTeX mit dem Hinweis der Kontrolle (39c_check.js), falls eine zweite Rechnung nicht übereinstimmt
 function algLatex() {
+  const t = algLatexRaw(), r = ALG.res;
+  return r && !r.error && r.check === 'fail' && typeof JCheck !== 'undefined' ? '\\emph{' + JCheck.MSG + '}\\par\n' + t : t;
+}
+function algLatexRaw() {
   if (!ALG.res) algRecompute();
   const res = ALG.res, f = x => { const r = Math.round(x * 1e3) / 1e3; return String(Object.is(r, -0) ? 0 : r); };
   const L = [];
@@ -912,6 +1223,16 @@ function algSceneLatex(res, f) {
   L.push('\\begin{tikzpicture}[x=' + f(u) + 'cm, y=' + f(u) + 'cm, line cap=round, line join=round, font=' + (u < 0.55 ? '\\scriptsize' : '\\small') + ']');
   const P2 = (x, y) => '(' + f(x - fig.X0) + ',' + f(-(y - fig.Y0)) + ')';
   const col = h => (h === undefined || h < 0 ? 'black!45' : 'algH' + (h % 6));
+  // Legende (p.leg): Reicht der Platz nebeneinander nicht (geschätzte Textbreite in cm), stehen die Gleichungen untereinander
+  const legPos = new Map();
+  { const LG = prims.filter(p => p.k === 'text' && p.leg !== undefined).sort((a, b) => a.leg - b.leg);
+    if (LG.length > 1) {
+      const cw = u < 0.55 ? 0.155 : 0.19, lh = 0.46 / u;   // Zeichenbreite in cm, Zeilenabstand in Bildeinheiten
+      const tl = t => String(t).replace(/\\quad/g, 'MM').replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, a, b) => (a.length > b.length ? a : b)).replace(/\\[a-zA-Z]+/g, 'M').replace(/[{}^_\s]/g, '').length;
+      const W = LG.map(p => tl(p.s) * cw / u); let clash = false;
+      for (let a = 0; a < LG.length && !clash; a++) for (let b = a + 1; b < LG.length; b++) if (Math.abs(LG[a].y - LG[b].y) < lh * 0.95 && LG[a].x < LG[b].x + W[b] + 0.3 / u && LG[b].x < LG[a].x + W[a] + 0.3 / u) { clash = true; break; }
+      if (clash) { const x0 = Math.min(...LG.map(p => p.x)), yb = Math.max(...LG.map(p => p.y)), n = LG.length; LG.forEach((p, k) => legPos.set(p, [x0, yb - (n - 1 - k) * lh])); }
+    } }
   prims.forEach(p => {
     if (p.k === 'rr') L.push('\\draw[rounded corners=3pt, ' + (p.dash ? 'dashed, ' : '') + 'black!45] ' + P2(p.x, p.y) + ' rectangle ' + P2(p.x + p.w, p.y + p.h) + ';');
     else if (p.k === 'fpoly') { if (p.pts.length > 2) L.push('\\filldraw[fill=' + col(p.hue) + ', fill opacity=' + (p.a === undefined ? 0.3 : p.a) + ', draw=' + col(p.hue) + '] ' + p.pts.map(q => P2(q[0], q[1])).join(' -- ') + ' -- cycle;'); }
@@ -926,7 +1247,7 @@ function algSceneLatex(res, f) {
     else if (p.k === 'vbr') { const t = p.dir === 'r' ? -0.22 : 0.22; L.push('\\draw[black!55] ' + P2(p.x + t, p.y1) + ' -- ' + P2(p.x, p.y1) + ' -- ' + P2(p.x, p.y2) + ' -- ' + P2(p.x + t, p.y2) + ';'); if (p.s) L.push('\\node[anchor=' + (p.dir === 'r' ? 'west' : 'east') + '] at ' + P2(p.x, (p.y1 + p.y2) / 2) + ' {$' + p.s + '$};'); }
     else if (p.k === 'text') {
       const a = (p.ay === 'b' ? 'south' : p.ay === 't' ? 'north' : '') + (p.ax === 'l' ? ' west' : p.ax === 'r' ? ' east' : '');
-      L.push('\\node[' + (a.trim() ? 'anchor=' + a.trim() + ', ' : '') + (p.hue !== undefined ? 'text=' + col(p.hue) : p.muted ? 'text=black!55' : '') + (p.big ? ', scale=1.4' : '') + '] at ' + P2(p.x, p.y) + ' {$' + p.s + '$};');
+      L.push('\\node[' + (a.trim() ? 'anchor=' + a.trim() + ', ' : '') + (p.hue !== undefined ? 'text=' + col(p.hue) : p.muted ? 'text=black!55' : '') + (p.big ? ', scale=1.4' : p.emph ? ', scale=1.25' : '') + '] at ' + (legPos.has(p) ? P2(legPos.get(p)[0], legPos.get(p)[1]) : P2(p.x, p.y)) + ' {$' + p.s + '$};');
     }
   });
   L.push('\\node[anchor=north] at (' + f(fig.W / 2) + ',' + f(-fig.H - 0.9) + ') {$' + (res.caption || '') + '$};');

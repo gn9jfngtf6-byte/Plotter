@@ -75,11 +75,46 @@ function tdAddPlane(eq, noHist, didactic) {
   tdChanged(noHist);
   return null;
 }
-// ── «Ebene entdecken»: Die Ebene ist zuerst verborgen. Man sieht Balken über den Gitterpunkten (mit Koordinaten und Höhen),
-//    blendet danach die Balken aus (nur Punkte) und verkleinert den Gitterabstand, bis die Punkte zur Ebene zusammenwachsen.
+// ── «Ebene entdecken»: Die Ebene ist zuerst verborgen. Der Knopf «Nächsten Schritt aufdecken» führt in fester Reihenfolge weiter
+//    (wie das Potenzschema der Algebra): Balken, beschriftete Balken, nur die Spitzen als Punkte im Raum, Gitterabstand dreimal
+//    halbieren, zum Schluss die Ebene. Der Schritt wird aus den Einstellungen der Balken abgelesen (tdDiscK) – kein eigener Zustand,
+//    darum gelten Rückgängig, Speichern und «Von Hand einstellen» unverändert.
+const TD_DISC = [
+  { dots: false, lab: false, step: 2 },               // 0 Balken über den Gitterpunkten
+  { dots: false, lab: true, step: 2 },                // 1 Balken mit Koordinaten (x | y) und Höhen z
+  { dots: true, lab: true, step: 2 },                 // 2 nur die Spitzen: Punkte (x | y | z) im Raum
+  { dots: true, lab: true, step: 1 },                 // 3–5 Gitterabstand verkleinern
+  { dots: true, lab: true, step: 0.5 },
+  { dots: true, lab: true, step: 0.25 },
+  { dots: true, lab: true, step: 0.25, plane: true }  // 6 die Ebene erscheint
+];
+// Farben im Bild = Farben der Rechnung in der Karte (31b_vg.js): Beschriftung (Höhen) violett, Punkte rot; Balken und Ebene in der Farbe der Ebene
+const TD_DISC_HUE = { lab: '#8a5cd0', pt: '#d9486b' };
 function tdDiscStart(id) {
-  Object.assign(TD.bar, { on: true, id: id, step: 2, vals: true, coords: true, hide: true, dots: false });
+  Object.assign(TD.bar, { on: true, id: id, step: TD_DISC[0].step, vals: false, coords: false, hide: true, dots: false });
   Object.assign(TD.opt, { icpt: false, traces: false, inter: false, names: false });
+}
+// Schritt 0 … 6 des Entdeckens, −1 = gewohnte Ansicht (keine Balken, oder Achsenabschnitte und Spurgeraden wieder eingeschaltet)
+function tdDiscK() {
+  if (!tdDisc()) return -1;
+  if (!tdBarHideId()) return TD.opt.icpt || TD.opt.traces ? -1 : TD_DISC.length - 1;
+  if (!TD.bar.dots) return TD.bar.vals || TD.bar.coords ? 1 : 0;
+  const st = TD.bar.step; return st >= 2 - 1e-9 ? 2 : st >= 1 - 1e-9 ? 3 : st >= 0.5 - 1e-9 ? 4 : 5;
+}
+// zu Schritt k gehen (an der Ebene, an der gerade entdeckt wird, sonst an der ersten geeigneten); false, wenn keine Ebene passt
+function tdDiscGo(k, noHist) {
+  const cand = tdValid().filter(c => Math.abs(c.pl.c) > TD_EPS), cur = cand.find(c => c.p.id === TD.bar.id) || cand[0];
+  if (!cur) return false;
+  const S = TD_DISC[Math.max(0, Math.min(TD_DISC.length - 1, Math.round(k) || 0))];
+  Object.assign(TD.bar, { on: true, id: cur.p.id, step: S.step, dots: S.dots, vals: S.lab, coords: S.lab && !S.dots, hide: !S.plane });
+  Object.assign(TD.opt, { icpt: false, traces: false, inter: false, names: false });
+  tdChanged(noHist); return true;
+}
+// Knöpfe: dir 1 = nächster Schritt, 0 = alles wieder verdecken (zurück zu den Balken)
+function tdDiscStep(dir) {
+  const k = tdDiscK();
+  if (dir) return k >= 0 && k < TD_DISC.length - 1 ? tdDiscGo(k + 1) : false;
+  return k !== 0 ? tdDiscGo(0) : false;
 }
 // gewohnte Ansicht (Beispiele mit mehreren Ebenen, Ebene parallel zur z-Achse): Ebene mit Achsenabschnitten, Spurgeraden und Schnitten
 function tdDiscOff() {
@@ -138,6 +173,8 @@ function tdApply(s) {
   }
   TD.view = s && typeof VG_VIEWS !== 'undefined' && VG_VIEWS.some(v => v[0] === s.view) ? s.view : 'pl';
   if (typeof vgApply === 'function') vgApply(s && s.vg);
+  // Zurücksetzen einer Ansicht der Vektorgeometrie: auch der Bereich ± passt wieder zu den Anfangswerten (sonst bliebe der des letzten Beispiels)
+  if ((!s || !Array.isArray(s.planes)) && TD.view !== 'pl' && typeof vgFitRange === 'function') { try { vgFitRange(); } catch (e) { /* Bereich bleibt */ } }
   tdKeepScroll(tdRenderPanel);
 }
 
@@ -185,6 +222,7 @@ function td3dDraw(w, h) {
   try { if (typeof clearMathLabelOverlay === 'function') clearMathLabelOverlay(); } catch (e) {}
   ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+  if (typeof lblReserveEl === 'function') { lblReserveEl('td-legend'); lblReserveEl('td-hint'); if (dk[0] || dk[1]) lblLimit(1, 1, w - dk[0] - 1, h - dk[1] - 1); }   // Beschriftungen nicht unter Legende, Hinweis oder Karte
   const box = { x: [-R, R], y: [-R, R], z: [-R, R] };
   const line = (a, b, col, wd, dash) => {
     const p = P(a), q = P(b);
@@ -284,7 +322,8 @@ function td3dDraw(w, h) {
   // 3b. Balken: von jedem Gitterpunkt (x|y|0) senkrecht zum Punkt (x|y|z) auf der Ebene
   const bars = tdBarData();
   if (bars) {
-    const col = bars.it.p.color, sp = bars.step * g.s * 0.6;
+    const col = bars.it.p.color, sp = bars.step * g.s * 0.6, dk = tdDiscK();
+    const pcol = dk >= 2 ? TD_DISC_HUE.pt : col, lcol = dk >= 0 ? TD_DISC_HUE.lab : null, lfs = dk === 1 ? 12 : 10;   // neuer Schritt: Beschriftung etwas grösser
     const dense = sp < 5;                                    // sehr dichtes Gitter: nur Striche, keine Punkte
     const wd = dense ? Math.max(0.7, sp * 0.55) : Math.max(1.6, Math.min(6, sp * 0.32));
     const list = bars.pts.map(q => ({ q, d: P([q.x, q.y, 0]).d })).sort((a, b) => b.d - a.d);
@@ -296,7 +335,7 @@ function td3dDraw(w, h) {
       const a = P([q.x, q.y, 0]), t = P([q.x, q.y, q.z]);
       if (!dense && !TD.bar.dots) { ctx.beginPath(); ctx.arc(a.x, a.y, lw(Math.max(1.6, wd * 0.55)), 0, 7); ctx.fillStyle = C.axis; ctx.fill(); }
       if (TD.bar.dots) {                                     // nur Punkte auf der Ebene, keine Balken
-        ctx.beginPath(); ctx.arc(t.x, t.y, lw(Math.max(1.8, Math.min(5.5, sp * 0.3))), 0, 7); ctx.fillStyle = col; ctx.fill();
+        ctx.beginPath(); ctx.arc(t.x, t.y, lw(Math.max(1.8, Math.min(5.5, sp * 0.3)) * (dk === 2 ? 1.25 : 1)), 0, 7); ctx.fillStyle = pcol; ctx.fill();
         return;
       }
       if (Math.abs(q.z) < 1e-9) return;
@@ -309,12 +348,12 @@ function td3dDraw(w, h) {
     if (!!TD._tight !== tight) { TD._tight = tight; tdBarNote(); }
     if (TD.bar.coords && !tight) list.forEach(({ q }) => {
       const a = P([q.x, q.y, 0]);
-      text('(' + tdNum(q.x, 2) + ' | ' + tdNum(q.y, 2) + ')', a.x, a.y + 12, C.anno, 10);
+      text('(' + tdNum(q.x, 2) + ' | ' + tdNum(q.y, 2) + ')', a.x, a.y + 12, lcol || C.anno, lfs);
     });
     if (TD.bar.vals && sp >= 24) list.forEach(({ q }) => {
       if (Math.abs(q.z) < 1e-9) return;
       const t = P([q.x, q.y, q.z]);
-      text(tdNum(q.z, 2), t.x, t.y - (q.z >= 0 ? 10 : -10), col, 10);
+      text(tdNum(q.z, 2), t.x, t.y - (q.z >= 0 ? 10 : -10), lcol || col, lfs);
     });
   }
 
@@ -469,19 +508,21 @@ function td3dLatex() {
   });
   { const bars = tdBarData(10);                        // höchstens ~440 Balken im Code
     if (bars) {
-      const col = colOf(bars.it);
+      const col = colOf(bars.it), dk = tdDiscK(), hx = h => '{RGB}{' + [1, 3, 5].map(k => parseInt(h.substr(k, 2), 16)).join(',') + '}';
+      if (dk >= 0) L.push('  \\definecolor{tdLab}' + hx(TD_DISC_HUE.lab) + '\\definecolor{tdPt}' + hx(TD_DISC_HUE.pt) + '   % Farben wie in der Karte: Beschriftung, Punkte');
+      const pc = dk >= 2 ? 'tdPt' : col, lc = dk >= 0 ? 'tdLab' : col;
       L.push('  % Balken: z-Wert der Ebene ' + tdName(bars.it.i).replace(/[₀-₉]/g, c => TD_SUB.indexOf(c)) + ' über jedem Gitterpunkt (Abstand ' + f(bars.step) + (bars.step > TD.bar.step + 1e-9 ? ', gröber als im Plot, damit der Code kurz bleibt' : '') + ')');
       bars.pts.slice().sort((a, b) => tdProject([b.x, b.y, 0], v).depth - tdProject([a.x, a.y, 0], v).depth).forEach(q => {
         if (TD.bar.dots) {
-          L.push('  \\fill[' + col + '] ' + c3([q.x, q.y, q.z]) + ' circle (1.4pt)' + (TD.bar.vals && Math.abs(q.z) >= 1e-9 ? ' node[font=\\tiny, ' + col + ', anchor=' + (q.z >= 0 ? 'south' : 'north') + '] {$' + tex(tdNum(q.z, 2)) + '$}' : '') + ';');
+          L.push('  \\fill[' + pc + '] ' + c3([q.x, q.y, q.z]) + ' circle (1.4pt)' + (TD.bar.vals && Math.abs(q.z) >= 1e-9 ? ' node[font=\\tiny, ' + lc + ', anchor=' + (q.z >= 0 ? 'south' : 'north') + '] {$' + tex(tdNum(q.z, 2)) + '$}' : '') + ';');
           return;
         }
         if (Math.abs(q.z) < 1e-9) { L.push('  \\fill[gray] ' + c3([q.x, q.y, 0]) + ' circle (0.6pt);'); return; }
-        L.push('  \\draw[' + col + ', line width=1.6pt] ' + c3([q.x, q.y, 0]) + ' -- ' + c3([q.x, q.y, q.z]) + (TD.bar.vals ? ' node[font=\\tiny, ' + col + ', anchor=' + (q.z >= 0 ? 'south' : 'north') + '] {$' + tex(tdNum(q.z, 2)) + '$}' : '') + ';');
+        L.push('  \\draw[' + col + ', line width=1.6pt] ' + c3([q.x, q.y, 0]) + ' -- ' + c3([q.x, q.y, q.z]) + (TD.bar.vals ? ' node[font=\\tiny, ' + lc + ', anchor=' + (q.z >= 0 ? 'south' : 'north') + '] {$' + tex(tdNum(q.z, 2)) + '$}' : '') + ';');
         L.push('  \\fill[' + col + '] ' + c3([q.x, q.y, q.z]) + ' circle (1pt);');
       });
       if (TD.bar.coords) {
-        if (bars.step * u >= 0.7) bars.pts.forEach(q => L.push('  \\node[font=\\tiny, gray, anchor=north, inner sep=1.5pt] at ' + c3([q.x, q.y, 0]) + ' {$(' + tex(tdNum(q.x, 2)) + '\\,|\\,' + tex(tdNum(q.y, 2)) + ')$};'));
+        if (bars.step * u >= 0.7) bars.pts.forEach(q => L.push('  \\node[font=\\tiny, ' + (dk >= 0 ? 'tdLab' : 'gray') + ', anchor=north, inner sep=1.5pt] at ' + c3([q.x, q.y, 0]) + ' {$(' + tex(tdNum(q.x, 2)) + '\\,|\\,' + tex(tdNum(q.y, 2)) + ')$};'));
         else L.push('  % Koordinaten der Gitterpunkte weggelassen: Gitter zu eng für die Beschriftung (Abstand vergrössern)');
       }
     } }
@@ -784,10 +825,7 @@ function tdRenderList() {
     col.addEventListener('input', () => { p.color = col.value; scheduleDraw(); });
     col.addEventListener('change', () => { tdChanged(); });
     const nm = tdEl('b', 'td-name', tdName(i)); nm.setAttribute('translate', 'no');
-    const inp = tdEl('input', 'td-eq'); inp.type = 'text'; inp.value = p.eq; inp.spellcheck = false; inp.setAttribute('translate', 'no');
-    inp.autocomplete = 'off'; inp.autocapitalize = 'off';
-    inp.addEventListener('change', () => { p.eq = inp.value.trim(); tdSyncPar(p); tdChanged(); });
-    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+    const inp = j10Field({ small: true, label: tdName(i), value: p.eq, onChange: t => { p.eq = t.trim(); tdSyncPar(p); tdChanged(); } }); inp.classList.add('td-eq');   // Formelfeld wie überall
     const eye = tdEl('button', 'del-btn'); eye.title = 'Ein-/ausblenden';
     eye.innerHTML = typeof eyeIc === 'function' ? eyeIc(p.vis) : (p.vis ? '👁' : '–');
     eye.addEventListener('click', () => { p.vis = !p.vis; tdChanged(); });
@@ -867,12 +905,22 @@ function tdRenderPanel() {
     tdBarLabel();
     tdRenderBarSelect();
     tdBarNote();
+    tdDiscUI();
   }
-  const rg = $td('td-range'); if (rg && document.activeElement !== rg) rg.value = TD.range;
+  const rg = $td('td-range'); if (rg && document.activeElement !== rg) { if (rg.setPlain) rg.setPlain(String(TD.range)); else rg.value = TD.range; }
   tdLegend();
   if (typeof vgRefreshUI === 'function') vgRefreshUI();
 }
 
+// Knöpfe «Nächsten Schritt aufdecken» / «Alles wieder verdecken» und «Schritt k von n»
+function tdDiscUI() {
+  const k = tdDiscK(), nx = $td('td-d-next'), bk = $td('td-d-back'), stl = $td('td-d-state');
+  const can = tdValid().some(c => Math.abs(c.pl.c) > TD_EPS);
+  if (nx) nx.disabled = !(k >= 0 && k < TD_DISC.length - 1);
+  if (bk) bk.disabled = !can || k === 0;
+  if (stl) { const t = k >= 0 ? 'Schritt ' + (k + 1) + ' von ' + TD_DISC.length : can ? 'Mit «Alles wieder verdecken» beginnt das Entdecken von vorn.' : 'Dafür braucht es eine Ebene, die nicht parallel zur z-Achse ist.';
+    if (stl.textContent !== t) stl.textContent = t; }
+}
 // Anzeige neben dem Schieber und Hinweis, wenn das Gitter vergröbert gezeichnet wird
 function tdBarLabel() {
   const l = $td('td-b-stepv'); if (l) l.textContent = String(Math.round(TD.bar.step * 1000) / 1000).replace('.', ',');
@@ -888,15 +936,18 @@ function tdBarNote() {
 
 function tdAddFromInput() {
   const inp = $td('td-input'), err = $td('td-add-err'); if (!inp) return;
-  const v = inp.value.trim();
+  const v = (inp.plain ? inp.plain() : inp.value).trim();
   if (!v) { if (err) err.textContent = 'Bitte eine Gleichung eingeben.'; return; }
   const e = tdAddPlane(v, false, true);
   if (err) err.textContent = e || '';
-  if (!e) inp.value = '';
+  if (!e) { if (inp.setPlain) inp.setPlain(''); else inp.value = ''; }
 }
 
 (function tdWirePanel() {
-  const add = $td('td-add'), inp = $td('td-input');
+  const add = $td('td-add'), slot = $td('td-input-slot');
+  // Eingabe der Ebenengleichung: Formelfeld (j10Field, 02_core.js) im Platzhalter #td-input-slot
+  const inp = slot && typeof j10Field === 'function' ? j10Field({ small: true, id: 'td-input', placeholder: '2x+3y-z=6' }) : $td('td-input');
+  if (slot && inp && !inp.parentNode) { inp.classList.add('td-eq'); slot.appendChild(inp); }
   if (add) add.addEventListener('click', tdAddFromInput);
   if (inp) {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tdAddFromInput(); } });
@@ -905,7 +956,7 @@ function tdAddFromInput() {
   const sel = $td('td-presetsel');
   if (sel) {
     sel.innerHTML = '';
-    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Beispiel einsetzen …'; sel.appendChild(o0);
+    const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Beispiel wählen …'; sel.appendChild(o0);
     TD_PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = p.t; sel.appendChild(o); });
     sel.addEventListener('change', () => {
       const p = TD_PRESETS[parseInt(sel.value, 10)]; sel.value = '';
@@ -920,6 +971,8 @@ function tdAddFromInput() {
     if (c) c.addEventListener('change', () => { TD.opt[k] = c.checked; tdChanged(); });
   });
   const fl = $td('chk-funclabels'); if (fl) fl.addEventListener('change', tdLegend);
+  const dn = $td('td-d-next'); if (dn) dn.addEventListener('click', () => tdDiscStep(1));
+  const db = $td('td-d-back'); if (db) db.addEventListener('click', () => tdDiscStep(0));
   const bo = $td('td-b-on'); if (bo) bo.addEventListener('change', () => { TD.bar.on = bo.checked; tdChanged(); });
   const bk = $td('td-b-coords'); if (bk) bk.addEventListener('change', () => { TD.bar.coords = bk.checked; tdChanged(); });
   const bdt = $td('td-b-dots'); if (bdt) bdt.addEventListener('change', () => { TD.bar.dots = bdt.checked; tdChanged(); });
@@ -941,12 +994,9 @@ function tdAddFromInput() {
     if (bs) { bs.step = v; TD.bar.step = Math.round(parseFloat(bs.value) * 1000) / 1000; }   // Wert auf die neue Schrittweite einrasten
     tdChanged();
   });
-  const rg = $td('td-range');
-  if (rg) rg.addEventListener('change', () => {
-    const v = parseFloat(String(rg.value).replace(',', '.'));
-    TD.range = isFinite(v) && v >= 1 ? Math.min(v, 100) : TD.range;
-    rg.value = TD.range; tdChanged();
-  });
+  const rgSlot = $td('td-range-slot');                                   // «Bereich ±»: kleines Formelfeld
+  if (rgSlot && typeof j10Field === 'function') rgSlot.appendChild(j10Field({ num: true, id: 'td-range', width: '70px', value: String(TD.range),
+    onChange: (t, el) => { const v = el.num(); TD.range = isFinite(v) && v >= 1 ? Math.min(v, 100) : TD.range; el.setPlain(String(TD.range)); tdChanged(); } }));
   const views = { 'td-v-std': [TD_VIEW_DEFAULT.az, TD_VIEW_DEFAULT.el], 'td-v-front': [0, 0], 'td-v-side': [90, 0], 'td-v-top': [0, 90] };
   Object.keys(views).forEach(id => { const b = $td(id); if (b) b.addEventListener('click', () => tdSetView(views[id][0], views[id][1])); });
   const bj = $td('td-jpeg'); if (bj) bj.addEventListener('click', () => { if (typeof exportJPEG === 'function') exportJPEG(); });

@@ -133,20 +133,21 @@
   };
   Expo.pctDoc = (G, E, pc, bw) => {
     const d = Dif.DOC(), r = Expo.pctVals(G, E, pc, bw), n = v => Dif.fmtT(Math.round(v * 1e4) / 1e4, 6), pp = p => (p >= 0 ? '+' : '-') + n(Math.abs(p)) + '\\,\\%';
+    const nq = v => Dif.fmtT(Math.round(v * 1e8) / 1e8, 8);   // Gesamtfaktor so genau, dass die gezeigte Rechnung stimmt (1.05·1.025 = 1.07625, nicht 1.0763)
     d.h('Prozente als Faktoren');
     d.p('Eine **Zunahme** um $p\\,\\%$ heisst «mal $1+\\frac{p}{100}$», eine **Abnahme** um $p\\,\\%$ heisst «mal $1-\\frac{p}{100}$»:');
     pc.forEach((p, i) => d.e(pp(p) + '\\quad\\Rightarrow\\quad q_{' + (i + 1) + '}=' + n(r.q[i])));
     d.p('**Gesamtfaktor:** Die Faktoren werden multipliziert (nicht die Prozente addiert):');
-    d.e('q=' + r.q.map(n).join('\\cdot ') + '=' + n(r.Q));
+    d.e('q=' + r.q.map(n).join('\\cdot ') + '=' + nq(r.Q));
     const tot = (r.Q - 1) * 100;
-    d.e('\\text{Gesamtveränderung: }(' + n(r.Q) + '-1)\\cdot 100\\,\\%=' + pp(tot));
+    d.e('\\text{Gesamtveränderung: }(' + nq(r.Q) + '-1)\\cdot 100\\,\\%=' + pp(tot));
     if (!bw) {
       d.p('**Vorwärts:** Grundwert mal Faktor ergibt den neuen Wert:');
-      d.e(n(G) + '\\cdot ' + n(r.Q) + '=' + n(r.v[r.v.length - 1]));
+      d.e(n(G) + '\\cdot ' + nq(r.Q) + '=' + n(r.v[r.v.length - 1]));
       d.res('Neuer Wert: $' + n(r.v[r.v.length - 1]) + '$ (' + (tot >= 0 ? 'Zunahme' : 'Abnahme') + ' um $' + n(Math.abs(tot)) + '\\,\\%$)');
     } else {
       d.p('**Rückwärts:** Den Grundwert findet man, indem man den Endwert durch den Gesamtfaktor teilt:');
-      d.e('G=\\frac{' + n(E) + '}{' + n(r.Q) + '}=' + n(r.v[0]));
+      d.e('G=\\frac{' + n(E) + '}{' + nq(r.Q) + '}=' + n(r.v[0]));
       d.res('Grundwert: $G=' + n(r.v[0]) + '$');
       d.note('Achtung: Man darf nicht einfach $' + pp(-tot) + '$ rechnen – die Prozente beziehen sich auf einen anderen Grundwert.');
     }

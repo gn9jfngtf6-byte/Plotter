@@ -241,7 +241,11 @@
       const stepOf = sp => (sp > 24 ? 5 : sp > 12 ? 2 : 1);
       const sxs = stepOf(x1 - x0), sys = stepOf(y1 - y0);
       for (let t = Math.ceil(x0); t <= Math.floor(x1); t++) if (t % sxs === 0 && t !== 0) { S.line(X(t), xAx - 0.1, X(t), xAx + 0.1, { hue: -1 }); S.text(X(t), xAx + 0.6, String(t), { muted: true }); }
-      for (let t = Math.ceil(y0); t <= Math.floor(y1); t++) if (t % sys === 0 && t !== 0) { S.line(yAx - 0.1, Y(t), yAx + 0.1, Y(t), { hue: -1 }); S.text(yAx - 0.55, Y(t), String(t), { muted: true, ax: 'r' }); }
+      // Bei kleinem Massstab läge die erste negative Zahl der y-Achse auf der ersten negativen Zahl der x-Achse (beide links unter dem
+      // Ursprung): Dann bleibt der Strich, die Zahl an der y-Achse fällt weg (Beschriftungen liegen nie übereinander).
+      const wTx = n => 0.32 * String(n).length, both0 = y0 <= 0 && y1 >= 0 && x0 <= 0 && x1 >= 0;
+      const skipY = both0 && sys * sc < 1.15 && sxs * sc - wTx(-sxs) / 2 < 0.65 + wTx(-sys) ? -sys : null;
+      for (let t = Math.ceil(y0); t <= Math.floor(y1); t++) if (t % sys === 0 && t !== 0) { S.line(yAx - 0.1, Y(t), yAx + 0.1, Y(t), { hue: -1 }); if (t !== skipY) S.text(yAx - 0.55, Y(t), String(t), { muted: true, ax: 'r' }); }
       S.text(X(x1) + 0.05, xAx - 0.55, names[0], { muted: true, ax: 'r' });
       S.text(yAx + 0.5, Y(y1) - 0.1, names[1], { muted: true, ax: 'l' });
       // Geraden, auf das Fenster zugeschnitten
@@ -258,13 +262,14 @@
         S.line(X(seg[0][0]), Y(seg[0][1]), X(seg[1][0]), Y(seg[1][1]), { hue: i === 0 ? 0 : 2, thick: true, dash: dashed });
       });
       // Legende über dem Bild: Gleichungen in der Farbe ihrer Geraden
-      rows.forEach((r, i) => { S.text(X(x0) + 0.1 + i * (X(x1) - X(x0)) * 0.5, Y(y1) - 1.0, ROM[i] + '\\quad ' + eqTex(r, names), { hue: i === 0 ? 0 : 2, ax: 'l' }); });
+      rows.forEach((r, i) => { S.text(X(x0) + 0.1 + i * (X(x1) - X(x0)) * 0.5, Y(y1) - 1.0, ROM[i] + '\\quad ' + eqTex(r, names), { hue: i === 0 ? 0 : 2, ax: 'l', leg: i }); });
       if (sol) {
         S.line(X(sol[0]), xAx, X(sol[0]), Y(sol[1]), { dash: true, hue: 3 });
         S.line(yAx, Y(sol[1]), X(sol[0]), Y(sol[1]), { dash: true, hue: 3 });
         S.dot(X(sol[0]), Y(sol[1]), { hue: 3 });
-        S.text(X(sol[0]), xAx + 1.45, names[0] + '=' + solX, { hue: 3 });
-        S.text(yAx - 1.15, Y(sol[1]), names[1] + '=' + solY, { hue: 3, ax: 'r' });
+        // Liegt die Lösung auf einer Achse, stünde die Beschriftung auf der Achsenlinie: dann daneben bzw. darüber
+        if (Math.abs(X(sol[0]) - yAx) < 0.3) S.text(yAx + 0.25, xAx + 1.45, names[0] + '=' + solX, { hue: 3, ax: 'l' }); else S.text(X(sol[0]), xAx + 1.45, names[0] + '=' + solX, { hue: 3 });
+        if (Math.abs(Y(sol[1]) - xAx) < 0.3) S.text(yAx - 1.15, xAx - 0.2, names[1] + '=' + solY, { hue: 3, ax: 'r', ay: 'b' }); else S.text(yAx - 1.15, Y(sol[1]), names[1] + '=' + solY, { hue: 3, ax: 'r' });
       }
       return S.fig();
     } catch (e) { return null; }
@@ -531,7 +536,7 @@
     }
     // Legende (oben links, feste Bildschirmposition)
     const rowH = rad * 0.13, n = m.legend.length;
-    m.legend.forEach((tx, i) => S.text(-rad * 1.05, -rad * 1.05 - (n - i - 0.5) * rowH, tx, { hue: PLANE_HUES[i], ax: 'l' }));
+    m.legend.forEach((tx, i) => S.text(-rad * 1.05, -rad * 1.05 - (n - i - 0.5) * rowH, tx, { hue: PLANE_HUES[i], ax: 'l', leg: i }));
     const fig = S.fig();
     fig.X0 = -rad * 1.1; fig.W = rad * 2.2;
     fig.Y0 = -rad * 1.05 - n * rowH - rowH * 0.3; fig.H = rad * 1.05 - fig.Y0;

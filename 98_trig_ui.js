@@ -7,10 +7,18 @@
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «trig»).
 // ═══════════════════════════════════════════════════════════════════
 
-const TRIG_VIEWS = [['circ', 'Einheitskreis → Sinus und Kosinus'], ['gen', 'Allgemeine Sinusfunktion a·sin(b(x−c))+d'], ['tan', 'Tangens und Beziehungen'], ['rt', 'Rechtwinkliges Dreieck: sin, cos, tan'], ['tri', 'Allgemeines Dreieck: Sinus- und Kosinussatz']];
+const TRIG_VIEWS = [['circ', 'Einheitskreis → Sinus und Kosinus'], ['disc', 'Sinuskurve Schritt für Schritt entdecken'], ['gen', 'Allgemeine Sinusfunktion a·sin(b(x−c))+d'], ['tan', 'Tangens und Beziehungen'], ['rt', 'Rechtwinkliges Dreieck: sin, cos, tan'], ['tri', 'Allgemeines Dreieck: Sinus- und Kosinussatz']];
 const TRIG_DESC = {
   rt: ['Ziehe die Ecken {{A|A}} und {{B|B}}: Für den Winkel {{α|al}} ist a die {{Gegenkathete|gk}}, b die {{Ankathete|ak}} und c die {{Hypotenuse|hy}}. sin α, cos α und tan α sind ihre Verhältnisse – sie hängen nur vom Winkel ab, nicht von der Grösse des Dreiecks. Wähle oben, was gegeben ist.', 'Im rechtwinkligen Dreieck gilt bezogen auf einen spitzen Winkel α: sin α = Gegenkathete : Hypotenuse, cos α = Ankathete : Hypotenuse, tan α = Gegenkathete : Ankathete. Mit zwei bekannten Stücken (darunter eine Seite) berechnet man alle anderen; dazu kommen Pythagoras und α + β = 90°.'],
   tri: ['Ziehe die Ecken {{A|A}}, {{B|B}} und {{C|C}} und wähle, was {{gegeben|giv}} ist: Die {{übrigen Stücke|unk}} berechnet der Rechenweg mit dem Sinus- oder Kosinussatz. Die Beispiele zeigen Aufgaben aus der Vermessung.', 'Im allgemeinen Dreieck gelten der Sinussatz a : sin α = b : sin β = c : sin γ und der Kosinussatz a² = b² + c² − 2bc·cos α. Den Kosinussatz braucht man bei SSS und SWS, den Sinussatz bei WSW und SSW; bei SSW mit a < b kann es zwei Dreiecke geben.'],
+  // Einheitskreis mit nur einer Funktion (Auswahl «Funktion», tr61): nur die Überschrift ändert sich
+  circ_sin: ['Ziehe den {{Punkt P|P}} auf dem Einheitskreis oder lass den Winkel drehen: Die Höhe sin φ zeichnet rechts die {{Sinuskurve|sin,G}}. Die gestrichelte Linie verbindet P mit dem Punkt der Kurve auf gleicher Höhe.'],
+  // Sinus- bzw. Kosinuskurve Schritt für Schritt (tr62): Dreieck vom Kreis in den Graphen; disc_end: alle Punkte aufgedeckt, die Kurve ist da
+  disc: ['Am Einheitskreis gehört zum Winkel φ ein {{rechtwinkliges Dreieck|tri,P}}; seine Höhe ist sin φ. {{Dasselbe Dreieck|cp}} steht rechts über dem Winkel φ und hinterlässt {{einen Punkt|pts}}. Überlege, wie hoch P beim nächsten Winkel liegt, und decke ihn dann auf (Klick ins Bild oder Knopf links). Die Rechnung zum neuen Schritt hat dieselbe Farbe wie das Neue im Bild.', 'Der Sinus ist die Höhe des Punktes P auf dem Einheitskreis. Trägt man diese Höhe für viele Winkel über dem Winkel auf, entsteht Punkt für Punkt die Sinuskurve. Die Werte im 2. bis 4. Quadranten folgen durch Spiegeln aus den Dreiecken im 1. Quadranten.'],
+  disc_cos: ['Am Einheitskreis gehört zum Winkel φ ein {{rechtwinkliges Dreieck|tri,P}}; sein waagrechter Abstand ist cos φ. Um 90° gedreht steht {{dasselbe Dreieck|cp}} rechts über dem Winkel φ: Der waagrechte Abstand steht dort senkrecht und hinterlässt {{einen Punkt|pts}}. Überlege, wie weit rechts oder links P beim nächsten Winkel liegt, und decke es dann auf (Klick ins Bild oder Knopf links).'],
+  disc_end: ['Durch {{alle Punkte|pts}} geht eine glatte Kurve, die {{Sinuskurve|sin}} y = sin x. Nach 360° wiederholt sich alles. Wähle links einen kleineren Winkelschritt oder den Kosinus und decke noch einmal auf.'],
+  disc_cos_end: ['Durch {{alle Punkte|pts}} geht eine glatte Kurve, die {{Kosinuskurve|cos}} y = cos x. Nach 360° wiederholt sich alles. Wähle links einen kleineren Winkelschritt oder den Sinus und decke noch einmal auf.'],
+  circ_cos: ['Ziehe den {{Punkt P|P}} auf dem Einheitskreis oder lass den Winkel drehen: Der waagrechte Abstand cos φ zeichnet rechts die {{Kosinuskurve|cos,GC}}. Im Graphen steht dieser Abstand senkrecht.'],
   circ: ['Ziehe den {{Punkt P|P}} auf dem Einheitskreis oder lass den Winkel drehen: Die Höhe sin φ zeichnet rechts die {{Sinuskurve|sin,G}}, der waagrechte Abstand cos φ die {{Kosinuskurve|cos,GC}}. Besondere Winkel wie 30°, 45° und 60° liefern exakte Werte.', 'Am Einheitskreis (Radius 1) wird der Winkel φ gegen den Uhrzeigersinn abgetragen. Der Punkt P hat die Koordinaten (cos φ | sin φ): Kosinus = waagrechter Abstand, Sinus = Höhe. Im Bogenmass misst man den Winkel als Bogenlänge: 360° entsprechen 2π.'],
   gen: ['Ziehe den {{Startpunkt S|S}} (c und d), den {{Hochpunkt H|A}} (Amplitude) oder das {{Periodenende|T}} (b), oder starte die Verwandlung: Die {{Grundfunktion|base}} wird Schritt für Schritt in {{f(x) = a·sin(b(x − c)) + d|f}} verwandelt.', 'Die allgemeine Sinusfunktion f(x) = a·sin(b(x − c)) + d entsteht aus sin x: a streckt (Amplitude |a|, Hochpunkt), b ändert die Periode T = 2π/b (Periodenende), c verschiebt in x-Richtung (Phase), d in y-Richtung (Mittellinie y = d); Startpunkt S(c | d).'],
   tan: ['Ziehe den {{Punkt P|P}} auf dem Kreis: Der Tangens ist die Steigung des Strahls durch P, abzulesen an der senkrechten Tangente bei x = 1. Rechts entsteht der {{Graph von tan|f,G}}; nahe 90° wächst er über alle Grenzen (Polstelle).', 'Der Tangens ist das Verhältnis sin φ / cos φ – die Steigung des Strahls durch P. Am Einheitskreis liest man ihn an der senkrechten Tangente bei x = 1 ab. Wo der Kosinus 0 ist (90°, 270°, …), hat der Tangens Polstellen; seine Periode ist nur π.']
@@ -23,12 +31,12 @@ const TRIG_RT_EX = [['Leiter 5 m, Neigungswinkel 70° – wie hoch reicht sie?',
 const TRIG_TRI_EX = (() => { const RD = Math.PI / 180, wsw = (c, al, be) => { const b = c * Math.sin(be * RD) / Math.sin((al + be) * RD); return [[0, 0], [c, 0], [b * Math.cos(al * RD), b * Math.sin(al * RD)]]; }, sws = (b, c, al) => [[0, 0], [c, 0], [b * Math.cos(al * RD), b * Math.sin(al * RD)]], sss = (a, b, c) => { const al = Math.acos((b * b + c * c - a * a) / (2 * b * c)); return [[0, 0], [c, 0], [b * Math.cos(al), b * Math.sin(al)]]; }, ssw = (a, b, al) => { const C = [b * Math.cos(al * RD), b * Math.sin(al * RD)], x = C[0] + Math.sqrt(a * a - C[1] * C[1]); return [[0, 0], [x, 0], C]; };
   return [['Flussbreite: Basis 50 m, Winkel 62° und 71°', 'wsw', ...wsw(50, 62, 71)], ['Distanz hinter einem Hindernis: 120 m, 85 m, Winkel 54°', 'sws', ...sws(120, 85, 54)], ['Dreieckiges Grundstück: 40 m, 55 m, 70 m', 'sss', ...sss(40, 55, 70)], ['Zwei Lösungen (SSW): a = 8, b = 10, α = 40°', 'ssw', ...ssw(8, 10, 40)], ['Höhe eines Berges: Basis 300 m, Winkel 35° und 120°', 'wsw', ...wsw(300, 35, 120)]]; })();
 const TRIG_WIN0 = { x0: null, x1: null, y0: null, y1: null };
-const TRIG_SHOW0 = { cos: true, tab: true, base: true, mid: true, amp: true, per: true, sc: false, card: true };
+const TRIG_SHOW0 = { tab: true, base: true, mid: true, amp: true, per: true, sc: false, card: true };
 
 function trigDefaults() {
-  return { view: 'circ', deg: 60, unit: 'deg', a: 2, b: 2, c: Math.PI / 4, d: -1, kind: 'sin', tt: 1, ra: 3, rb: 4, rgv: 'ab', tA: [0, 0], tB: [6, 0], tC: [2, 4], tg: 'sss', win: Object.assign({}, TRIG_WIN0), show: Object.assign({}, TRIG_SHOW0) };
+  return { view: 'circ', deg: 60, unit: 'deg', fn: 'both', dset: '30', dfn: 'sin', dk: 0, a: 2, b: 2, c: Math.PI / 4, d: -1, kind: 'sin', tt: 1, ra: 3, rb: 4, rgv: 'ab', tA: [0, 0], tB: [6, 0], tC: [2, 4], tg: 'sss', win: Object.assign({}, TRIG_WIN0), show: Object.assign({}, TRIG_SHOW0) };
 }
-const TRIG = Object.assign(trigDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
+const TRIG = Object.assign(trigDefaults(), { ui: null, S: null, drag: null, anim: null, dmv: null, cardKey: '', cardT: 0 });
 function trigActive() { return typeof ENV !== 'undefined' && ENV.cur === 'trig'; }
 
 const trigR6 = x => Math.round(x * 1e6) / 1e6 + 0;
@@ -80,14 +88,25 @@ function trigCardDoc() {
     const v = TRIG.view;
     if (v === 'rt') return { t: 'Rechenweg: Rechtwinkliges Dreieck', d: Trig.rtDoc(TRIG.ra, TRIG.rb, TRIG.rgv) };
     if (v === 'tri') return { t: 'Rechenweg: Sinus- und Kosinussatz', d: Trig.triDoc(TRIG.tA, TRIG.tB, TRIG.tC, TRIG.tg) };
-    if (v === 'circ') return { t: 'Rechenweg: Einheitskreis', d: Trig.circDoc(TRIG.deg) };
+    if (v === 'circ') return { t: 'Rechenweg: Einheitskreis', d: trigCircDoc() };
+    if (v === 'disc') return { t: TRIG.dfn === 'cos' ? 'Rechenweg: Kosinuskurve entdecken' : 'Rechenweg: Sinuskurve entdecken', d: Trig.discDoc(TRIG.dset, TRIG.dfn, TRIG.dk, TRIG.unit) };
     if (v === 'gen') return { t: 'Rechenweg: Allgemeine Sinusfunktion', d: Trig.genDoc(trigF()) };
     return { t: 'Rechenweg: Tangens', d: Trig.tanDoc(TRIG.deg) };
   } catch (e) { return { t: 'Rechenweg', d: null, err: e }; }
 }
+// Einheitskreis: Rechenweg und, falls gewählt, die Tabelle besonderer Winkel (nach den Werten bei φ; Zeile des gewählten Winkels hervorgehoben)
+function trigCircDoc() {
+  const d = Trig.circDoc(TRIG.deg); if (!TRIG.show.tab) return d;
+  const sOn = TRIG.fn !== 'cos', cOn = TRIG.fn !== 'sin', angs = [0, 30, 45, 60, 90, 180, 270], cur = Trig.norm(TRIG.deg);
+  const rows = angs.map(a => { const q = Trig.vals(a); return ['$' + a + '^\\circ$', '$' + Trig.radTex(a) + '$'].concat(sOn ? ['$' + q.sinT + '$'] : [], cOn ? ['$' + q.cosT + '$'] : []); });
+  const tab = { k: 'tab', head: ['$\\varphi$', 'Bogen'].concat(sOn ? ['$\\sin\\varphi$'] : [], cOn ? ['$\\cos\\varphi$'] : []), rows, hl: angs.indexOf(cur) };   // Zeile des gewählten Winkels hervorgehoben
+  const i = d.b.findIndex(b => b.k === 'e' && /^\\sin /.test(b.t));
+  d.b.splice(i >= 0 ? i + 1 : d.b.length, 0, { k: 'p', t: '**Besondere Winkel** (exakte Werte):' }, tab);
+  return d;
+}
 function trigCardKey() {
   const v = TRIG.view, F = [TRIG.a, TRIG.b, TRIG.c, TRIG.d, TRIG.kind];
-  const k = { rt: [TRIG.ra, TRIG.rb, TRIG.rgv], tri: [TRIG.tA, TRIG.tB, TRIG.tC, TRIG.tg], circ: [TRIG.deg, TRIG.unit], gen: F, tan: [TRIG.deg, TRIG.unit] }[v];
+  const k = { rt: [TRIG.ra, TRIG.rb, TRIG.rgv], tri: [TRIG.tA, TRIG.tB, TRIG.tC, TRIG.tg], circ: [TRIG.deg, TRIG.unit, TRIG.fn, TRIG.show.tab], disc: [TRIG.dset, TRIG.dfn, TRIG.dk, TRIG.unit], gen: F, tan: [TRIG.deg, TRIG.unit] }[v];
   return v + '|' + JSON.stringify(k);
 }
 function trigCardSoon() { clearTimeout(TRIG.cardT); TRIG.cardT = setTimeout(trigCardRender, 40); }
@@ -103,12 +122,13 @@ function trigCardRender() {
   if (r && r.d && typeof ST !== 'undefined') body.innerHTML = ST.renderDoc(r.d);
   else body.innerHTML = '<div class="sv"><div class="sv-p">Für diese Ansicht gibt es keinen Rechenweg.</div></div>';
   body.scrollTop = 0;
+  if (typeof ST !== 'undefined' && ST.scrollCur) ST.scrollCur(body);   // Entdecken: der neue Schritt soll sichtbar sein (breite Karte: Tabellen quer)
 }
 
 // ── Zustand sichern / laden ──
 // Winkel auf ±10 Umdrehungen begrenzen: grössere Werte zeigen nichts Neues und bremsen das Zeichnen
 const trigClampDeg = x => Math.max(-3600, Math.min(3600, x));
-function trigCapture() { return difCopy({ view: TRIG.view, deg: TRIG.deg, unit: TRIG.unit, a: TRIG.a, b: TRIG.b, c: TRIG.c, d: TRIG.d, kind: TRIG.kind, tt: TRIG.tt, ra: TRIG.ra, rb: TRIG.rb, rgv: TRIG.rgv, tA: TRIG.tA, tB: TRIG.tB, tC: TRIG.tC, tg: TRIG.tg, win: TRIG.win, show: TRIG.show }); }
+function trigCapture() { return difCopy({ view: TRIG.view, deg: TRIG.deg, unit: TRIG.unit, fn: TRIG.fn, dset: TRIG.dset, dfn: TRIG.dfn, dk: TRIG.dk, a: TRIG.a, b: TRIG.b, c: TRIG.c, d: TRIG.d, kind: TRIG.kind, tt: TRIG.tt, ra: TRIG.ra, rb: TRIG.rb, rgv: TRIG.rgv, tA: TRIG.tA, tB: TRIG.tB, tC: TRIG.tC, tg: TRIG.tg, win: TRIG.win, show: TRIG.show }); }
 function trigApply(s) {
   const d = trigDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; };
   if (s && typeof s === 'object') {
@@ -119,7 +139,11 @@ function trigApply(s) {
     if (!(d.b > 0)) d.b = 1;
     d.tt = Math.max(0, Math.min(1, num(s.tt, 1)));
     if (s.unit === 'rad' || s.unit === 'deg') d.unit = s.unit;
+    if (s.fn === 'both' || s.fn === 'sin' || s.fn === 'cos') d.fn = s.fn; else if (s.show && s.show.cos === false) d.fn = 'sin';   // früher: Häkchen «Kosinus zeigen»
     if (s.kind === 'cos' || s.kind === 'sin') d.kind = s.kind;
+    if (Trig.DISC_SETS.some(q => q[0] === s.dset)) d.dset = s.dset;
+    if (s.dfn === 'sin' || s.dfn === 'cos') d.dfn = s.dfn;
+    d.dk = Trig.discSetup(d.dset, num(s.dk, 0)).k;                                   // Schritt im erlaubten Bereich
     ['ra', 'rb'].forEach(key => { const v = num(s[key], d[key]); if (v > 0) d[key] = v; });
     if (Trig.RT_GIVEN.some(g => g[0] === s.rgv)) d.rgv = s.rgv;
     if (Trig.TRI_CASES.some(g => g[0] === s.tg)) d.tg = s.tg;
@@ -131,7 +155,7 @@ function trigApply(s) {
     }
     if (s.show && typeof s.show === 'object') Object.keys(TRIG_SHOW0).forEach(k => { if (k in s.show) d.show[k] = !!s.show[k]; });
   }
-  TRIG.anim = null; TRIG.drag = null;
+  TRIG.anim = null; TRIG.drag = null; TRIG.dmv = null;
   Object.keys(d).forEach(k => { TRIG[k] = d[k]; });
   TRIG.cardKey = '';
   trigSyncFields(); trigRefreshUI(); difRedraw(); trigCardSoon();
@@ -139,17 +163,42 @@ function trigApply(s) {
 
 // ── Zeichnen ──
 function trigCtx(W, H, exp) {
-  return { view: TRIG.view, deg: TRIG.deg, unit: TRIG.unit, F: trigF(), tt: TRIG.tt, win: TRIG.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: TRIG.show, cardOpen: !exp && TRIG.show.card, ra: TRIG.ra, rb: TRIG.rb, rgv: TRIG.rgv, tA: TRIG.tA, tB: TRIG.tB, tC: TRIG.tC, tg: TRIG.tg };
+  return { view: TRIG.view, deg: TRIG.deg, unit: TRIG.unit, fn: TRIG.fn, dset: TRIG.dset, dfn: TRIG.dfn, dk: TRIG.dk, dmv: exp || !TRIG.dmv ? undefined : TRIG.dmv.t, F: trigF(), tt: TRIG.tt, win: TRIG.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: TRIG.show, cardOpen: !exp && TRIG.show.card, ra: TRIG.ra, rb: TRIG.rb, rgv: TRIG.rgv, tA: TRIG.tA, tB: TRIG.tB, tC: TRIG.tC, tg: TRIG.tg };
 }
 // Einheitskreis und Graph brauchen die Breite nebeneinander: dort steht die Rechenweg-Karte unten
-const trigBandView = () => TRIG.view === 'circ' || TRIG.view === 'tan';
+const trigBandView = () => TRIG.view === 'circ' || TRIG.view === 'tan' || TRIG.view === 'disc';
 const trigDock = w => (TRIG.show.card && w >= 760 && !trigBandView() ? stCardW(w, 0.36) : 0);
-const trigDockH = (w, h) => (TRIG.show.card && (w < 760 || trigBandView()) ? Math.round(h * (w < 760 ? 0.5 : 0.38)) : 0);
+// Karte unten. Schmales Fenster mit Kreis und Graph nebeneinander: Das Bild ist durch die Breite begrenzt; die Karte bekommt den Rest der Höhe (keine leere Fläche dazwischen)
+function trigDockH(w, h) {
+  if (!TRIG.show.card || !(w < 760 || trigBandView())) return 0;
+  let dh = Math.round(h * (w < 760 ? 0.5 : 0.34));
+  if (w < 600 && trigBandView()) { const fs = stSceneFs(w, h - dh, 46), pad = Math.round(Math.min(w, h - dh) * 0.02) + 6, side = Math.max(60, (w - 2 * pad) * 0.4 - fs * 3.9), need = side + fs * 4.5 + 3 * pad; dh = Math.round(Math.min(h * 0.7, Math.max(dh, h - need))); }
+  return dh;
+}
 function trigLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = trigDock(w), dh = trigDockH(w, h);
   card.classList.remove('dif-card-float'); card.classList.toggle('dif-card-sheet', !!dh);
   card.style.width = dock ? dock + 'px' : ''; card.style.height = dh ? dh + 'px' : '';
+}
+// Entdecken: Das Dreieck gleitet in rund 0.9 s vom Kreis in den Graphen (TRIG.dmv.t 0 → 1)
+const TRIG_DMV_MS = 900;
+function trigDmvTick() {
+  const m = TRIG.dmv; if (!m) return;
+  m.t = Math.min(1, (performance.now() - m.t0) / TRIG_DMV_MS);
+  if (m.t >= 1 || !trigActive() || TRIG.view !== 'disc') TRIG.dmv = null; else requestAnimationFrame(trigDmvTick);
+  difRedraw();
+}
+// Knöpfe und Klick ins Bild: dir 1 = nächster Schritt, 0 = alles wieder verdecken
+function trigDiscStep(dir) {
+  if (TRIG.view !== 'disc') return false;
+  const U = Trig.discSetup(TRIG.dset, TRIG.dk), k = dir ? U.k + 1 : 0;
+  if (dir ? U.k >= U.kMax : U.k === 0) return false;
+  TRIG.dk = k; TRIG.cardKey = '';
+  TRIG.dmv = dir && k < U.kMax && typeof requestAnimationFrame === 'function' && typeof performance !== 'undefined' ? { t0: performance.now(), t: 0 } : null;
+  trigRefreshUI(); difRedraw(); trigCardSoon(); difCommit();
+  if (TRIG.dmv) requestAnimationFrame(trigDmvTick);
+  return true;
 }
 function trigDraw(w, h) {
   const P = algPal();
@@ -171,7 +220,8 @@ function trigLatex() {
 }
 function trigCardLatex() {
   const r = trigCardDoc(); if (!r || !r.d) return '% Für diese Ansicht gibt es keinen Rechenweg.';
-  return '% ' + r.t + ' aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}\n' + Dif.docTex(r.d);
+  const col = r.d.b.some(b => b.k === 'sub' && b.hue);                          // farbige Schritte (Entdecken) brauchen xcolor
+  return '% ' + r.t + ' aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb' + (col ? ',xcolor' : '') + '}\n' + Dif.docTex(r.d);
 }
 function trigMakeLatex(which) { const ui = TRIG.ui; if (!ui) return ''; try { ui.ta.value = which === 'calc' ? trigCardLatex() : trigLatex(); } catch (e) { ui.ta.value = '% Fehler beim Erzeugen: ' + e.message; } return ui.ta.value; }
 function trigCopyLatex() { texCopy(TRIG.ui, () => trigMakeLatex('pic')); }
@@ -217,13 +267,17 @@ function trigRefreshUI() {
   const ui = TRIG.ui; if (!ui) return;
   const v = TRIG.view, sh = TRIG.show;
   ui.sel.value = v;
-  const d = TRIG_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('trig', d[0], () => TRIG.S);   // Hinweis als Überschrift über dem Bild
+  const d = TRIG_DESC[v], de = v === 'disc' ? Trig.discSetup(TRIG.dset, TRIG.dk).curve : false;
+  const hd = v === 'circ' && TRIG_DESC['circ_' + TRIG.fn] ? TRIG_DESC['circ_' + TRIG.fn][0] : v === 'disc' ? TRIG_DESC['disc' + (TRIG.dfn === 'cos' ? '_cos' : '') + (de ? '_end' : '')][0] || d[0] : d[0];
+  ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('trig', hd, () => TRIG.S);   // Hinweis als Überschrift über dem Bild
   const showF = v === 'gen';
   ['trig-f-row', 'trig-field-head'].forEach(id => { const e = $dif(id); if (e) e.style.display = showF ? '' : 'none'; });
   trigSyncFields();
   // Beispiele
   ui.ex.replaceChildren(Object.assign(difEl('option', null, 'Beispiel wählen …'), { value: '' }));
   const exs = v === 'rt' ? TRIG_RT_EX.map(p => p[0]) : v === 'tri' ? TRIG_TRI_EX.map(p => p[0]) : v === 'gen' ? TRIG_GEN_EX.map(p => p[5]) : TRIG_ANG_EX.map(a => 'φ = ' + a + '° = ' + (a === 0 ? '0' : a === 180 ? 'π' : a === 360 ? '2π' : (a / 180 === 0.5 ? 'π/2' : a / 180 === 1.5 ? '3π/2' : (() => { const q = Trig.piFrac(a); return q ? (q.n === 1n ? '' : q.n) + 'π/' + q.d : ''; })())));
+  if (v === 'disc') exs.length = 0;                                                 // Entdecken: keine Beispiele, man deckt Schritt für Schritt auf
+  ui.ex.style.display = exs.length ? '' : 'none';
   exs.forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
   ui.ex.onchange = () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return; const k = +i;
@@ -254,11 +308,10 @@ function trigRefreshUI() {
   };
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = difFmtIn(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no');
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
     lb.setAttribute('translate', 'no');
-    const apply = () => { const x = difParseNum(inp.value); if (isFinite(x)) { set(trigR6(x)); touch(); difCommit(); } inp.value = difFmtIn(get()); (P._sync || []).forEach(f => f()); };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || 1; set(trigR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); inp.value = difFmtIn(get()); touch(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { set(trigR6(x)); touch(); difCommit(); } inp.setPlain(difFmtIn(get())); (P._sync || []).forEach(f => f()); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || 1; set(trigR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); inp.setPlain(difFmtIn(get())); touch(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); return inp;
   };
   const slider = (label, get, set, min, max, step, fmt) => {
@@ -297,8 +350,20 @@ function trigRefreshUI() {
   } else if (v === 'circ') {
     angleRows();
     group('Anzeige');
-    check('Kosinus zeigen', () => sh.cos, x => { sh.cos = x; });
+    select('Funktion', [['both', 'Sinus und Kosinus'], ['sin', 'nur Sinus'], ['cos', 'nur Kosinus']], () => TRIG.fn, x => { TRIG.fn = x; });
     check('Tabelle besonderer Winkel', () => sh.tab, x => { sh.tab = x; });
+  } else if (v === 'disc') {
+    const U = Trig.discSetup(TRIG.dset, TRIG.dk);
+    group('Schritt für Schritt entdecken');
+    const ab = difEl('div'); ab.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+    const bn = difBtn('Nächsten Schritt aufdecken', () => trigDiscStep(1)), bb = difBtn('Alles wieder verdecken', () => trigDiscStep(0));
+    [bn, bb].forEach(b => { b.style.cssText = 'flex:1 1 auto;min-width:0;white-space:normal;'; }); bn.id = 'trig-d-next'; bb.id = 'trig-d-back';
+    bn.disabled = U.k >= U.kMax; bb.disabled = U.k === 0; ab.append(bn, bb); P.appendChild(ab);
+    const stl = difEl('div', 'act-hint', 'Schritt ' + (U.k + 1) + ' von ' + (U.kMax + 1)); stl.id = 'trig-d-state'; stl.style.margin = '4px 2px 2px'; P.appendChild(stl);
+    group('Anzeige');
+    select('Funktion', [['sin', 'Sinus'], ['cos', 'Kosinus']], () => TRIG.dfn, x => { TRIG.dfn = x; TRIG.dk = 0; TRIG.dmv = null; });
+    select('Winkelschritt', Trig.DISC_SETS, () => TRIG.dset, x => { TRIG.dset = x; TRIG.dk = 0; TRIG.dmv = null; });
+    select('Einheit im Graphen', [['deg', 'Grad (°)'], ['rad', 'Bogenmass (π)']], () => TRIG.unit, x => { TRIG.unit = x; TRIG.win = Object.assign({}, TRIG_WIN0); });
   } else if (v === 'gen') {
     select('Grundfunktion', [['sin', 'Sinus'], ['cos', 'Kosinus']], () => TRIG.kind, x => { TRIG.kind = x; });
     group('a: Amplitude, b: Periode 2π/b, c: Verschiebung in x, d: Mittellinie');
@@ -380,6 +445,7 @@ function trigAnimFrame(ts) {
   const down = e => {
     if (!trigActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
     const S = TRIG.S; if (!S) return; const p = pos(e); if (TRIG.anim) { TRIG.anim = null; trigRefreshUI(); }
+    if (TRIG.view === 'disc') { TRIG.drag = { type: 'tap', px: p.x, py: p.y, w: trigResolvedWin(), inG: inMap(S.maps.main, p) }; return; }   // Entdecken: Klick deckt auf, Ziehen verschiebt
     const q = near(p);
     if (q) { TRIG.drag = { type: q.id, m: mapOf(q.id) }; if (TRIG.win.x0 === null && TRIG.drag.m === S.maps.main) { TRIG.win = trigResolvedWin(); TRIG.drag.auto = true; } }
     else if (inMap(S.maps.main, p)) TRIG.drag = { type: 'pan', px: p.x, py: p.y, w: trigResolvedWin() };
@@ -388,7 +454,8 @@ function trigAnimFrame(ts) {
   const move = e => {
     if (!trigActive()) return; e.stopImmediatePropagation(); if (e.cancelable && e.type !== 'wheel') e.preventDefault();
     const S = TRIG.S; if (!S) return; const p = pos(e), d = TRIG.drag;
-    if (!d) { cv.style.cursor = near(p) ? 'pointer' : (inMap(S.maps.main, p) ? 'crosshair' : ''); return; }
+    if (!d) { cv.style.cursor = TRIG.view === 'disc' ? (Trig.discSetup(TRIG.dset, TRIG.dk).curve ? '' : 'pointer') : near(p) ? 'pointer' : (inMap(S.maps.main, p) ? 'crosshair' : ''); return; }
+    if (d.type === 'tap') { if (Math.hypot(p.x - d.px, p.y - d.py) < 6 || !d.inG) return; Object.assign(d, { type: 'pan' }); cv.style.cursor = 'grabbing'; }
     if (d.type === 'pan') {
       const m = S.maps.main, w = d.w, dx = (p.x - d.px) / (m.R - m.L) * (w.x1 - w.x0), dy = (p.y - d.py) / (m.B - m.T) * (w.y1 - w.y0);
       TRIG.win = { x0: w.x0 - dx, x1: w.x1 - dx, y0: w.y0 + dy, y1: w.y1 + dy };
@@ -398,6 +465,7 @@ function trigAnimFrame(ts) {
   const up = e => {
     if (!trigActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
     if (e.type === 'mouseleave' && !TRIG.drag) return;
+    if (TRIG.drag && TRIG.drag.type === 'tap') { TRIG.drag = null; if (e.type !== 'mouseleave') trigDiscStep(1); return; }
     if (TRIG.drag) { if (TRIG.drag.auto) TRIG.win = Object.assign({}, TRIG_WIN0); TRIG.drag = null; cv.style.cursor = ''; trigRefreshUI(); difRedraw(); trigCardSoon(); difCommit(); }
   };
   const wheel = e => {

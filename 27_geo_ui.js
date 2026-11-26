@@ -469,7 +469,57 @@ function geoAfterApply() {
   if (geoHoverId && !geoGet(geoHoverId)) geoHoverId = null;
   geoRenderList();
   geoStatus(geoStepText());
+  GEOCARD.key = ''; geoCardSync();
 }
+
+// ═══════════════════════════════════════════════════════════════════
+// KARTE «MUSTERLÖSUNG» zur geladenen Vorlage (Inhalt: 27b_geo_tpl.js)
+// Die Karte steht rechts neben der Zeichenfläche (schmale Fenster: darunter). Dazu gibt die Zeichenfläche über einen
+// Aussenrand Platz ab; die Karte sitzt in diesem Rand. So bleibt das Koordinatensystem vollständig sichtbar.
+// ═══════════════════════════════════════════════════════════════════
+const GEOCARD = { key: '', dock: false, at: 0, timer: 0 };
+function geoCardOn() {
+  return typeof ENV !== 'undefined' && ENV.cur === 'geo' && typeof GeoTpl !== 'undefined' && geoTplActive() && geoTplGet().card !== false;
+}
+function geoCardSync() {
+  const card = $geo('dif-card'), wrap = $geo('canvas-wrap'); if (!card || !wrap) return;
+  geoTplUi();
+  if (!geoCardOn()) {
+    if (GEOCARD.dock) { wrap.style.marginRight = ''; if (wrap.style.marginBottom === wrap.dataset.cardh) wrap.style.marginBottom = ''; delete wrap.dataset.cardh; card.style.right = ''; card.style.bottom = ''; card.style.display = 'none'; GEOCARD.dock = false; GEOCARD.key = ''; }
+    return;
+  }
+  // verfügbare Fläche = Zeichenfläche samt dem Rand, den die Karte gerade belegt
+  const W = wrap.clientWidth + (parseFloat(wrap.style.marginRight) || 0), H = wrap.clientHeight + (parseFloat(wrap.style.marginBottom) || 0);
+  const dock = W >= 760 ? stCardW(W, 0.36) : 0, dh = W < 760 ? Math.round(H * 0.5) : 0;
+  const px = v => (v ? v + 'px' : '');
+  if (wrap.style.marginRight !== px(dock)) wrap.style.marginRight = px(dock);
+  // unten (schmale Fenster): Der Rand gehört sonst dem aufgeklappten Seitenblatt (sbSheetSync in index.html); es übernimmt unsere Höhe aus data-cardh
+  if (dh) { wrap.dataset.cardh = px(dh); if (!wrap.style.marginBottom) wrap.style.marginBottom = px(dh); } else if (wrap.dataset.cardh) { if (wrap.style.marginBottom === wrap.dataset.cardh) wrap.style.marginBottom = ''; delete wrap.dataset.cardh; }
+  card.classList.remove('dif-card-float'); card.classList.toggle('dif-card-sheet', !!dh);
+  card.style.width = px(dock); card.style.height = px(dh);
+  card.style.right = dock ? -dock + 'px' : ''; card.style.bottom = dh ? -dh + 'px' : '';
+  card.style.display = 'flex'; GEOCARD.dock = true;
+  // Inhalt: beim Ziehen höchstens alle 120 ms neu aufbauen
+  const key = GeoTpl.key(); if (key === GEOCARD.key) return;
+  const now = Date.now(), wait = 120 - (now - GEOCARD.at);
+  clearTimeout(GEOCARD.timer);
+  if (GEOCARD.key && wait > 0) { GEOCARD.timer = setTimeout(geoCardSync, wait); return; }
+  const fresh = GEOCARD.key.split('|')[0] !== key.split('|')[0];
+  GEOCARD.key = key; GEOCARD.at = now;
+  const body = $geo('dif-card-body'), ti = $geo('dif-card-title'), top = body ? body.scrollTop : 0;
+  let d = null; try { d = GeoTpl.doc(); } catch (e) { d = null; }
+  if (ti) ti.textContent = 'Musterlösung';
+  if (body) { body.innerHTML = d && typeof ST !== 'undefined' ? ST.renderDoc(d) : ''; body.scrollTop = fresh ? 0 : top; }
+}
+// Zeile im Panel: Häkchen für die Karte und LaTeX der Musterlösung – nur solange eine Vorlage gilt
+function geoTplUi() {
+  const box = $geo('geo-tpl-box'); if (!box) return;
+  const on = typeof GeoTpl !== 'undefined' && geoTplActive();
+  if ((box.style.display !== 'none') !== on) box.style.display = on ? '' : 'none';
+  const cb = $geo('geo-chk-card'); if (cb && on && cb.checked !== (geoTplGet().card !== false)) cb.checked = geoTplGet().card !== false;
+  if (!on) { const ta = $geo('geo-tpl-out'); if (ta && ta.value) { ta.value = ''; ta.style.display = 'none'; } }
+}
+function geoCardSet(on) { if (!geoTplActive()) return; geoTplCard(on); GEOCARD.key = ''; geoCommit(); }
 
 // ═══════════════════════════════════════════════════════════════════
 // ZEICHNEN
@@ -495,6 +545,7 @@ function geoFarLine(A, B, kind, w, h) {      // Endpunkte (Pixel) einer unbegren
 }
 
 function drawGeo() {
+  geoCardSync();
   const objs = geoAll();
   const t = geoToolById(geoTool);
   if (!objs.length && !(geoToolActive() && geoPicks.length)) return;
@@ -748,7 +799,9 @@ function geoClearAll() {
 function geoLoadPreset(id) {
   if (!id) return;
   geoReset(); geoPicks = [];
-  geoPreset(id, geoFrame());
+  const made = geoPreset(id, geoFrame());
+  geoTplSet(id, made.roles);          // Grundlage der Karte «Musterlösung»
+  GEOCARD.key = '';
   geoSetTool('move');
   geoCommit();
 }
@@ -789,6 +842,19 @@ function geoBuildPanel() {
       if (window.innerWidth <= 700 && typeof closeSidebar === 'function' && !(typeof sbIsSheet === 'function' && sbIsSheet())) closeSidebar();
     });
   }
+  // Musterlösung zur Vorlage: Karte ein/aus, LaTeX
+  const cc = $geo('geo-chk-card'); if (cc) cc.addEventListener('change', () => geoCardSet(cc.checked));
+  // Schliessen (✕): auf der Karte selbst abfangen, bevor die Knöpfe anderer Themen reagieren – sonst entstünden zwei Einträge im Verlauf
+  const cd = $geo('dif-card'); if (cd) cd.addEventListener('click', e => { if (e.target && e.target.id === 'dif-card-close' && geoCardOn()) { e.stopPropagation(); geoCardSet(false); } }, true);
+  const tl = $geo('geo-tpl-latex'), ta = $geo('geo-tpl-out');
+  if (tl && ta) tl.addEventListener('click', () => {
+    ta.value = typeof GeoTpl !== 'undefined' ? GeoTpl.tex() : ''; ta.style.display = ta.value ? '' : 'none';
+    if (!ta.value) return;
+    ta.select();
+    const msg = $geo('geo-tpl-msg'), done = () => { if (msg) { msg.textContent = typeof t === 'function' ? t('msg_copied') : 'Kopiert'; setTimeout(() => { msg.textContent = ''; }, 2500); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done).catch(() => {});
+  });
+  document.addEventListener('langchange', () => { [60, 400, 1200].forEach(ms => setTimeout(() => { GEOCARD.key = ''; geoCardSync(); }, ms)); });
   // Gitter-Snapping: dieselbe Einstellung wie unter «Einstellungen», hier nur nochmals griffbereit
   const gs = $geo('geo-chk-snap'), gm = $geo('chk-gridsnap');
   if (gs && gm) {

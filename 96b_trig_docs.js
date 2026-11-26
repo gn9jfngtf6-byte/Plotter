@@ -6,6 +6,7 @@
 //   Trig.st.circ(deg)        Einheitskreis: Punkt P(cos φ | sin φ), Bogenmass, Werte (exakt an besonderen Winkeln), Quadrant, sin² + cos² = 1
 //   Trig.st.gen(F)           allgemeine Sinusfunktion a·sin(b(x − c)) + d: Amplitude, Periode, Verschiebungen, Hoch-/Tiefpunkte, Nullstellen
 //   Trig.st.tan(deg)         Tangens: Definition sin/cos, Steigung, Polstellen, Periode π, Beziehungen und Symmetrien
+//   Trig.discDoc(set, fn, k)  Sinus/Kosinus Schritt für Schritt entdecken (tr62): Winkel für Winkel ein Punkt, zum Schluss die Kurve
 // Trig.doc(r) → SV.Doc, Trig.sceneLines(r) → Zeilen im Bild
 // ═════════════════════════════════════════════════════════════════
 (function () {
@@ -166,6 +167,63 @@
     d.res('$a=' + ln(a) + '$, $b=' + ln(b) + '$, $c=' + ln(c) + '$, $\\alpha=' + dg(V.al) + '$, $\\beta=' + dg(V.be) + '$, $\\gamma=' + dg(V.ga) + '$');
     return d;
   };
+  // ───────── Sinus (Kosinus) Schritt für Schritt entdecken (tr62) ─────────
+  // Winkelschritt → Winkel 0° … 360°. Schritt k = 0 … n−1: Winkel A[k] ist aufgedeckt (alle früheren hinterlassen einen Punkt),
+  // Schritt n: die Kurve durch alle Punkte. Farben: Sinus rot (r), Kosinus blau (b) wie in den übrigen Ansichten.
+  const range = st => { const o = []; for (let a = 0; a <= 360; a += st) o.push(a); return o; };
+  Trig.DISC_SETS = [['90', '90°'], ['30', '30°'], ['sp', 'besondere Winkel (30° und 45°)'], ['15', '15°']];
+  Trig.discAngles = set => (set === '90' ? range(90) : set === '15' ? range(15) : set === 'sp' ? [0, 30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360] : range(30));
+  Trig.discSetup = (set, k) => { const A = Trig.discAngles(set), kMax = A.length, kk = Math.max(0, Math.min(kMax, Math.round(Number(k)) || 0)); return { A, kMax, k: kk, curve: kk >= kMax, cur: kk < kMax ? A[kk] : null }; };
+  const HUE = { sin: '#d9486b', cos: '#378add' };
+  // Wert mit Gleichheitszeichen: exakt «=» oder gerundet «≈»
+  const vq = (fn, a) => { const v = Trig.vals(a); return (v.exact ? '=' : '\\approx') + (fn === 'cos' ? v.cosT : v.sinT); };
+  // Begründung und Formelzeile zum Winkel a: aus dem Dreieck im 1. Quadranten durch Spiegeln
+  function discStep(fn, a) {
+    const dT = Trig.degTex(a), f = '\\' + fn + ' ', sinF = fn === 'sin';
+    if (a === 0) return sinF ? ['$P$ liegt auf der $x$-Achse: Die Höhe ist $0$.', f + dT + '=0'] : ['$P$ liegt ganz rechts auf der $x$-Achse: Der waagrechte Abstand $1$ ist der grösste Wert.', f + dT + '=1'];
+    if (a === 360) return ['Eine ganze Umdrehung: $P$ ist wieder am Anfang. Ab jetzt wiederholt sich alles.', f + dT + '=' + f + '0^\\circ=' + (sinF ? '0' : '1')];
+    if (a === 90) return sinF ? ['$P$ liegt ganz oben: Die Höhe $1$ ist der grösste Wert.', f + dT + '=1'] : ['$P$ liegt auf der $y$-Achse: Der waagrechte Abstand ist $0$.', f + dT + '=0'];
+    if (a === 180) return sinF ? ['$P$ liegt wieder auf der $x$-Achse: Die Höhe ist $0$.', f + dT + '=0'] : ['$P$ liegt ganz links: $-1$ ist der kleinste Wert.', f + dT + '=-1'];
+    if (a === 270) return sinF ? ['$P$ liegt ganz unten: $-1$ ist der kleinste Wert.', f + dT + '=-1'] : ['$P$ liegt wieder auf der $y$-Achse: Der waagrechte Abstand ist $0$.', f + dT + '=0'];
+    if (a < 90) return [sinF ? 'Im rechtwinkligen Dreieck mit Hypotenuse $1$ ist die Gegenkathete die Höhe von $P$.' : 'Im rechtwinkligen Dreieck mit Hypotenuse $1$ ist die Ankathete der waagrechte Abstand von $P$.', f + dT + vq(fn, a)];
+    // Spiegeln: 2. Quadrant an der y-Achse, 3. am Ursprung, 4. an der x-Achse
+    const q = a < 180 ? 2 : a < 270 ? 3 : 4, r = q === 2 ? 180 - a : q === 3 ? a - 180 : 360 - a, rT = Trig.degTex(r);
+    const neg = sinF ? q !== 2 : q !== 4, same = f + dT + '=' + (neg ? '-' : '') + f + rT + vq(fn, a);
+    const txt = {
+      2: sinF ? 'Das Dreieck ist das Spiegelbild des Dreiecks bei $' + rT + '$ an der $y$-Achse: gleiche Höhe.' : 'Das Dreieck ist das Spiegelbild des Dreiecks bei $' + rT + '$ an der $y$-Achse: gleich weit links wie dort rechts.',
+      3: sinF ? 'Das Dreieck ist das Spiegelbild des Dreiecks bei $' + rT + '$ am Ursprung: gleich weit unten wie dort oben.' : 'Das Dreieck ist das Spiegelbild des Dreiecks bei $' + rT + '$ am Ursprung: gleich weit links wie dort rechts.',
+      4: sinF ? 'Das Dreieck ist das Spiegelbild des Dreiecks bei $' + rT + '$ an der $x$-Achse: gleich weit unten wie dort oben.' : 'Das Dreieck ist das Spiegelbild des Dreiecks bei $' + rT + '$ an der $x$-Achse: gleicher waagrechter Abstand.' }[q];
+    return [txt, same];
+  }
+  Trig.discDoc = (set, fn, k, unit) => {
+    fn = fn === 'cos' ? 'cos' : 'sin';
+    const U = Trig.discSetup(set, k), d = Dif.DOC(), sinF = fn === 'sin', f = '\\' + fn, rad = unit === 'rad';
+    d.h(sinF ? 'Sinuskurve Schritt für Schritt' : 'Kosinuskurve Schritt für Schritt');
+    d.p(sinF ? 'Der Punkt $P$ auf dem Einheitskreis hat die Höhe $\\sin\\varphi$. Das rechtwinklige Dreieck unter $P$ wird in den Graphen geschoben, über den Winkel $\\varphi$ auf der $x$-Achse. Seine Spitze hinterlässt dort einen Punkt.'
+      : 'Der Punkt $P$ auf dem Einheitskreis hat den waagrechten Abstand $\\cos\\varphi$. Das rechtwinklige Dreieck wird um $90^\\circ$ gedreht in den Graphen gelegt, über den Winkel $\\varphi$: Der waagrechte Abstand steht dort senkrecht und hinterlässt einen Punkt.');
+    const shown = U.A.slice(0, U.curve ? U.kMax : U.k + 1);
+    if (shown.length > 1) {
+      d.p('Bisher aufgedeckt:');
+      d.b.push({ k: 'tab', head: ['$\\varphi$'].concat(rad ? ['Bogen'] : [], ['$' + f + '\\varphi$']), rows: shown.map(a => ['$' + Trig.degTex(a) + '$'].concat(rad ? ['$' + Trig.radTex(a) + '$'] : [], ['$' + (Trig.vals(a).exact ? '' : '\\approx ') + (sinF ? Trig.vals(a).sinT : Trig.vals(a).cosT) + '$'])), hl: U.curve ? -1 : shown.length - 1 });
+    }
+    const g = Dif.DOC(); let ask = '';
+    if (!U.curve) {
+      const [t, e] = discStep(fn, U.cur), nx = U.A[U.k + 1];
+      g.p('**Winkel** $\\varphi=' + Trig.degTex(U.cur) + '$' + (rad ? ' $=' + Trig.radTex(U.cur) + '$' : '')); g.p(t); g.e(e);   // Winkel und Begründung getrennt: weniger Übersetzungsschlüssel
+      ask = nx === undefined ? '' : U.k + 1 < U.kMax ? (sinF ? 'Überlege zuerst: Wie hoch liegt $P$ beim Winkel $' + Trig.degTex(nx) + '$? Decke es dann auf.' : 'Überlege zuerst: Wie weit rechts oder links liegt $P$ beim Winkel $' + Trig.degTex(nx) + '$? Decke es dann auf.') : '';
+      if (U.k === U.kMax - 1) ask = 'Überlege zuerst: Welche Kurve geht durch alle Punkte? Decke sie dann auf.';
+    } else {
+      g.p(sinF ? 'Alle Punkte liegen auf einer glatten Kurve, der **Sinuskurve** $y=\\sin x$. Sie steigt von $0$ auf $1$ (bei $90^\\circ$), fällt auf $-1$ (bei $270^\\circ$) und kehrt bei $360^\\circ$ zu $0$ zurück.'
+        : 'Alle Punkte liegen auf einer glatten Kurve, der **Kosinuskurve** $y=\\cos x$. Sie beginnt bei $1$, fällt auf $-1$ (bei $180^\\circ$) und steigt bei $360^\\circ$ wieder auf $1$.');
+      g.p('Nach einer ganzen Umdrehung wiederholt sich alles: Die **Periode** ist $360^\\circ$ bzw. $2\\pi$.');
+      g.e(f + '(\\varphi+360^\\circ)=' + f + '\\varphi');
+      if (set === '90') g.p('Mit einem kleineren Winkelschritt (30° oder 15°) entstehen mehr Punkte, und die Form der Kurve wird genauer sichtbar.');
+    }
+    d.b.push({ k: 'sub', b: g.b, hue: HUE[fn], cur: true });
+    if (ask) d.note(ask);
+    return d;
+  };
+  Trig.DISC_HUE = HUE;
   Trig.doc = doc; Trig.sceneLines = sceneLines;
   Trig.circDoc = d => doc(circ(d)); Trig.genDoc = F => doc(gen(F)); Trig.tanDoc = d => doc(tan(d));
 })();

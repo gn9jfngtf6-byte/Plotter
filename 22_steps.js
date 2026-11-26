@@ -33,16 +33,27 @@ const ST = (function () {
         case 'e': return '<div class="sv-eq"><span class="sv-m sv-f">' + ML(b.t) + '</span>' +
           (b.op ? (/^[A-Za-z]/.test(b.op) && !/\\/.test(b.op) ? '<span class="sv-op">' + esc(b.op) + '</span>' : '<span class="sv-op" translate="no">' + ML(b.op) + '</span>') : '') + '</div>';
         case 'res': return '<div class="sv-res">' + inline(b.t) + '</div>';
-        case 'note': return '<div class="sv-note">' + inline(b.t) + '</div>';
+        case 'note': return '<div class="sv-note' + (b.warn ? ' sv-warn' : '') + '">' + inline(b.t) + '</div>';
         case 'sit': return '<div class="sv-sit"><div class="sv-sit-h">Situation</div>' + inline(b.t) + (b.q ? '<div class="sv-sit-q"><b>Gefragt:</b> ' + inline(b.q) + '</div>' : '') + '</div>';
-        case 'sub': return '<div class="sv-sub">' + renderBlocks(b.b) + '</div>';
-        case 'tab': return '<div class="sv-tabw"><table class="sv-tab"><tr>' + b.head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr>' +
-          b.rows.map(r => '<tr>' + r.map((c, i) => '<td' + (i === 0 ? ' class="sv-th"' : '') + '>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</table></div>';
+        case 'sub': if (b.hue && /^#[0-9a-fA-F]{6}$/.test(b.hue)) return '<div class="sv-step' + (b.cur ? ' sv-cur' : '') + '" style="--sv-hue:' + b.hue + '">' + renderBlocks(b.b) + '</div>';   // Schritt mit Farbe (Entdecken), der aktuelle gerahmt
+          return '<div class="sv-sub">' + renderBlocks(b.b) + '</div>';
+        case 'tab': {
+          const v = '<table class="sv-tab"><tr>' + b.head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr>' +
+            b.rows.map((r, ri) => '<tr' + (ri === b.hl ? ' class="sv-hl"' : '') + '>' + r.map((c, i) => '<td' + (i === 0 ? ' class="sv-th"' : '') + '>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</table>';
+          // Hohe Tabelle (mehr Zeilen als Spalten): zusätzlich quer, für die breite, niedrige Karte unten (Klasse sv-wide, siehe svWideSync).
+          // Quer: die Spaltenköpfe stehen links, jede Zeile wird eine Spalte; lange Tabellen in Teilen zu höchstens 13 Spalten untereinander.
+          if (!(b.rows.length >= 3 && b.rows.length + 1 > b.head.length)) return '<div class="sv-tabw">' + v + '</div>';
+          const parts = []; for (let i = 0; i < b.rows.length; i += 13) parts.push(i);
+          const h = parts.map(i0 => '<table class="sv-tab sv-tab-t">' + b.head.map((hc, ci) => '<tr><th>' + inline(hc) + '</th>' + b.rows.slice(i0, i0 + 13).map((r, k) => '<td' + ((c => c ? ' class="' + c + '"' : '')([ci === 0 ? 'sv-th' : '', i0 + k === b.hl ? 'sv-hl' : ''].filter(Boolean).join(' '))) + '>' + inline(r[ci] === undefined ? '' : r[ci]) + '</td>').join('') + '</tr>').join('') + '</table>').join('');
+          return '<div class="sv-tabw sv-tab-v">' + v + '</div><div class="sv-tabw sv-tab-h">' + h + '</div>';
+        }
         default: return '';
       }
     }).join('');
   }
-  const renderDoc = d => '<div class="sv">' + renderBlocks(d.b) + '</div>';
+  // Kontrolle des Rechenwegs (39c_check.js): stimmt eine zweite Rechnung nicht überein, steht zuoberst ein Hinweis
+  const checkNote = d => { try { return (typeof JCheck !== 'undefined' && d && d.b) ? JCheck.docNote(d) : null; } catch (e) { return null; } };
+  const renderDoc = d => { const w = checkNote(d); return '<div class="sv">' + (w ? renderBlocks([w]) : '') + renderBlocks(d.b) + '</div>'; };
 
   // ───────────────────── Funktion → AST ─────────────────────
   const fName = (fi, k) => 'f_{' + (fi + 1) + '}' + (k === 1 ? "'" : k === 2 ? "''" : k === 3 ? "'''" : '');
@@ -574,6 +585,30 @@ const ST = (function () {
     return d;
   }
 
-  return { renderDoc, renderBlocks, inline, ML, astOf, fName, winFor, polyToAst, pT, pPar, toState, stateAst, stateTex, diffState, derivChain, valueAt, chainTex, nearest, coord, listRoots, approxNote,
+  // Karte unten breit und niedrig (Rechenweg unter dem Bild): Klasse sv-wide an #dif-card → hohe Tabellen erscheinen quer (tr64).
+  // Rechts (schmal und hoch) und auf dem Handy bleiben sie, wie sie geschrieben sind.
+  function svWideSync() {
+    const card = typeof document !== 'undefined' && document.getElementById ? document.getElementById('dif-card') : null, body = card && document.getElementById('dif-card-body'); if (!body) return;
+    const w = body.clientWidth, h = body.clientHeight, wide = w >= 560 && h > 0 && w > 1.8 * h;
+    if (card.classList.contains('sv-wide') !== wide) card.classList.toggle('sv-wide', wide);
+    // langer Rechenweg in der breiten Karte: in Spalten nebeneinander statt einer langen Spalte (nicht beim Entdecken: dort ist er Schritt für Schritt aufgebaut)
+    let cols = false;
+    if (wide && w >= 700 && !body.querySelector('.sv-cur')) { const had = card.classList.contains('sv-cols'); if (had) card.classList.remove('sv-cols'); cols = body.scrollHeight > h * 1.15; if (had && !cols) return; }
+    if (card.classList.contains('sv-cols') !== cols) card.classList.toggle('sv-cols', cols);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    const hook = () => { const b = document.getElementById && document.getElementById('dif-card-body'); if (!b) return; if (typeof ResizeObserver === 'function') new ResizeObserver(svWideSync).observe(b); if (typeof MutationObserver === 'function') new MutationObserver(() => svWideSync()).observe(b, { childList: true }); svWideSync(); };   // neuer Inhalt: Spalten neu prüfen
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
+  }
+  // Neuen Schritt (Entdecken, .sv-cur) in der Karte sichtbar machen
+  function scrollCur(body) {
+    if (!body || !body.querySelector) return; svWideSync(); const c = body.querySelector('.sv-cur'); if (!c || !c.getBoundingClientRect) return;
+    const r = c.getBoundingClientRect(), br = body.getBoundingClientRect(); let top = r.top, bot = r.bottom;
+    // eine sichtbare Tabelle (z. B. Wertetabelle) bleibt mit dem aktuellen Schritt zusammen im Blick, wenn beides Platz hat
+    const nx = c.nextElementSibling;
+    [...body.querySelectorAll('.sv-tabw')].filter(t => t.offsetParent).concat(nx && nx.classList.contains('sv-note') ? [nx] : []).forEach(t => { const q = t.getBoundingClientRect(), a = Math.min(top, q.top), b = Math.max(bot, q.bottom); if (b - a <= br.height - 8) { top = a; bot = b; } });
+    if (bot > br.bottom || top < br.top) body.scrollTop = Math.max(0, body.scrollTop + top - br.top - (bot - top <= br.height - 32 ? 24 : 4));
+  }
+  return { renderDoc, renderBlocks, svWideSync, scrollCur, inline, ML, astOf, fName, winFor, polyToAst, pT, pPar, toState, stateAst, stateTex, diffState, derivChain, valueAt, chainTex, nearest, coord, listRoots, approxNote,
     buildYAxis, buildZero, buildExtremum, buildInflection, buildIsect, signChange, cmpTex };
 })();

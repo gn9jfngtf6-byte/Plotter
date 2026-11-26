@@ -278,11 +278,10 @@ function quadRefreshUI() {
   };
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = difFmtIn(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no');
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
     lb.setAttribute('translate', 'no');
-    const apply = () => { const x = difParseNum(inp.value); if (isFinite(x)) { set(quadR6(x)); touch(); difCommit(); } inp.value = difFmtIn(get()); };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || quadStep(25); set(quadR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); inp.value = difFmtIn(get()); touch(); difCommit(); }, s > 0 ? 'Nach rechts' : 'Nach links');
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { set(quadR6(x)); touch(); difCommit(); } inp.setPlain(difFmtIn(get())); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || quadStep(25); set(quadR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); inp.setPlain(difFmtIn(get())); touch(); difCommit(); }, s > 0 ? 'Nach rechts' : 'Nach links');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); return inp;
   };
   const slider = (label, get, set, min, max, step) => {

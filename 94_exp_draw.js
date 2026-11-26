@@ -217,9 +217,9 @@ function expScenePct(S, W, H, C) {
   const pp = p => (p >= 0 ? '+' : '−') + linFmt(Math.round(Math.abs(p) * 100) / 100) + '\\,\\%';
   const L = C.pc.map((p, i) => ({ s: pp(p) + '\\ \\Rightarrow\\ \\cdot ' + linFmt(Math.round(r.q[i] * 1e4) / 1e4), hl: 'fac', size: 0.95 }));
   L.push(null);
-  L.push({ s: '\\text{Gesamtfaktor } q=' + linFmt(Math.round(r.Q * 1e4) / 1e4), bold: true, hl: 'tot' });
+  L.push({ s: '\\text{Gesamtfaktor } q=' + String(parseFloat(r.Q.toFixed(8))), bold: true, hl: 'tot' });
   L.push({ s: '\\text{Gesamt: }' + pp((r.Q - 1) * 100), hl: 'tot' });
-  L.push(bw ? { s: '\\col{b}{G=' + n(C.pE) + ':' + linFmt(Math.round(r.Q * 1e4) / 1e4) + '=' + n(r.v[0]) + '}' } : { s: n(C.pG) + '\\cdot ' + linFmt(Math.round(r.Q * 1e4) / 1e4) + '=' + n(r.v[k - 1]) });
+  L.push(bw ? { s: '\\col{b}{G=' + n(C.pE) + ':' + String(parseFloat(r.Q.toFixed(8))) + '=' + n(r.v[0]) + '}' } : { s: n(C.pG) + '\\cdot ' + String(parseFloat(r.Q.toFixed(8))) + '=' + n(r.v[k - 1]) });
   difLines(S, R[1], L, C, { max: fs * 1.15 });
 }
 

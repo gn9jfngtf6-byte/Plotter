@@ -26,7 +26,7 @@ const TOPIC_SUGG = [['Parabel', 'fn'], ['Steigung', 'fn'], ['Sinus', 'fn'], ['Lo
 const TOPIC_KW = {
   func: { func: 'Funktion zeichnen Graph Funktionsgraph Werkzeug beliebige Funktion Parameter Schieber Nullstellen Extrema Ableitung Stammfunktion', bars: 'Balken Stellen Punkte Abstand Funktionswerte Schrittweite Wertetabelle' },
   exp: { grow: 'Exponentialfunktion Wachstum Zerfall Basis Faktor Prozent Halbwertszeit Verdoppelungszeit Asymptote lineares Wachstum', e: 'Eulersche Zahl e Grenzwert Tangente Steigung e hoch x Ableitung', log: 'Logarithmus Logarithmusfunktion Umkehrfunktion ln lg Logarithmengesetze Basiswechsel Spiegelung', eq: 'Exponentialgleichung lösen logarithmieren Zinseszins Bevölkerung Bakterien Medikament radioaktiver Zerfall Abkühlung Anwendung' },
-  trig: { circ: 'Einheitskreis Sinus Kosinus Winkel Bogenmass Grad Radiant besondere Winkel 30 45 60 Quadrant Sinuskurve', gen: 'allgemeine Sinusfunktion Amplitude Periode Phase Phasenverschiebung Mittellinie Frequenz Schwingung Kosinusfunktion Strecken Verschieben', tan: 'Tangens Polstelle Asymptote Steigung Beziehungen sin² + cos² = 1 Symmetrie Periode π Tangente am Einheitskreis' },
+  trig: { circ: 'Einheitskreis Sinus Kosinus Winkel Bogenmass Grad Radiant besondere Winkel 30 45 60 Quadrant Sinuskurve', disc: 'Sinuskurve entdecken Kosinuskurve Schritt für Schritt Punkte Dreieck Einheitskreis Periode Spiegelung', gen: 'allgemeine Sinusfunktion Amplitude Periode Phase Phasenverschiebung Mittellinie Frequenz Schwingung Kosinusfunktion Strecken Verschieben', tan: 'Tangens Polstelle Asymptote Steigung Beziehungen sin² + cos² = 1 Symmetrie Periode π Tangente am Einheitskreis' },
   inv: { mirror: 'Umkehrfunktion Begriff Spiegelung Winkelhalbierende y = x Wertetabelle rückwärts Koordinaten tauschen Definitionsbereich Wertebereich', test: 'Umkehrbarkeit umkehrbar streng monoton waagrechte Gerade Einschränkung Definitionsbereich einschränken Ast Scheitel injektiv', calc: 'Umkehrfunktion berechnen nach x auflösen Variablen vertauschen Rechenweg Probe Verkettung', pairs: 'bekannte Paare Quadrat Wurzel Potenz Logarithmus Exponential ln e hoch x arcsin arccos arctan Kehrwert selbstinvers' },
   intro: { map: 'Funktion Zuordnung Wertetabelle einsetzen Funktionswert Argument Schreibweise Graph Punkte Einführung Einstieg', def: 'Funktionsbegriff Definitionsbereich Wertebereich Nullstellen y-Achsenabschnitt steigend fallend Monotonie Hochpunkt Tiefpunkt senkrechte Gerade Test Kreis keine Funktion', app: 'Anwendungen Einheiten Grössen Weg Zeit Fall Wurf Temperatur Tarif Bremsweg Abkühlung Fläche ablesen' },
   sim: { map: 'Ähnlichkeit ähnlich Ähnlichkeitsabbildung zentrische Streckung Streckfaktor k Zentrum Drehung Spiegelung Verschiebung Punktspiegelung Seitenverhältnis Bild Original kongruent Fläche', test: 'ähnliche Dreiecke Winkel vergleichen entsprechende Ecken Seitenverhältnisse gleich ähnlich oder nicht Zuordnung', ray: 'Strahlensatz Strahlensätze erster zweiter Parallelen V-Figur X-Figur Verhältnisgleichung fehlende Länge', right: 'rechtwinkliges Dreieck Höhe Höhensatz Kathetensatz Thaleskreis drei ähnliche Dreiecke Pythagoras' },
@@ -156,8 +156,8 @@ const TOPIC_HELP = {
     'Venn-Diagramm: Operation wählen oder einen eigenen Term mit den Tasten A, B, ∪, ∩, \\ und Ā eingeben; 2 oder 3 Mengen, Felder mit Elementen oder Anzahlen.',
     'Übungen: Aufgabenart wählen, Antwort eintippen oder Felder anklicken, dann «Prüfen». «Lösung zeigen» und «Neue Aufgabe» stehen daneben.'],
   alg: ['Oben im Panel wählst du die Art der Umformung (Ausmultiplizieren, Faktorisieren … Gleichungssysteme).',
-    'Darunter drei Reiter: «Beispiele» (fertige Aufgaben zum Anklicken), «Gesetze» (die Regeln dazu) und «Üben» (Aufgaben zum Selberlösen).',
-    'Mit ‹ und › blätterst du durch die Beispiele; unter «Eigene Aufgabe eingeben» tippst du einen eigenen Term oder eine eigene Gleichung.',
+    'Im Feld «Aufgabe» steht zuerst ein Beispiel: Tippe dort einen eigenen Term oder eine eigene Gleichung ein oder nimm unter «Beispiel wählen …» eine fertige Aufgabe.',
+    'Weiter unten klappst du den Abschnitt «Gesetze» mit den Regeln auf. Geübt wird im Quiz: Nach jeder Antwort zeigt es die Begründung und, wo es einen gibt, den Lösungsweg.',
     'Das Bild zeigt die Umformung (Flächen, Plättchen, Waage), die Karte rechts den Rechenweg Schritt für Schritt.'],
   '3d': ['Raum drehen: im Bild ziehen. Mausrad zoomt, Umschalt+Ziehen verschiebt, Doppelklick stellt die Standardansicht her.',
     '«Von oben», «Von vorn» und «Von der Seite» zeigen die Risse; «Bereich ±» legt fest, wie weit die Achsen reichen.',
@@ -214,7 +214,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
       case 'int': return sel('itg-view', typeof ITG_VIEWS !== 'undefined' ? ITG_VIEWS : []);
       case 'stat': return sel('stat-mode', typeof STAT_MODES !== 'undefined' ? STAT_MODES : []);
       case 'fin': return sel('fin-mode', typeof FIN_MODES !== 'undefined' ? FIN_MODES : []);
-      case 'alg': return (typeof ALG_MODES !== 'undefined' ? ALG_MODES : []).map(([v, t]) => ({ id: v, title: t, go: () => { const b = document.querySelector('#alg-modes .alg-mode[data-mode="' + v + '"]'); if (b) b.click(); } }));
+      case 'alg': return (typeof ALG_MODES !== 'undefined' ? ALG_MODES : []).map(([v, t]) => ({ id: v, title: t, go: () => { if (typeof algSetMode === 'function') algSetMode(v); } }));
       default: return typeof KIT !== 'undefined' && KIT.envs[env] ? sel(env + '-view', KIT.envs[env].spec.views) : [];
     }
   }
@@ -505,7 +505,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
   }
   const helpName = t => el('span', 'tp-help-n', t);
   function helpCurView(env) {
-    if (env === 'alg') { const b = document.querySelector('#alg-modes .alg-mode.active-btn'); return b ? b.getAttribute('data-mode') : null; }
+    if (env === 'alg') return typeof ALG !== 'undefined' && ALG.mode ? ALG.mode : null;
     const s = (HELP_SEL[env] && $(HELP_SEL[env])) || (typeof KIT !== 'undefined' && KIT.envs[env] && $(env + '-view')); return s ? s.value : null;
   }
   // Was das Panel der aktuellen Ansicht anbietet (aus den sichtbaren Bedienelementen gelesen – stimmt darum immer)
@@ -619,6 +619,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
     let t = $('topic-tip');
     if (!t) { t = el('div'); t.id = 'topic-tip'; const x = el('button', null, '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Tipp schliessen'); x.addEventListener('click', topicTipHide); t.append(el('span', 'tt-txt'), x); wrap.appendChild(t); }
     t.querySelector('.tt-txt').textContent = '💡 ' + TOPIC_TIPS[env];
+    t.dataset.env = env;
     t.style.display = 'flex';
     const card = $('dif-card'), dock = card && card.style.display === 'flex' && !card.classList.contains('dif-card-sheet') ? card.offsetWidth : 0;   // Karte rechts: Tipp in der freien Breite zentrieren
     t.style.left = Math.round((wrap.clientWidth - dock) / 2) + 'px'; t.style.maxWidth = Math.max(240, wrap.clientWidth - dock - 24) + 'px';
@@ -628,7 +629,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
   const cv = $('canvas'); if (cv) ['mousedown', 'touchstart', 'wheel'].forEach(ev => cv.addEventListener(ev, () => { const t = $('topic-tip'); if (t && t.style.display === 'flex') setTimeout(topicTipHide, 1500); }, { passive: true, capture: true }));
 
   // Umgebungswechsel beobachten (Attribut data-env am body)
-  new MutationObserver(() => { footRefresh(); try { topicTipShow(document.body.getAttribute('data-env')); } catch (e) {} }).observe(document.body, { attributes: true, attributeFilter: ['data-env'] });
+  new MutationObserver(() => { footRefresh(); try { const e = document.body.getAttribute('data-env'), t = $('topic-tip'); if (t && t.dataset.env !== e) topicTipHide();   /* Tipp eines anderen Themas nicht stehen lassen */ topicTipShow(e); } catch (e) {} }).observe(document.body, { attributes: true, attributeFilter: ['data-env'] });
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { topicsClose(); helpClose(); } });
   document.addEventListener('langchange', () => setTimeout(langsMark, 50));
@@ -668,6 +669,54 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
   // Startseite: die Übersicht mit Begrüssung erscheint bei jedem Laden
   const start = () => { footRefresh(); setTimeout(() => { try { topicTipShow(typeof ENV !== 'undefined' ? ENV.cur : 'func'); } catch (e) {} }, 900); try { if (!sessRestore()) topicsOpen(true); } catch (e) { const bc = $('boot-cover'); if (bc) bc.remove(); } setTimeout(() => { const o = $('topics'); if (o && o.style.display === 'flex') topicsOpen(true); }, 300); /* sofort zeigen (Startbild weg), nach dem Start der übrigen Module nochmals auffrischen */ const hb = $('home-btn'); if (hb) hb.addEventListener('click', () => topicsOpen(true)); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  // ── Zurück-Knopf des Browsers: geht innerhalb von J√10 zurück (Startseite ↔ Thema ↔ Ansicht), nicht zur vorherigen Website ──
+  // Jeder Ort {home, env, view} wird beim Wechsel in den Verlauf des Browsers gelegt (history.pushState; die Adresse bleibt gleich).
+  // «Zurück» und «Vorwärts» stellen den Ort wieder her. Ist ein Fenster offen (Quiz, Spiel, Hilfe), schliesst «Zurück» zuerst dieses.
+  // Inhalte (Zahlen, Punkte) gehören nicht dazu – dafür gibt es Rückgängig in der Leiste oben.
+  const NAV_SEL = { stat: 'stat-mode', fin: 'fin-mode', '3d': 'td-view', diff: 'dif-view', int: 'itg-view' };
+  let navLast = null, navBusy = false, navT = 0;
+  const navView = env => { try { if (env === 'alg') return typeof algCapture === 'function' ? String(algCapture().mode || '') : ''; const e = $(NAV_SEL[env] || env + '-view'); return e && e.tagName === 'SELECT' ? e.value : ''; } catch (x) { return ''; } };
+  const navCur = () => { const o = $('topics'), env = typeof ENV !== 'undefined' ? ENV.cur : 'func'; return { j10: 1, home: !!(o && o.style.display === 'flex'), env, view: navView(env) }; };
+  const navSame = (a, b) => !!a && !!b && a.home === b.home && (a.home || (a.env === b.env && a.view === b.view));
+  function navNote() {
+    clearTimeout(navT);
+    navT = setTimeout(() => {
+      if (navBusy) return; const c = navCur();
+      try { if (!navLast) history.replaceState(c, ''); else if (!navSame(c, navLast)) history.pushState(c, ''); } catch (e) {}
+      navLast = c;
+    }, 90);
+  }
+  function navApply(st) {
+    navBusy = true; clearTimeout(navT);
+    try {
+      if (st.home) topicsOpen(false);
+      else {
+        topicsClose();
+        if (typeof ENV !== 'undefined' && ENV.cur !== st.env && typeof envSwitch === 'function') envSwitch(st.env);
+        if (st.view && navView(st.env) !== st.view) { const v = viewsOf(st.env).find(x => x.id === st.view); if (v) v.go(); }
+      }
+    } catch (e) {}
+    setTimeout(() => { navBusy = false; navLast = navCur(); try { history.replaceState(navLast, ''); } catch (e) {} }, 220);
+  }
+  // offenes Fenster schliessen (true, wenn eines offen war)
+  function navOverlayClose() {
+    try {
+      if (typeof QZ !== 'undefined' && QZ.el && (QZ.el.style.display !== 'none' || QZ.peek)) { quizClose(); return true; }
+      if (window.EGAMES && EGAMES.isOpen()) { EGAMES.close(); return true; }
+      const g = $('egg-game'); if (g && g.classList.contains('open')) { if (window.EGGS) EGGS.closeGame(); return true; }
+      const h = $('help-dlg'); if (h && h.style.display && h.style.display !== 'none') { helpClose(); return true; }
+    } catch (e) {}
+    return false;
+  }
+  window.addEventListener('popstate', e => {
+    if (navOverlayClose()) { try { history.pushState(navLast || navCur(), ''); } catch (x) {} return; }   // der Ort bleibt, nur das Fenster ist zu
+    const st = e.state; if (st && st.j10) navApply(st);
+  });
+  document.addEventListener('change', e => { const t = e.target; if (t && t.tagName === 'SELECT' && /-(view|mode)$/.test(t.id || '')) navNote(); }, true);
+  { const o0 = topicsOpen, c0 = topicsClose, g0 = topicGo; topicsOpen = function () { const r = o0.apply(this, arguments); navNote(); return r; }; topicsClose = function () { const r = c0.apply(this, arguments); navNote(); return r; }; topicGo = function () { const r = g0.apply(this, arguments); navNote(); return r; }; }
+  setTimeout(navNote, 600);
+  window.j10Nav = { cur: navCur, note: navNote };
 
   window.topicsOpen = topicsOpen; window.topicsClose = topicsClose; window.topicsToggle = topicsToggle; window.topicGo = topicGo; window.helpOpen = helpOpen; window.helpClose = helpClose; window.topicsSearch = topicsSearch;
   window.topicViewsOf = viewsOf;

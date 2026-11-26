@@ -156,11 +156,11 @@ function kitRefreshUI(E) {
       sel.value = String(P[c.k]);
       sel.addEventListener('change', () => { const o = c.o.find(q => String(q[0]) === sel.value); if (o) P[c.k] = o[0]; changed(true); });
       row.append(lb, sel);
-    } else if (c.t === 'num') {
+    } else if (c.t === 'num') {                                           // Zahlenfeld: kleines Formelfeld (Komma oder Punkt, Brüche), wie überall
       const lb = kitEl('label', null, c.l); lb.setAttribute('for', id);
-      const inp = kitEl('input'); inp.type = 'number'; inp.id = id; inp.min = c.min; inp.max = c.max; inp.step = c.step; inp.value = String(kitR(P[c.k], 4)); inp.style.width = '110px';
-      inp.addEventListener('input', () => { const x = parseFloat(inp.value); if (isFinite(x)) { P[c.k] = kitClamp(x, c.min, c.max); live(); } });
-      inp.addEventListener('change', () => { const x = parseFloat(inp.value); if (isFinite(x)) P[c.k] = kitClamp(x, c.min, c.max); changed(!!c.rebuild); });
+      const inp = j10Field({ num: true, id, width: '110px', label: c.l, value: String(kitR(P[c.k], 4)),
+        onInput: (t, el) => { const x = el.num(); if (isFinite(x)) { P[c.k] = kitClamp(x, c.min, c.max); live(); } },
+        onChange: (t, el) => { const x = el.num(); el.bad(!isFinite(x)); if (!isFinite(x)) return; P[c.k] = kitClamp(x, c.min, c.max); changed(!!c.rebuild); if (!c.rebuild && el.isConnected) el.setPlain(String(kitR(P[c.k], 4))); } });
       row.append(lb, inp);
     } else if (c.t === 'range') {
       const wrap = kitEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
@@ -172,15 +172,17 @@ function kitRefreshUI(E) {
       inp.addEventListener('input', () => { P[c.k] = parseFloat(inp.value); val.textContent = kitShowVal(c, P[c.k]); live(); });
       inp.addEventListener('change', () => { kitFix(E); kitRefreshUI(E); kitCommit(); });
       wrap.append(top, inp); row.appendChild(wrap);
-    } else if (c.t === 'text') {
+    } else if (c.t === 'text') {                                          // Term, Aussage …: Formelfeld
       const wrap = kitEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;width:100%;';
       const lb = kitEl('label', null, c.l); lb.setAttribute('for', id);
-      const inp = kitEl('input'); inp.type = 'text'; inp.id = id; inp.value = P[c.k]; inp.style.width = '100%'; inp.setAttribute('data-kb-skip', '1'); inp.setAttribute('translate', 'no'); inp.autocomplete = 'off'; inp.spellcheck = false;
       const msg = kitEl('div', 'ex-msg'); msg.style.color = '#d9486b';
-      const take = () => { const n = c.ok(inp.value); if (n === null || n === undefined) { inp.style.borderColor = '#d9486b'; msg.textContent = c.err || 'Diese Eingabe wird nicht verstanden.'; return; } inp.style.borderColor = ''; msg.textContent = ''; if (n !== P[c.k]) { P[c.k] = n; changed(true); } else inp.value = n; };
-      inp.addEventListener('change', take); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); take(); } });
-      wrap.append(lb, inp);
-      if (c.keys) { const bar = kitEl('div'); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;'; c.keys.forEach(ch => { const b = kitBtn(ch, () => { const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, e2 = inp.selectionEnd === null ? a : inp.selectionEnd; inp.value = inp.value.slice(0, a) + ch + inp.value.slice(e2); inp.focus(); inp.setSelectionRange(a + ch.length, a + ch.length); }); b.setAttribute('translate', 'no'); b.style.minWidth = '34px'; b.addEventListener('mousedown', e => e.preventDefault()); bar.appendChild(b); }); bar.appendChild(kitBtn('Übernehmen', take)); wrap.appendChild(bar); }
+      let inp = null;
+      const take = () => { const n = c.ok(inp.plain()); if (n === null || n === undefined) { inp.bad(true); msg.textContent = c.err || 'Diese Eingabe wird nicht verstanden.'; return; } inp.bad(false); msg.textContent = ''; if (n !== P[c.k]) { P[c.k] = n; changed(true); } else inp.setPlain(n); };
+      inp = j10Field({ id, label: c.l, value: P[c.k], toTex: c.toTex, fromTex: c.fromTex, onChange: take });
+      const frow = kitEl('div'); frow.style.cssText = 'display:flex;gap:6px;align-items:stretch;'; frow.append(inp, kitBtn('Übernehmen', take));
+      wrap.append(lb, frow);
+      const special = (c.keys || []).filter(ch => !/^[\x20-\x7e]$/.test(ch));    // nur Zeichen, die nicht auf der Tastatur liegen (∧, ∨, ¬ …)
+      if (special.length) { const bar = kitEl('div'); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;'; special.forEach(ch => { const b = kitBtn(ch, () => { try { inp.focus(); inp.executeCommand(['insert', j10PlainTex(ch)]); } catch (e) { /* ohne MathLive */ } }); b.setAttribute('translate', 'no'); b.style.minWidth = '34px'; b.addEventListener('mousedown', e => e.preventDefault()); bar.appendChild(b); }); wrap.appendChild(bar); }
       wrap.appendChild(msg); row.appendChild(wrap);
     } else return;
     ui.params.appendChild(row);
@@ -190,13 +192,22 @@ function kitRefreshUI(E) {
   ui.tools.replaceChildren();
   const an = sp.anim && sp.anim[m];
   if (an) { const row = kitEl('div', 'settings-row'); ui.ba = kitBtn(E.anim ? '⏸ Pause' : an[0], () => kitAnimToggle(E)); ui.ba.style.width = '100%'; row.appendChild(ui.ba); ui.tools.appendChild(row); } else ui.ba = null;
-  if (kitHasDoc(E)) {
-    const row = kitEl('div', 'settings-row'), lb = kitEl('label'), inp = kitEl('input'); inp.type = 'checkbox'; inp.id = sp.id + '-card'; inp.checked = !!E.card;
-    lb.append(inp, document.createTextNode(' '), kitEl('span', null, 'Rechenweg als Karte anzeigen')); row.appendChild(lb);
-    inp.addEventListener('change', () => { E.card = inp.checked; E.cardKey = ''; kitRedraw(); kitCardRender(E); kitCommit(); });
-    ui.tools.appendChild(row);
-  }
-  if (kitHasWin(E) && P.win) { const row = kitEl('div', 'settings-row'); row.appendChild(kitBtn('Ausschnitt zurücksetzen', () => { P.win = null; kitRefreshUI(E); kitRedraw(); kitCommit(); })); ui.tools.appendChild(row); }
+  // «Ausschnitt und Rechenweg» wie in den anderen Themen: ＋ / － / ⟲ Ausschnitt (nur Ansichten mit verschiebbarem Ausschnitt), darunter das Häkchen der Karte
+  { const hasWin = kitHasWin(E), hasDoc = kitHasDoc(E);
+    if (hasDoc) { const g = kitEl('div', 'subpanel-label', hasWin ? 'Ausschnitt und Rechenweg' : 'Rechenweg'); g.style.marginTop = '8px'; ui.tools.appendChild(g); }
+    if (hasWin) {
+      const zr = kitEl('div'); zr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;';
+      const zoom = f => { const mp = E.S && E.S.maps && E.S.maps.main; if (!mp) return; const w = mp.win, cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2, n = { x0: cx - (cx - w.x0) * f, x1: cx + (w.x1 - cx) * f, y0: cy - (cy - w.y0) * f, y1: cy + (w.y1 - cy) * f };
+        if (n.x1 - n.x0 < 1e-3 || n.x1 - n.x0 > 1e5 || n.y1 - n.y0 < 1e-3 || n.y1 - n.y0 > 1e5) return; P.win = n; kitRedraw(); kitCommit(); };
+      zr.append(kitBtn('＋', () => zoom(0.7), 'Hineinzoomen'), kitBtn('－', () => zoom(1 / 0.7), 'Herauszoomen'), kitBtn('⟲ Ausschnitt', () => { if (!P.win) return; P.win = null; kitRedraw(); kitCommit(); }, 'Ausschnitt zurücksetzen'));
+      zr.lastChild.style.gridColumn = 'span 2'; ui.tools.appendChild(zr);
+    }
+    if (hasDoc) {
+      const row = kitEl('div', 'settings-row'), lb = kitEl('label'), inp = kitEl('input'); inp.type = 'checkbox'; inp.id = sp.id + '-card'; inp.checked = !!E.card;
+      lb.append(inp, document.createTextNode(' '), kitEl('span', null, 'Rechenweg als Karte anzeigen')); row.appendChild(lb);
+      inp.addEventListener('change', () => { E.card = inp.checked; E.cardKey = ''; kitRedraw(); kitCardRender(E); kitCommit(); });
+      ui.tools.appendChild(row);
+    } }
   ui.br.style.display = kitHasDoc(E) ? '' : 'none';
 }
 
@@ -369,7 +380,9 @@ function kitArc(S, m, x, y, a0, a1, rp, o) {
   ['mouseup', 'touchend', 'touchcancel'].forEach(ev => cv.addEventListener(ev, end, { capture: true, passive: false }));
   window.addEventListener('mouseup', e => { if (down && e.target !== cv) end(e); });
   cv.addEventListener('wheel', wheel, { capture: true, passive: false });
-  ['click', 'dblclick', 'contextmenu'].forEach(ev => cv.addEventListener(ev, block, { capture: true, passive: false }));
+  ['click', 'contextmenu'].forEach(ev => cv.addEventListener(ev, block, { capture: true, passive: false }));
+  // Doppelklick ins Bild stellt wie in den anderen Themen den Ausschnitt zurück
+  cv.addEventListener('dblclick', e => { const E = kitCur(); if (!E) return; stop(e); const P = E.P[E.view]; if (kitHasWin(E) && P && P.win) { P.win = null; kitRefreshUI(E); kitRedraw(); kitCommit(); } }, { capture: true, passive: false });
   const cl = document.getElementById('dif-card-close');
   if (cl) cl.addEventListener('click', () => { const E = kitCur(); if (!E) return; E.card = false; kitRefreshUI(E); kitRedraw(); kitCardRender(E); kitCommit(); });
   document.addEventListener('langchange', () => { [60, 400, 1200].forEach(ms => setTimeout(() => { const E = kitCur(); if (E) { E.cardKey = ''; kitRedraw(); } }, ms)); });

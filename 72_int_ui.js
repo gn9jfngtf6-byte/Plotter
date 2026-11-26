@@ -351,10 +351,9 @@ function itgRefreshUI() {
   };
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = difFmtIn(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no');
-    const apply = () => { const x = difParseNum(inp.value); if (isFinite(x)) { set(x); difRedraw(); itgCardSoon(); difCommit(); } inp.value = difFmtIn(get()); (P._sync || []).forEach(f => f()); };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = itgStep(25); set(Math.round((get() + s * st) / st * 1e6) / 1e6 * st + 0); inp.value = difFmtIn(get()); difRedraw(); itgCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { set(x); difRedraw(); itgCardSoon(); difCommit(); } inp.setPlain(difFmtIn(get())); (P._sync || []).forEach(f => f()); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = itgStep(25); set(Math.round((get() + s * st) / st * 1e6) / 1e6 * st + 0); inp.setPlain(difFmtIn(get())); difRedraw(); itgCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); return inp;
   };
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
@@ -524,7 +523,7 @@ function itgAnimFrame(ts) {
     ITG.x += v;
     const to = isFinite(a.to) ? Math.min(a.to, w.x1) : w.x1;
     if (ITG.x >= to) { ITG.x = Math.round(to * 1e6) / 1e6; ITG.anim = null; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); return; }
-    if (ITG.ui && ITG.ui.xinp) ITG.ui.xinp.value = difFmtIn(ITG.x);
+    if (ITG.ui && ITG.ui.xinp) ITG.ui.xinp.setPlain(difFmtIn(ITG.x));
     itgCardSoon();
   }
   difRedraw();
@@ -549,7 +548,7 @@ function itgAnimFrame(ts) {
     }
     ITG[id] = v; ITG.cardKey = '';
   };
-  const syncInputs = () => { const u = ITG.ui; if (!u) return; if (u.ainp) u.ainp.value = difFmtIn(ITG.a); if (u.binp) u.binp.value = difFmtIn(ITG.b); if (u.xinp) u.xinp.value = difFmtIn(ITG.x); };
+  const syncInputs = () => { const u = ITG.ui; if (!u) return; if (u.ainp) u.ainp.setPlain(difFmtIn(ITG.a)); if (u.binp) u.binp.setPlain(difFmtIn(ITG.b)); if (u.xinp) u.xinp.setPlain(difFmtIn(ITG.x)); };
   // Integralfunktion: an der gestrichelten Linie durch x ziehen
   const onLine = p => { const S = ITG.S, m = S && S.maps.main, sub = S && S.maps.sub; if (!m || ITG.view !== 'hs') return false; const px = m.X(ITG.x); return isFinite(px) && px >= m.L && px <= m.R && Math.abs(p.x - px) <= 9 && (inMap(m, p) || inMap(sub, p)); };
   // Zwei Finger: zoomen und verschieben
@@ -588,8 +587,8 @@ function itgAnimFrame(ts) {
     const p = pos(e);
     if (!d) { cv.style.cursor = near(p) ? 'pointer' : onLine(p) ? 'ew-resize' : (inMap(S.maps.main, p) || inMap(S.maps.sub, p) ? (ITG.view === 'hs' ? 'grab' : 'crosshair') : ''); return; }
     const m = S.maps.main;
-    if (ITG.view === 'sub' && (d.type === 'sa' || d.type === 'sb' || d.type === 'st')) { const st = e.shiftKey ? 1e-4 : Stat.niceStep(m.win.x1 - m.win.x0, 40); ITG[d.type] = Math.round(m.IX(p.x) / st) * st + 0; ITG.cardKey = ''; if (ITG.ui && ITG.ui.xinp && d.type === 'st') ITG.ui.xinp.value = difFmtIn(ITG.st); }
-    else if (ITG.view === 'pi' && (d.type === 'pa' || d.type === 'pb' || d.type === 't')) { const x = itgPiParamAt(m, p, e.shiftKey); if (isFinite(x)) ITG[d.type === 't' ? 'pt' : d.type] = x; ITG.cardKey = ''; if (ITG.ui && ITG.ui.xinp && d.type === 't') ITG.ui.xinp.value = difFmtIn(ITG.pt); }
+    if (ITG.view === 'sub' && (d.type === 'sa' || d.type === 'sb' || d.type === 'st')) { const st = e.shiftKey ? 1e-4 : Stat.niceStep(m.win.x1 - m.win.x0, 40); ITG[d.type] = Math.round(m.IX(p.x) / st) * st + 0; ITG.cardKey = ''; if (ITG.ui && ITG.ui.xinp && d.type === 'st') ITG.ui.xinp.setPlain(difFmtIn(ITG.st)); }
+    else if (ITG.view === 'pi' && (d.type === 'pa' || d.type === 'pb' || d.type === 't')) { const x = itgPiParamAt(m, p, e.shiftKey); if (isFinite(x)) ITG[d.type === 't' ? 'pt' : d.type] = x; ITG.cardKey = ''; if (ITG.ui && ITG.ui.xinp && d.type === 't') ITG.ui.xinp.setPlain(difFmtIn(ITG.pt)); }
     else if (d.type === 'a' || d.type === 'b' || d.type === 'x') setVar(d.type, m.IX(p.x), e.shiftKey);
     else if (d.type === 'pan' && d.hs) {
       if (!d.moved && Math.hypot(p.x - d.px, p.y - d.py) < 4) return;        // noch ein Klick, kein Ziehen

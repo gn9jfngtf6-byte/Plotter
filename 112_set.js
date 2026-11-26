@@ -100,10 +100,20 @@ function setFrame(S, r, win, C, title) {
 }
 // eine Zahlengerade bei Höhe y mit Menge L (Liste von Intervallen); ids: Randpunkte ziehbar
 function setLine(S, m, y, L, col, C, o) {
-  o = o || {}; const fs = C.fs, w = m.win, st = Stat.niceStep(w.x1 - w.x0, Math.max(4, Math.min(16, (m.R - m.L) / (fs * 3.2))));
+  o = o || {}; const fs = C.fs, w = m.win, auto = Stat.niceStep(w.x1 - w.x0, Math.max(4, Math.min(16, (m.R - m.L) / (fs * 3.2))));
+  // Schrittweite der Skala: gewählt (C.tick) oder automatisch; viel zu fein oder zu grob für den Ausschnitt (weniger als 2 Striche)
+  // → automatisch. Die Zahlen werden so
+  // ausgedünnt (jede n-te), dass sie sich nicht berühren; die Striche bleiben alle.
+  const nT = C.tick > 0 ? Math.floor(w.x1 / C.tick + 1e-9) - Math.ceil(w.x0 / C.tick - 1e-9) + 1 : 0;   /* Anzahl Striche mit der gewählten Schrittweite */
+  const st = C.tick > 0 && nT >= 2 && nT <= 161 ? C.tick : auto, pxStep = (m.R - m.L) * st / (w.x1 - w.x0);
+  const lab = v => (st === auto ? stTickLabel(v, st) : String(Math.round(v * 1e6) / 1e6)).replace('-', '−');   // gewählte Schrittweite: alle Stellen (0.25 bleibt 0.25)
+  let len = 1; for (let k = Math.ceil(w.x0 / st - 1e-9); k * st <= w.x1 + 1e-9; k++) len = Math.max(len, lab(k * st).length);
+  const need = st === auto ? 1 : Math.max(1, Math.ceil(fs * (0.78 * 0.5 * len + 0.8) / pxStep));   // Platz für die längste Zahl plus Abstand; automatisch: wie bisher jede
+  let every = need;                                                                                   // beschriftet werden runde Vielfache (1, 2, 5 mal Zehnerpotenz), nicht etwa jede 7.
+  if (need > 1) search: for (let e = -2; e <= 6; e++) for (const b of [1, 2, 5]) { const q = b * Math.pow(10, e) / st; if (q >= need - 1e-9 && Math.abs(q - Math.round(q)) < 1e-9) { every = Math.round(q); break search; } }
   S.line(m.L - fs * 0.6, y, m.R + fs * 0.6, y, { col: 'L', lw: 1.4 });
   S.poly([[m.R + fs * 0.6, y], [m.R + fs * 0.1, y - fs * 0.35], [m.R + fs * 0.1, y + fs * 0.35]], { fill: 'L', col: 'L', close: true, lw: 0.5 });
-  for (let k = Math.ceil(w.x0 / st); k * st <= w.x1 + 1e-9; k++) { const x = m.X(k * st); S.line(x, y - fs * 0.3, x, y + fs * 0.3, { col: 'L', lw: 1 }); if (!o.noNum) S.text(x, y + fs * 1.0, stTickLabel(k * st, st).replace('-', '−'), { size: fs * 0.78, col: 'M', al: 'c', bs: 'm' }); }
+  for (let k = Math.ceil(w.x0 / st - 1e-9); k * st <= w.x1 + 1e-9; k++) { const x = m.X(k * st), big = k % every === 0; S.line(x, y - fs * (big ? 0.3 : 0.2), x, y + fs * (big ? 0.3 : 0.2), { col: 'L', lw: 1 }); if (!o.noNum && big) S.text(x, y + fs * 1.0, lab(k * st), { size: fs * 0.78, col: 'M', al: 'c', bs: 'm' }); }
   if (o.name) S.rich(m.L - fs * 0.2, y - fs * 1.1, o.name, { size: fs * 1.05, col: col, al: 'l', bs: 'm' });
   L.forEach((I, k) => {
     const x0 = Math.max(m.L - fs * 0.6, isFinite(I.a) ? m.X(I.a) : -1e9), x1 = Math.min(m.R + fs * 0.6, isFinite(I.b) ? m.X(I.b) : 1e9);
@@ -180,7 +190,7 @@ const SET_VENN_OPS = { 2: ['A∩B', 'A∪B', 'A\\B', 'B\\A', "A'", "(A∪B)'", "
 const SET_IV_EX = [['[−2, 3]', -2, 3, 1, 1], ['(1, 5]', 1, 5, 0, 1], ['[0, ∞)', 0, Infinity, 1, 0], ['(−∞, 4)', -Infinity, 4, 0, 0], ['(−3, 3)', -3, 3, 0, 0], ['[2.5, 7)', 2.5, 7, 1, 0]];
 const SET_OP_EX = [['A = [−2, 3], B = [1, 5]: Schnittmenge', [-2, 3, 1, 1], [1, 5, 1, 1], 'and'], ['A = [−2, 1), B = (3, 6]: Vereinigung (getrennt)', [-2, 1, 1, 0], [3, 6, 0, 1], 'or'], ['A = [0, 6], B = (2, 4): Differenz (Loch)', [0, 6, 1, 1], [2, 4, 0, 0], 'amb'], ['A = [1, 2], B = [2, 5]: Schnitt in einem Punkt', [1, 2, 1, 1], [2, 5, 1, 1], 'and'], ['A = (−∞, 3], Komplement', [-Infinity, 3, 0, 1], [0, 4, 1, 1], 'ca'], ['A = [−4, 4], B = [−1, 1]: B liegt in A', [-4, 4, 1, 1], [-1, 1, 1, 1], 'bma']];
 const SET_WIN0 = { x0: null, x1: null };
-function setDefaults() { return { vn: 2, vx: 'A∩B', vm: 'el', vA: '1, 2, 3, 4', vB: '2, 4, 6', vC: '3, 6, 9', vG: '', vK: [0, 127, 8, 27, 2, 14, 1, 4], xk: 'shade', xt: null, xa: '', xs: 0, xr: null, xsc: { n: 0, ok: 0 }, view: 'iv', st: 'r', ia: -2, ib: 3, ica: true, icb: false, aa: -2, ab: 3, aca: true, acb: true, ba: 1, bb: 5, bca: false, bcb: true, op: 'and', win: Object.assign({}, SET_WIN0), show: { card: true } }; }
+function setDefaults() { return { tick: 0, vn: 2, vx: 'A∩B', vm: 'el', vA: '1, 2, 3, 4', vB: '2, 4, 6', vC: '3, 6, 9', vG: '', vK: [0, 127, 8, 27, 2, 14, 1, 4], xk: 'shade', xt: null, xa: '', xs: 0, xr: null, xsc: { n: 0, ok: 0 }, view: 'iv', st: 'r', ia: -2, ib: 3, ica: true, icb: false, aa: -2, ab: 3, aca: true, acb: true, ba: 1, bb: 5, bca: false, bcb: true, op: 'and', win: Object.assign({}, SET_WIN0), show: { card: true } }; }
 const SET = Object.assign(setDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
 function setActive() { return typeof ENV !== 'undefined' && ENV.cur === 'set'; }
 const setR6 = x => (isFinite(x) ? Math.round(x * 1e6) / 1e6 + 0 : x);
@@ -209,7 +219,8 @@ function setCardRender() {
 }
 // Zustand (±∞ als Zeichenkette, damit JSON es behält)
 const setEnc = v => (v === Infinity ? 'inf' : v === -Infinity ? '-inf' : v), setDec = v => (v === 'inf' ? Infinity : v === '-inf' ? -Infinity : Number(v));
-function setCapture() { const o = { view: SET.view, st: SET.st, op: SET.op, win: SET.win, show: SET.show }; SET_VX_KEYS.forEach(k => { o[k] = SET[k]; }); ['ia', 'ib', 'aa', 'ab', 'ba', 'bb'].forEach(k => { o[k] = setEnc(SET[k]); }); ['ica', 'icb', 'aca', 'acb', 'bca', 'bcb'].forEach(k => { o[k] = SET[k]; }); return difCopy(o); }
+const SET_TICKS = [0.1, 0.25, 0.5, 1, 2, 5, 10];                                   // wählbare Schrittweiten der Zahlengerade (0 = automatisch)
+function setCapture() { const o = { view: SET.view, st: SET.st, op: SET.op, win: SET.win, show: SET.show, tick: SET.tick || 0 }; SET_VX_KEYS.forEach(k => { o[k] = SET[k]; }); ['ia', 'ib', 'aa', 'ab', 'ba', 'bb'].forEach(k => { o[k] = setEnc(SET[k]); }); ['ica', 'icb', 'aca', 'acb', 'bca', 'bcb'].forEach(k => { o[k] = SET[k]; }); return difCopy(o); }
 function setApply(s) {
   SET.anim = null;                                                       // laufende Animation beenden (Rückgängig, Laden, Zurücksetzen)
   const d = setDefaults();
@@ -221,6 +232,7 @@ function setApply(s) {
     ['ica', 'icb', 'aca', 'acb', 'bca', 'bcb'].forEach(k => { if (k in s) d[k] = !!s[k]; });
     if (s.win && isFinite(Number(s.win.x0)) && isFinite(Number(s.win.x1)) && s.win.x0 !== null && Number(s.win.x1) > Number(s.win.x0)) d.win = { x0: Number(s.win.x0), x1: Number(s.win.x1) };
     if (s.show && typeof s.show === 'object' && 'card' in s.show) d.show.card = !!s.show.card;
+    if (SET_TICKS.includes(Number(s.tick))) d.tick = Number(s.tick);
     if (s.vn === 2 || s.vn === 3) d.vn = s.vn;
     ['vx', 'vA', 'vB', 'vC', 'vG', 'xa'].forEach(k => { if (typeof s[k] === 'string') d[k] = s[k].slice(0, 200); });
     if (['el', 'cnt', 'none'].includes(s.vm)) d.vm = s.vm;
@@ -234,7 +246,7 @@ function setApply(s) {
   setRefreshUI(); difRedraw(); setCardSoon();
 }
 const SET_VX_KEYS = ['vn', 'vx', 'vm', 'vA', 'vB', 'vC', 'vG', 'vK', 'xk', 'xt', 'xa', 'xs', 'xr', 'xsc'];
-function setCtx(W, H, exp) { const c = { view: SET.view, st: SET.st, op: SET.op, win: SET.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, show: SET.show, vAnim: SET.anim && SET.view === 'venn' && !exp ? SET.anim.i : null }; SET_VX_KEYS.forEach(k => { c[k] = SET[k]; }); ['ia', 'ib', 'ica', 'icb', 'aa', 'ab', 'aca', 'acb', 'ba', 'bb', 'bca', 'bcb'].forEach(k => { c[k] = SET[k]; }); return c; }
+function setCtx(W, H, exp) { const c = { view: SET.view, st: SET.st, op: SET.op, win: SET.win, tick: SET.tick || 0, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, show: SET.show, vAnim: SET.anim && SET.view === 'venn' && !exp ? SET.anim.i : null }; SET_VX_KEYS.forEach(k => { c[k] = SET[k]; }); ['ia', 'ib', 'ica', 'icb', 'aa', 'ab', 'aca', 'acb', 'ba', 'bb', 'bca', 'bcb'].forEach(k => { c[k] = SET[k]; }); return c; }
 const setDock = w => (SET.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
 const setDockH = (w, h) => (SET.show.card && w < 760 ? Math.round(h * 0.5) : 0);
 function setDraw(w, h) {
@@ -297,8 +309,7 @@ function setRefreshUI() {
   const endRow = (label, k, kc, side) => {
     const row = difEl('div', 'settings-row'); row.style.cssText = 'gap:5px;flex-wrap:wrap;';
     const lb = difEl('label', null, label); lb.style.minWidth = '64px';
-    const inf = !isFinite(SET[k]), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.value = inf ? (side < 0 ? '−∞' : '∞') : difFmtIn(SET[k]); inp.style.cssText = 'width:62px;'; inp.disabled = inf;
-    inp.addEventListener('change', () => { const x = difParseNum(inp.value); const o = k.slice(0, 1) + (side < 0 ? 'b' : 'a'); if (isFinite(x) && (side < 0 ? x < SET[o] : x > SET[o])) { SET[k] = setR6(x); } redo(); });
+    const inf = !isFinite(SET[k]), inp = j10Field({ num: true, width: '66px', label, value: inf ? (side < 0 ? '−∞' : '∞') : difFmtIn(SET[k]), onChange: tx => { const x = difParseNum(tx); const o = k.slice(0, 1) + (side < 0 ? 'b' : 'a'); if (isFinite(x) && (side < 0 ? x < SET[o] : x > SET[o])) { SET[k] = setR6(x); } redo(); } }); if (inf) { inp.disabled = true; inp.style.opacity = '.55'; }
     const c1 = difEl('label'), cb = difEl('input'); cb.type = 'checkbox'; cb.checked = !!SET[kc]; cb.disabled = inf; c1.append(cb, document.createTextNode(' gehört dazu')); cb.addEventListener('change', () => { SET[kc] = cb.checked; redo(); });
     const c2 = difEl('label'), ci = difEl('input'); ci.type = 'checkbox'; ci.checked = inf; c2.append(ci, document.createTextNode(side < 0 ? ' −∞' : ' ∞')); ci.addEventListener('change', () => { const o = k.slice(0, 1) + (side < 0 ? 'b' : 'a'); if (ci.checked) SET[k] = side < 0 ? -Infinity : Infinity; else SET[k] = isFinite(SET[o]) ? SET[o] + side * 3 : side * 3; SET[kc] = false; redo(); });
     row.append(lb, inp, c1, c2); P.appendChild(row);
@@ -317,6 +328,7 @@ function setRefreshUI() {
   const zoom = f => { const w = setResolvedWin(), c = (w.x0 + w.x1) / 2; SET.win = { x0: c - (c - w.x0) * f, x1: c + (w.x1 - c) * f }; redo(); };
   zr.append(difBtn('＋', () => zoom(0.7), 'Hineinzoomen'), difBtn('－', () => zoom(1 / 0.7), 'Herauszoomen'), difBtn('⟲ Ausschnitt', () => { SET.win = Object.assign({}, SET_WIN0); redo(); }, 'Ausschnitt zurücksetzen'));
   zr.lastChild.style.gridColumn = 'span 2'; P.appendChild(zr);
+  select('Schrittweite der Zahlengerade', [['0', 'automatisch']].concat(SET_TICKS.map(t => [String(t), difFmtIn(t)])), () => String(SET.tick || 0), x => { SET.tick = Number(x) || 0; });
   const row = difEl('div', 'settings-row'); const lb = difEl('label'), cb = difEl('input'); cb.type = 'checkbox'; cb.checked = SET.show.card; lb.append(cb, document.createTextNode(' Rechenweg als Karte anzeigen')); cb.addEventListener('change', () => { SET.show.card = cb.checked; redo(); }); row.appendChild(lb); P.appendChild(row);
 }
 function setCardCheck(P, redo) { const row = difEl('div', 'settings-row'); const lb = difEl('label'), cb = difEl('input'); cb.type = 'checkbox'; cb.checked = SET.show.card; lb.append(cb, document.createTextNode(' Rechenweg als Karte anzeigen')); cb.addEventListener('change', () => { SET.show.card = cb.checked; redo(); }); row.appendChild(lb); P.appendChild(row); }
@@ -406,14 +418,15 @@ function setVennUI(P, redo, group, select) {
   P.appendChild(err); showErr();
   { const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; ab.append(difBtn(SET.anim ? '⏸ Pause' : '▶ Term Schritt für Schritt schraffieren', setAnimToggle)); P.appendChild(ab); }
   select('In den Feldern', [['el', 'Elemente'], ['cnt', 'Anzahlen'], ['none', 'nichts (nur Flächen)']], () => SET.vm, x => { SET.vm = x; });
-  const txt = (label, k, ph) => { const r = difEl('div', 'settings-row'); r.style.gap = '8px'; const l = difEl('label', null, label); l.style.minWidth = '64px'; const i = difEl('input'); i.type = 'text'; i.value = SET[k]; i.style.width = '150px'; i.setAttribute('translate', 'no'); if (ph) i.placeholder = ph; i.addEventListener('change', () => { SET[k] = i.value; redo(); }); r.append(l, i); P.appendChild(r); };
+  const txt = (label, k, ph) => { const r = difEl('div', 'settings-row'); r.style.gap = '8px'; const l = difEl('label', null, label); l.style.minWidth = '64px'; const i = j10Field({ small: true, width: '170px', label, value: SET[k], placeholder: /^[\d, ]+$/.test(ph || '') ? ph.replace(/, /g, ',\\,') : '', hint: /^[\d, ]+$/.test(ph || '') ? '' : ph,
+      toTex: x => j10PlainTex(String(x).replace(/\s*[,;]\s*/g, '⦙')).replace(/⦙/g, ',\\,'), fromTex: x => j10TexPlain(x).replace(/\s*[,;]\s*/g, ', ').replace(/^, |, $/g, ''),
+      onChange: tx => { SET[k] = tx; redo(); } }); r.append(l, i); P.appendChild(r); };
   if (SET.vm === 'el') { group('Elemente'); txt('A', 'vA', '1, 2, 3'); txt('B', 'vB', '2, 4, 6'); if (n === 3) txt('C', 'vC', '3, 6, 9'); txt('G', 'vG', 'leer: alle Elemente von A, B' + (n === 3 ? ', C' : '')); }
   if (SET.vm === 'cnt') {
     group('Anzahl Elemente je Feld');
     for (let m = (1 << n) - 1; m >= 0; m--) {
       const r = difEl('div', 'settings-row'); r.style.gap = '8px'; const l = difEl('label', null, SetV.regionName(m, n)); l.style.cssText = 'min-width:150px;font-size:12px;';
-      const i = difEl('input'); i.type = 'text'; i.inputMode = 'numeric'; i.value = String(SET.vK[m] || 0); i.style.width = '56px';
-      i.addEventListener('change', () => { const x = Math.round(+i.value.replace(',', '.')); if (x >= 0) SET.vK[m] = x; redo(); }); r.append(l, i); P.appendChild(r);
+      const i = j10Field({ num: true, width: '60px', label: SetV.regionName(m, n), value: String(SET.vK[m] || 0), onChange: (tx, el) => { const x = Math.round(el.num()); if (x >= 0) SET.vK[m] = x; redo(); } }); r.append(l, i); P.appendChild(r);
     }
   }
   setCardCheck(P, redo);
@@ -501,7 +514,7 @@ function setVennClick(p) {
     if (d.type === 'pan') { const dx = (p.x - d.px) / (m.R - m.L) * (d.w.x1 - d.w.x0); SET.win = { x0: d.w.x0 - dx, x1: d.w.x1 - dx }; }
     else {
       const map = { I0: ['ia', 'ib', -1], I1: ['ib', 'ia', 1], A0: ['aa', 'ab', -1], A1: ['ab', 'aa', 1], B0: ['ba', 'bb', -1], B1: ['bb', 'ba', 1] }[d.type];
-      if (map) { const st = e.shiftKey ? 0.01 : Math.max(0.5, Stat.niceStep(m.win.x1 - m.win.x0, 40)); let x = Math.round(m.IX(p.x) / st) * st; const o = SET[map[1]]; if (map[2] < 0 ? x < o : x > o) SET[map[0]] = setR6(x); SET.cardKey = ''; }
+      if (map) { const st = e.shiftKey ? 0.01 : SET.tick > 0 ? SET.tick : Math.max(0.5, Stat.niceStep(m.win.x1 - m.win.x0, 40)); /* Ränder rasten auf die gewählte Schrittweite der Zahlengerade ein */ let x = Math.round(m.IX(p.x) / st) * st; const o = SET[map[1]]; if (map[2] < 0 ? x < o : x > o) SET[map[0]] = setR6(x); SET.cardKey = ''; }
     }
     difRedraw(); if (d.type !== 'pan') setCardSoon();
   };

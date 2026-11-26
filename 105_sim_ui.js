@@ -231,14 +231,13 @@ function simRefreshUI() {
   };
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = difEl('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = difFmtIn(get()); inp.style.cssText = 'flex:1;min-width:0;'; inp.setAttribute('translate', 'no');
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
     lb.setAttribute('translate', 'no'); lb.style.minWidth = '62px';
     const ok = x => (o.ok ? o.ok(x) : true);
     const kinds0 = v === 'map' ? Sim.kinds(SIM.T).join() : '';
     const kindsChanged = () => v === 'map' && SIM.mk === 'mix' && Sim.kinds(SIM.T).join() !== kinds0;   // andere Abbildungsart: Hinweis und Felder neu aufbauen
-    const apply = () => { const x = difParseNum(inp.value); if (isFinite(x) && ok(x)) { set(simR6(x)); touch(); difCommit(); if (kindsChanged()) { simRefreshUI(); return; } } inp.value = difFmtIn(get()); };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || 0.5, x = simR6(Math.round((get() + s * st) / st) * st); if (ok(x)) { set(x); inp.value = difFmtIn(get()); touch(); difCommit(); if (kindsChanged()) simRefreshUI(); } }, s > 0 ? 'Grösser' : 'Kleiner');
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x) && ok(x)) { set(simR6(x)); touch(); difCommit(); if (kindsChanged()) { simRefreshUI(); return; } } inp.setPlain(difFmtIn(get())); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || 0.5, x = simR6(Math.round((get() + s * st) / st) * st); if (ok(x)) { set(x); inp.setPlain(difFmtIn(get())); touch(); difCommit(); if (kindsChanged()) simRefreshUI(); } }, s > 0 ? 'Grösser' : 'Kleiner');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); return inp;
   };
   const select = (label, opts, get, set) => {

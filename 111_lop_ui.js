@@ -205,9 +205,9 @@ function lopRefreshUI() {
   const textRow = (label, get, set, valid, ph, onDel) => {
     const r = difEl('div', 'settings-row'); r.style.gap = '6px';
     const lb = difEl('label', null, label); lb.setAttribute('translate', 'no'); lb.style.minWidth = '30px';
-    const inp = difEl('input'); inp.type = 'text'; inp.value = get(); inp.placeholder = ph || ''; inp.autocomplete = 'off'; inp.spellcheck = false; inp.style.cssText = 'flex:1;min-width:0;font-family:var(--font-mono, monospace);'; inp.setAttribute('translate', 'no');
-    const apply = () => { const s = inp.value.trim(); if (!s && onDel) { onDel(); return; } if (!valid(s)) { err.textContent = '«' + s + '» verstehe ich nicht. Beispiele: 2x+3y<=12, y>=x-1, x<=600.'; inp.style.borderColor = '#d9486b'; return; } err.textContent = ''; inp.style.borderColor = ''; if (s !== get()) { set(s); redo(); } };
-    inp.addEventListener('change', apply); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
+    let inp = null;                                                       // Formelfeld (j10Field, 02_core.js): «<=» wird zu ≤, Brüche als Bruch
+    const apply = () => { const s = inp.plain().replace(/\s+/g, '').trim(); if (!s && onDel) { onDel(); return; } if (!valid(s)) { err.textContent = '«' + s + '» verstehe ich nicht. Beispiele: 2x+3y<=12, y>=x-1, x<=600.'; inp.bad(true); return; } err.textContent = ''; inp.bad(false); if (s !== get()) { set(s); redo(); } };
+    inp = j10Field({ small: true, label, placeholder: ph || '', value: get(), onChange: apply });
     r.append(lb, inp);
     if (onDel) r.appendChild(difBtn('✕', onDel, 'Entfernen'));
     P.appendChild(r); return inp;

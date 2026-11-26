@@ -51,6 +51,182 @@ function stAutoClip(S) {
     p.clip = hit.map(f => [f[0] - M, f[1] - M, f[2] - f[0] + 2 * M, f[3] - f[1] + 2 * M]);
   });
 }
+// ── Beschriftungen entflechten ──
+// Keine zwei Beschriftungen eines Bildes dürfen übereinanderliegen. statPaint und der LaTeX-Export (stSceneTex) rufen dafür
+// stDeclutter auf, bevor sie zeichnen. Liegen zwei Texte übereinander, bleibt der früher angelegte stehen (lange Zeilen vor
+// kurzen Beschriftungen) und der spätere rückt an den nächsten freien Platz (möglichst nah, nicht auf einen Punkt, nicht aus seinem Graphenfenster hinaus).
+// Fest bleiben: Achsenzahlen (p.fr), zugeschnittene Texte (p.clip), Texte in einem eigenen Kästchen und Texte mit p.fix.
+// Von zwei Achsenzahlen, die sich berühren, wird die spätere weggelassen. Texte ohne Überschneidung werden nie verschoben.
+// Findet sich im ganzen Bild kein freier Platz (kommt praktisch nicht vor), fällt die Beschriftung weg.
+const ST_FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+function stTextBox(p) {
+  const s = String(p.s === undefined ? '' : p.s); if (!s.trim() || !(p.size > 0) || !isFinite(p.x) || !isFinite(p.y)) return null;
+  if (p.rich && typeof finRichSize === 'function') {
+    const q = finRichSize(s, p.size, p.bold), x0 = p.al === 'c' ? p.x - q.w / 2 : p.al === 'r' ? p.x - q.w : p.x;
+    const by = p.bs === 't' ? p.y + q.a : p.bs === 'b' ? p.y - q.d : p.y + (q.a - q.d) / 2;
+    return [x0, by - q.a, x0 + q.w, by + q.d];
+  }
+  const t = p.notr || typeof statTr !== 'function' ? s : statTr(s);
+  try {
+    if (typeof ctx !== 'undefined' && ctx && ctx.measureText) {
+      ctx.save(); ctx.font = (p.bold ? '600 ' : '') + p.size + 'px ' + ST_FONT;
+      ctx.textAlign = p.al === 'c' ? 'center' : p.al === 'r' ? 'right' : 'left'; ctx.textBaseline = p.bs === 't' ? 'top' : p.bs === 'b' ? 'bottom' : 'middle';
+      const m = ctx.measureText(t); ctx.restore();
+      if (m && isFinite(m.actualBoundingBoxLeft) && isFinite(m.actualBoundingBoxAscent)) return [p.x - m.actualBoundingBoxLeft, p.y - m.actualBoundingBoxAscent, p.x + m.actualBoundingBoxRight, p.y + m.actualBoundingBoxDescent];
+    }
+  } catch (e) {}
+  let w = 0; for (const ch of t) w += /\s/.test(ch) ? p.size * 0.3 : p.size * 0.57;      // ohne Zeichenfläche (Tests): geschätzt
+  const x0 = p.al === 'c' ? p.x - w / 2 : p.al === 'r' ? p.x - w : p.x, h = p.size * 0.96, y0 = p.bs === 't' ? p.y : p.bs === 'b' ? p.y - h : p.y - h / 2;
+  return [x0, y0, x0 + w, y0 + h];
+}
+function stDeclutter(S, W, H) {
+  if (!S || !S.p || S._dcl) return; S._dcl = true;
+  if (!(W > 0 && H > 0)) return;
+  const P = S.p, T = [];
+  P.forEach((p, i) => {
+    if (p.t !== 'text') return; let b = null; try { b = stTextBox(p); } catch (e) { b = null; }
+    if (!b || !b.every(isFinite) || b[2] <= 0 || b[3] <= 0 || b[0] >= W || b[1] >= H) return;        // leer oder ausserhalb des Bildes abgelegt
+    T.push({ p, i, b, k: p.fr ? 2 : (p.clip || p.fix) ? 1 : 0 });
+  });
+  if (T.length < 2) return;
+  const lap = (a, b, g) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > g && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > g;
+  // Text in einem eigenen gefüllten Kästchen (Schildchen, Tabellenzelle): bleibt an seinem Platz
+  const rects = []; P.forEach((r, j) => { if (r.t === 'rect' && r.fill && !r.nofill && !r.fr && Math.abs(r.w) < W * 0.6 && Math.abs(r.h) < H * 0.3) rects.push([Math.min(r.x, r.x + r.w), Math.min(r.y, r.y + r.h), Math.max(r.x, r.x + r.w), Math.max(r.y, r.y + r.h), j, r.a === undefined ? 1 : r.a]); });
+  T.forEach(t => { if (t.k) return; const b = t.b; if (rects.some(r => r[4] < t.i && r[0] <= b[0] + 1 && r[2] >= b[2] - 1 && r[1] <= b[1] + 1 && r[3] >= b[3] - 1 && (r[2] - r[0]) <= (b[2] - b[0]) + 5 * t.p.size && (r[3] - r[1]) <= (b[3] - b[1]) + 2.2 * t.p.size)) t.k = 1; });
+  // von einem später gemalten, deckenden Kästchen verdeckte Überschneidung zählt nicht (Schildchen über einer Beschriftung)
+  const covered = (A, B) => { const x0 = Math.max(A.b[0], B.b[0]), y0 = Math.max(A.b[1], B.b[1]), x1 = Math.min(A.b[2], B.b[2]), y1 = Math.min(A.b[3], B.b[3]), lo = Math.min(A.i, B.i), hi = Math.max(A.i, B.i); return rects.some(r => r[4] > lo && r[4] < hi && r[5] > 0.85 && r[0] <= x0 + 1 && r[2] >= x1 - 1 && r[1] <= y0 + 1 && r[3] >= y1 - 1); };
+  const same = (A, B) => A.p.s === B.p.s && Math.abs(A.b[0] - B.b[0]) < 1 && Math.abs(A.b[1] - B.b[1]) < 1;      // derselbe Text zweimal an derselben Stelle
+  const hit = (A, B, g) => lap(A.b, B.b, g) && !same(A, B) && !covered(A, B);
+  const placed = [];
+  // 1. feste Texte, dann die Achsenzahlen: liegt eine auf einem festen Text oder auf einer früheren Achsenzahl, fällt sie weg
+  T.filter(t => t.k === 1).forEach(t => placed.push(t));
+  T.filter(t => t.k === 2).forEach(t => { if (placed.some(q => hit(q, t, 1))) { t.p._s = t.p.s; t.p.s = ''; t.gone = true; (S._dclHid || (S._dclHid = [])).push(t.p._s); } else placed.push(t); });
+  // weiche Hindernisse: Punkte und Kurven
+  let soft = null;
+  const softOf = () => {
+    const pts = [], cur = [];
+    P.forEach(q => {
+      if (q.t === 'circ' && q.r <= 14 && isFinite(q.x) && isFinite(q.y)) pts.push([q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]);
+      else if (q.t === 'poly' && !q.fill && q.pts && q.pts.length > 1) { const st = Math.max(1, Math.floor(q.pts.length / 400)); for (let i = 0; i < q.pts.length; i += st) cur.push(q.pts[i]); }
+      else if (q.t === 'line' && !q.fr && q.col !== 'G' && (q.lw || 1) >= 1.5) { const n = Math.max(1, Math.min(60, Math.round(Math.hypot(q.x2 - q.x1, q.y2 - q.y1) / 6))); for (let i = 0; i <= n; i++) cur.push([q.x1 + (q.x2 - q.x1) * i / n, q.y1 + (q.y2 - q.y1) * i / n]); }
+    });
+    return { pts, cur };
+  };
+  const softCost = b => { if (!soft) soft = softOf(); let c = 0; soft.pts.forEach(q => { if (lap(q, b, 0)) c += 30; }); let n = 0; for (let i = 0; i < soft.cur.length && n < 6; i++) { const q = soft.cur[i]; if (q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]) n++; } return c + n * 4; };
+  // 2. übrige Beschriftungen: zuerst lange Zeilen (Titel, Hinweise – sie gehören zur Aufteilung des Bildes), dann die kurzen in der Reihenfolge, in der sie angelegt wurden
+  const long = t => (t.b[2] - t.b[0]) > 12 * t.p.size;
+  T.filter(t => t.k === 0 && long(t)).concat(T.filter(t => t.k === 0 && !long(t))).forEach(t => {
+    if (!placed.some(q => hit(q, t, 1))) { placed.push(t); return; }
+    const b = t.b, w = b[2] - b[0], h = b[3] - b[1], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
+    // erlaubter Bereich: zuerst das Graphenfenster, in dem die Beschriftung liegt, dann seine Zelle, zuletzt das ganze Bild
+    const lims = [];
+    (S.frames || []).some(f => {
+      if (cx >= f[0] && cx <= f[2] && cy >= f[1] && cy <= f[3] && w <= f[2] - f[0] && h <= f[3] - f[1]) { lims.push([f[0], f[1], f[2], f[3]]); if (f.length >= 8) lims.push([f[4], f[5], f[6], f[7]]); return true; }
+      if (f.length >= 8 && cx >= f[4] && cx <= f[6] && cy >= f[5] && cy <= f[7]) { lims.push([f[4], f[5], f[6], f[7]]); return true; }
+      return false;
+    });
+    lims.push([1, 1, W - 1, H - 1]);
+    const u = Math.max(3, h / 3);
+    let best = null;
+    for (let li = 0; li < lims.length && !best; li++) {
+      const l0 = lims[li], lim = [Math.max(Math.min(l0[0], b[0]), Math.min(1, b[0])), Math.max(Math.min(l0[1], b[1]), Math.min(1, b[1])), Math.min(Math.max(l0[2], b[2]), Math.max(W - 1, b[2])), Math.min(Math.max(l0[3], b[3]), Math.max(H - 1, b[3]))];
+      const free = (dx, dy) => { const c = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]; if (c[0] < lim[0] || c[1] < lim[1] || c[2] > lim[2] || c[3] > lim[3]) return null; const C = { b: c, i: t.i, p: t.p }; return placed.some(q => lap(q.b, c, -2) && !same(q, C) && !covered(q, C)) ? null : c; };
+      const K = Math.min(200, Math.ceil(Math.max(lim[2] - lim[0], lim[3] - lim[1]) / u) + 1);
+      let stop = 0;
+      for (let k = 1; k <= K && !(best && k > stop); k++) {
+        const ring = []; for (let j = -k; j <= k; j++) ring.push([j, -k], [j, k]); for (let j = -k + 1; j < k; j++) ring.push([-k, j], [k, j]);
+        ring.forEach(o => {
+          const dx = o[0] * u, dy = o[1] * u, c = free(dx, dy); if (!c) return;
+          const cost = Math.hypot(dx, dy) + softCost(c);
+          if (!best || cost < best.cost) { if (!best) stop = k + 3; best = { cost, dx, dy, c }; }
+        });
+      }
+    }
+    if (best) {
+      // Hervorhebung der Überschrift ({{Wort|id}}), die genau diese Beschriftung einrahmt, wandert mit
+      (S.hl || []).forEach(q => { const x = q.box; if (x && !q._dcl && x[0] <= b[0] + 1 && x[1] <= b[1] + 1 && x[2] >= b[2] - 1 && x[3] >= b[3] - 1 && (x[2] - x[0]) <= w + 3 * t.p.size && (x[3] - x[1]) <= h + 2 * t.p.size) { q.box = [x[0] + best.dx, x[1] + best.dy, x[2] + best.dx, x[3] + best.dy]; q._dcl = true; } });
+    }
+    if (best) { t.p.x += best.dx; t.p.y += best.dy; t.b = best.c; t.p._dcl = [best.dx, best.dy]; (S._dclMoved || (S._dclMoved = [])).push([t.p.s, Math.round(best.dx), Math.round(best.dy), Math.round(best.c[0]), Math.round(best.c[1]), Math.round(best.c[2]), Math.round(best.c[3])]); }
+    else { (S._dclFail || (S._dclFail = [])).push(t.p.s); t.p._s = t.p.s; t.p.s = ''; return; }   // im ganzen Bild kein freier Platz: lieber weglassen als übereinander schreiben
+    placed.push(t);
+  });
+}
+// ── Dasselbe für alles, was direkt auf die Zeichenfläche geschrieben wird (Funktionsplotter, Geometrie, 3D) ──
+// draw() öffnet mit lblBegin() ein Bild und schliesst es mit lblEnd(). Solange es offen ist, meldet jeder Text, den die
+// Zeichenfläche schreibt (fillText/strokeText, siehe 03_math.js), sein Rechteck an. Liegt er auf einem früheren Text,
+// rückt er an den nächsten freien Platz. Ist im Umkreis (Zahlen: 2, sonst rund 13 Zeilenhöhen) nichts frei, fällt er weg:
+// eine Beschriftung weit weg von ihrem Punkt würde in die Irre führen, übereinander geschrieben wäre sie unlesbar.
+// HTML-Beschriftungen über dem Bild (drawMathLabel, Legenden) melden ihr Rechteck mit lblReserve() bzw. lblBox() an.
+// Szenen (statPaint) ordnen ihre Beschriftungen selbst (stDeclutter) und schalten diese Aufsicht für sich ab (lblPause).
+const LBL = { on: false, boxes: [], last: null, k: 0, W: 0, H: 0, lim: null, work: 0, n: 0, moved: 0, gone: 0 };
+function lblBegin() { LBL.on = true; LBL.boxes = []; LBL.last = null; LBL.k = 0; LBL.lim = null; LBL.work = 0; LBL.n = 0; LBL.moved = 0; LBL.gone = 0; LBL._was = undefined; }
+function lblEnd() { LBL.on = false; LBL._was = undefined; }
+function lblPause(p) { if (p) { if (LBL._was === undefined) LBL._was = LBL.on; LBL.on = false; } else if (LBL._was !== undefined) { LBL.on = LBL._was; LBL._was = undefined; } }
+function lblLimit(x0, y0, x1, y1) { LBL.lim = [x0, y0, x1, y1]; }
+function lblReserve(x0, y0, x1, y1) { if (LBL.on && x1 > x0 && y1 > y0) LBL.boxes.push([x0, y0, x1, y1, null]); }
+function lblHits(b, g, s) {
+  const B = LBL.boxes;
+  for (let i = 0; i < B.length; i++) { const q = B[i]; if (Math.min(q[2], b[2]) - Math.max(q[0], b[0]) > g && Math.min(q[3], b[3]) - Math.max(q[1], b[1]) > g && !(s !== undefined && q[4] === s && Math.abs(q[0] - b[0]) < 1 && Math.abs(q[1] - b[1]) < 1)) return true; }
+  return false;
+}
+// Verschiebung [dx, dy], mit der das Rechteck b frei liegt; null, wenn im Umkreis von «rings» Schritten kein Platz ist
+function lblShift(b, s, rings) {
+  if (!lblHits(b, -1.5, s)) return [0, 0];                                    // schon bei weniger als 1.5 px Abstand (die Texte haben einen hellen Umriss)
+  const W = LBL.W, H = LBL.H, L0 = LBL.lim || [1, 1, W - 1, H - 1];
+  const lim = [Math.min(L0[0], b[0]), Math.min(L0[1], b[1]), Math.max(L0[2], b[2]), Math.max(L0[3], b[3])];
+  const h = b[3] - b[1], u = Math.max(3, h / 3);
+  let K = Math.min(rings || 40, Math.ceil(Math.max(W, H) / u)); if (LBL.work > 3000000) K = Math.min(K, 6);        // sehr volle Bilder: nur noch in der Nähe suchen
+  for (let k = 1; k <= K; k++) {
+    let best = null;
+    const tryAt = (i, j) => {
+      const dx = i * u, dy = j * u, c = [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy];
+      if (c[0] < lim[0] || c[1] < lim[1] || c[2] > lim[2] || c[3] > lim[3]) return;
+      LBL.work += LBL.boxes.length;
+      if (lblHits(c, -3, s)) return;
+      const d = dx * dx + dy * dy; if (!best || d < best[2]) best = [dx, dy, d];
+    };
+    for (let j = -k; j <= k; j++) { tryAt(j, -k); tryAt(j, k); }
+    for (let j = -k + 1; j < k; j++) { tryAt(-k, j); tryAt(k, j); }
+    if (best) return [best[0], best[1]];
+  }
+  return null;
+}
+// feste HTML-Kästchen über dem Bild (Legende, Bedienhinweis): ihr Platz ist für Beschriftungen gesperrt
+function lblReserveEl(id) {
+  try {
+    if (!LBL.on || typeof canvas === 'undefined' || !canvas) return;
+    const el = document.getElementById(id); if (!el || !el.offsetParent) return;
+    const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    if (r.width > 2 && r.height > 2) LBL.boxes.push([r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top, null]);
+  } catch (e) {}
+}
+// Rechteck einer HTML-Beschriftung anmelden; liefert die Verschiebung, mit der sie frei liegt (null: kein Platz, weglassen)
+function lblBox(x0, y0, x1, y1) {
+  if (!LBL.on) return [0, 0];
+  if (!LBL.W) { LBL.W = typeof getW === 'function' ? getW() : 0; LBL.H = typeof getH === 'function' ? getH() : 0; }
+  const b = [x0, y0, x1, y1], d = (LBL.W > 0 && LBL.H > 0) ? lblShift(b, undefined, 40) : [0, 0];
+  LBL.n++; if (!d) { LBL.gone++; return null; }
+  LBL.boxes.push([x0 + d[0], y0 + d[1], x1 + d[0], y1 + d[1], null]); if (d[0] || d[1]) LBL.moved++;
+  return d;
+}
+// Aufruf aus fillText/strokeText: Verschiebung in den Einheiten der Zeichenfläche, false = Text weglassen, null = nichts tun
+function lblText(c, text, x, y) {
+  if (!c || !c.canvas || c.canvas.id !== 'canvas' || !text || !String(text).trim() || c.globalAlpha < 0.15 || !isFinite(x) || !isFinite(y)) return null;
+  const L = LBL.last; if (L && L.t === text && L.x === x && L.y === y) return L.d;      // Umriss und Füllung desselben Textes
+  let T, m; try { T = c.getTransform(); m = c.measureText(text); } catch (e) { return null; }
+  if (!T || Math.abs(T.b) > 1e-6 || Math.abs(T.c) > 1e-6 || !(T.a > 0) || !(T.d > 0) || !isFinite(m.actualBoundingBoxAscent)) return null;   // gedrehter Text bleibt, wo er ist
+  if (!LBL.k) { LBL.k = window.devicePixelRatio || 1; LBL.W = c.canvas.width / LBL.k; LBL.H = c.canvas.height / LBL.k; }
+  const k = LBL.k, X = v => (T.a * v + T.e) / k, Y = v => (T.d * v + T.f) / k;
+  const b = [X(x - m.actualBoundingBoxLeft), Y(y - m.actualBoundingBoxAscent), X(x + m.actualBoundingBoxRight), Y(y + m.actualBoundingBoxDescent)];
+  if (b[2] <= 0 || b[3] <= 0 || b[0] >= LBL.W || b[1] >= LBL.H) return null;               // ausserhalb des Bildes
+  const num = /^[+\-−]?\d+([.,]\d+)?$/.test(text.trim());
+  const d = lblShift(b, text, num ? 6 : 40);
+  let r;
+  if (d) { LBL.boxes.push([b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1], text]); r = (d[0] || d[1]) ? [d[0] * k / T.a, d[1] * k / T.d] : null; if (r) LBL.moved++; }
+  else { r = false; LBL.gone++; }                                                          // kein Platz in der Nähe: weglassen statt übereinander schreiben
+  LBL.n++; LBL.last = { t: text, x, y, d: r };
+  return r;
+}
 // Schriftgrösse der Bilder: normal 11–17 px nach Fläche; im Beamer-Modus grösser, aber mit der Fläche begrenzt
 // (früher fest 2.2×: Tabellen und Beschriftungen frassen dann das Bild auf)
 function stSceneFs(W, H, div) {

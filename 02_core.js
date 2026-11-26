@@ -544,6 +544,17 @@ function envHintShow() {
     el.prepend(b);
   }
 }
+// Verweise, deren Ziel im aktuellen Bild fehlt (z. B. «Parallele», solange keine gezeichnet ist), sehen aus wie gewöhnlicher Text:
+// Ein unterstrichenes Wort hebt immer etwas hervor. Geprüft wird laufend, weil sich das Bild beim Bedienen ändert.
+function envHintMark() {
+  const el = document.getElementById('env-hint'); if (!el || el.style.display === 'none') return;
+  const L = el.querySelectorAll('.eh-l'); if (!L.length) return;
+  let S = null; try { S = ENVH.get && ENVH.get(); } catch (e) { S = null; }
+  if (!S) return;                                                       // Bild noch nicht bekannt: nichts ändern
+  const have = new Set(); (S.hl || []).forEach(h => have.add(h.id)); (S.pts || []).forEach(p => have.add(p.id));
+  L.forEach(s => s.classList.toggle('eh-off', !String(s.dataset.ids || '').split(',').some(i => have.has(i))));
+}
+if (typeof setInterval === 'function' && typeof document !== 'undefined') setInterval(envHintMark, 900);
 function envHintOn(ids) { ENVH.ids = ids; ENVH.lastS = null; cancelAnimationFrame(ENVH.raf); const tick = () => { if (!ENVH.ids) return; envHintPlace(); ENVH.raf = requestAnimationFrame(tick); }; tick(); }
 function envHintOff() { ENVH.ids = null; ENVH.lastS = null; cancelAnimationFrame(ENVH.raf); if (ENVH.svg) { ENVH.svg.remove(); ENVH.svg = null; } }
 // Hervorhebung als SVG über dem Bild: Punkte (S.pts) als Ring, Linien/Kurven (S.hl.pts) als leuchtender Strich, Kästen und Kreise (S.hl.box/c)
@@ -569,7 +580,171 @@ function envHintPlace() {
 (function () {
   const el = document.getElementById('env-hint'); if (!el) return;
   const lnk = e => (e.target && e.target.closest ? e.target.closest('.eh-l') : null);
-  el.addEventListener('mouseover', e => { const s = lnk(e); if (s) envHintOn(s.dataset.ids.split(',')); });
+  el.addEventListener('mouseover', e => { const s = lnk(e); if (s && !s.classList.contains('eh-off')) envHintOn(s.dataset.ids.split(',')); });
   el.addEventListener('mouseout', e => { const s = lnk(e); if (s && !s.contains(e.relatedTarget)) envHintOff(); });
-  el.addEventListener('click', e => { const s = lnk(e); if (!s) return; envHintOn(s.dataset.ids.split(',')); clearTimeout(ENVH.t); ENVH.t = setTimeout(envHintOff, 1800); });   // Berührung
+  el.addEventListener('click', e => { const s = lnk(e); if (!s || s.classList.contains('eh-off')) return; envHintOn(s.dataset.ids.split(',')); clearTimeout(ENVH.t); ENVH.t = setTimeout(envHintOff, 1800); });   // Berührung
+})();
+
+// ══════════════════════════════════════════════════════════════════════════════════════════════════════
+// Formelfeld für alle Themen (tr53): j10Field(o) liefert ein <math-field>, das sich wie ein Textfeld bedienen lässt.
+//   o.value   Anfangswert als einfacher Text («2x+y<=8», «1 | 2 | 3», «3+2i», «-3,5», «1/2»)
+//   o.num     Zahlenfeld (klein); el.num() liefert die Zahl oder NaN (Komma oder Punkt, Brüche, pi, sqrt)
+//   o.small, o.width, o.id, o.label (aria-label), o.placeholder (Formel als Muster), o.hint (Satz als Muster, wird übersetzt)
+//   o.onInput(text, el)   bei jedem Tastendruck      o.onChange(text, el)   bei Enter und beim Verlassen, wenn sich etwas geändert hat
+//   o.toTex / o.fromTex   eigene Umwandlung Text ↔ LaTeX (sonst j10PlainTex / j10TexPlain)
+// el.plain() liest den Text, el.setPlain(t) setzt ihn (ohne onChange). Die Bildschirmtastatur («Tastatur») schreibt hinein.
+// Ein von aussen ausgelöstes 'change' (Tests, Werkzeuge) wird wie eine Eingabe behandelt.
+// ══════════════════════════════════════════════════════════════════════════════════════════════════════
+// LaTeX → einfacher Text, wie man ihn in ein Textfeld tippen würde
+function j10TexPlain(s) {
+  s = String(s == null ? '' : s).replace(/\^\{\\prime\}|\^\\prime/g, "'");
+  const grp = (str, i) => {                                             // Gruppe {…}, Befehl \abc oder ein Zeichen ab i → [Inhalt, Ende]
+    while (str[i] === ' ') i++;
+    if (str[i] === '{') { let d = 0, j = i; for (; j < str.length; j++) { if (str[j] === '{') d++; else if (str[j] === '}') { d--; if (!d) break; } } return [str.slice(i + 1, j), j + 1]; }
+    if (str[i] === '\\') { const m = /^\\[A-Za-z]+/.exec(str.slice(i)); return m ? [m[0], i + m[0].length] : [str.slice(i, i + 2), i + 2]; }
+    return [str[i] || '', i + 1];
+  };
+  const one = t => /^\s*[−-]?(\d+([.,]\d+)?|[A-Za-zπ]|\\pi)\s*$/.test(t);
+  for (let g = 0; g < 80; g++) {                                        // Brüche und Wurzeln von innen nach aussen
+    const a = s.lastIndexOf('\\frac'), b = s.lastIndexOf('\\dfrac'), c = s.lastIndexOf('\\sqrt'), i = Math.max(a, b > a - 1 && b >= 0 ? b : -1, c);
+    if (i < 0) break;
+    if (i === c && c > Math.max(a, b)) {
+      let j = i + 5, n = ''; while (s[j] === ' ') j++;
+      if (s[j] === '[') { const k = s.indexOf(']', j); n = s.slice(j + 1, k); j = k + 1; }
+      const r = grp(s, j); s = s.slice(0, i) + (n ? 'root(' + n + ',' + r[0] + ')' : 'sqrt(' + r[0] + ')') + s.slice(r[1]);
+    } else {
+      const st = i + (s.startsWith('\\dfrac', i) ? 6 : 5), p = grp(s, st), q = grp(s, p[1]);
+      s = s.slice(0, i) + (one(p[0]) ? p[0].trim() : '(' + p[0] + ')') + '/' + (one(q[0]) ? q[0].trim() : '(' + q[0] + ')') + s.slice(q[1]);
+    }
+  }
+  for (let g = 0; g < 80; g++) {                                        // Hochzahlen und Indizes mit Gruppe
+    const m = /([\^_])\{/.exec(s); if (!m) break;
+    const r = grp(s, m.index + 1), t = r[0];
+    s = s.slice(0, m.index) + m[1] + (/^[−-]?(\d+|[A-Za-z])$/.test(t.trim()) || m[1] === '_' ? t.trim() : '(' + t + ')') + s.slice(r[1]);
+  }
+  s = s.replace(/\\left(?![a-z])|\\right(?![a-z])|\\displaystyle|\\limits/g, '').replace(/\\(?:mathrm|operatorname|text|mathbb|mathbf|mathit)\s*/g, '')
+    .replace(/\\[,;:! ]/g, '').replace(/\{,\}/g, ',').replace(/\\cdot|\\times|\\ast/g, '*').replace(/\\div/g, '/')
+    .replace(/\\leq?(?![a-z])/g, '<=').replace(/\\geq?(?![a-z])/g, '>=').replace(/\\neq?(?![a-z])/g, '≠').replace(/\\lt(?![a-z])/g, '<').replace(/\\gt(?![a-z])/g, '>')
+    .replace(/\\pi(?![a-z])/g, 'pi').replace(/\\infty/g, '∞').replace(/\\mid|\\vert|\\lvert|\\rvert|\\vline/g, '|').replace(/\\%/g, '%')
+    .replace(/\\land|\\wedge/g, '∧').replace(/\\lor|\\vee/g, '∨').replace(/\\lnot|\\neg/g, '¬').replace(/\\Leftrightarrow|\\leftrightarrow|\\iff/g, '↔').replace(/\\Rightarrow|\\rightarrow|\\to(?![a-z])|\\implies/g, '→')
+    .replace(/\\lbrack/g, '[').replace(/\\rbrack/g, ']').replace(/\\lbrace|\\\{/g, '⦃').replace(/\\rbrace|\\\}/g, '⦄').replace(/\\prime/g, "'").replace(/\^'/g, "'")
+    .replace(/\\([A-Za-z]+)/g, '$1').replace(/[{}]/g, '').replace(/⦃/g, '{').replace(/⦄/g, '}').replace(/[−–]/g, '-').replace(/\s+/g, ' ').trim();
+  return s;
+}
+// einfacher Text → LaTeX (Anzeige im Feld)
+function j10PlainTex(t) {
+  let s = String(t == null ? '' : t).trim(); if (!s) return '';
+  for (let g = 0; g < 40; g++) {                                        // sqrt(…) und ^(…) mit passender Klammer
+    const m = /sqrt\(|\^\(/.exec(s); if (!m) break;
+    const o = m.index + m[0].length - 1; let d = 0, j = o; for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')') { d--; if (!d) break; } }
+    if (j >= s.length) break;
+    s = s.slice(0, m.index) + (m[0][0] === '^' ? '^⦃' : '\\sqrt⦃') + s.slice(o + 1, j) + '⦄' + s.slice(j + 1);
+  }
+  s = s.replace(/\^(-?\d+(?:[.,]\d+)?|[A-Za-z])/g, '^⦃$1⦄')
+    .replace(/(^|[^\d.,)\w⦄])(-?)(\d+)\/(\d+)(?![\d.,(\w])/g, '$1$2\\frac⦃$3⦄⦃$4⦄')                              // einfache Brüche 1/2
+    .replace(/\s*\|\s*/g, '\\mid ').replace(/<=/g, '\\le ').replace(/>=/g, '\\ge ').replace(/≠/g, '\\ne ').replace(/\*/g, '\\cdot ').replace(/%/g, '\\%')
+    .replace(/(^|[^A-Za-z\\])pi(?![A-Za-z])/g, '$1\\pi ').replace(/π/g, '\\pi ').replace(/∞/g, '\\infty ')
+    .replace(/∧/g, '\\land ').replace(/∨/g, '\\lor ').replace(/¬/g, '\\lnot ').replace(/↔/g, '\\leftrightarrow ').replace(/→|⇒/g, '\\rightarrow ')
+    .replace(/(\d),(\d)/g, '$1⦃,⦄$2').replace(/[−–]/g, '-').replace(/\{/g, '\\{').replace(/\}/g, '\\}').replace(/⦃/g, '{').replace(/⦄/g, '}');
+  return s;
+}
+// Zahl aus einfachem Text: Komma oder Punkt, Bruch, Minuszeichen jeder Art, Tausender-Apostroph, pi und sqrt
+function j10ParseNum(t) {
+  let s = String(t == null ? '' : t).trim().replace(/[−–]/g, '-').replace(/[\s'’]/g, ''); if (!s) return NaN;
+  if (/^-?\d*,\d+$/.test(s) || /^-?\d+,\d*$/.test(s)) s = s.replace(',', '.');
+  if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return parseFloat(s);
+  const m = /^(-?)\(?(-?\d+(?:[.,]\d+)?)\)?\/\(?(-?\d+(?:[.,]\d+)?)\)?$/.exec(s);
+  if (m) { const a = parseFloat(m[2].replace(',', '.')), b = parseFloat(m[3].replace(',', '.')); return b ? (m[1] ? -1 : 1) * a / b : NaN; }
+  if (!/^[\d.,+\-*/^()]*(?:(?:pi|sqrt|e)[\d.,+\-*/^()]*)*$/.test(s)) return NaN;                                // nur Zahlenausdrücke, keine Variablen
+  try { if (typeof safeEval === 'function') { const v = safeEval(s.replace(/,/g, '.').replace(/(^|[^a-z])e(?![a-z])/g, '$1EC'), 0); if (isFinite(v)) return v; } } catch (e) { /* keine Zahl */ }
+  return NaN;
+}
+// Muster-Satz im leeren Feld (o.hint): in der gewählten Sprache; j10HintSync() führt ihn nach einem Sprachwechsel nach
+function j10HintSet(mf) {
+  let h = mf._hint; try { if (typeof AI18N !== 'undefined' && AI18N.tr) h = AI18N.tr(h) || h; } catch (e) { /* deutsch */ }
+  if (mf._hintShown === h) return; mf._hintShown = h;
+  mf.setAttribute('placeholder', '\\text{' + h.replace(/[\\{}]/g, '').replace(/([%#&_$])/g, '\\$1') + '}');
+}
+function j10HintSync() { document.querySelectorAll('math-field.j10-field').forEach(mf => { if (mf._hint) j10HintSet(mf); }); }
+function j10Field(o) {
+  o = o || {};
+  const mf = document.createElement('math-field'), num = !!o.num, small = num || !!o.small;
+  mf.className = 'func-inp-ce j10-field' + (small ? ' j10-field-s' : ''); mf.setAttribute('translate', 'no');
+  if (o.id) mf.id = o.id; if (o.label) mf.setAttribute('aria-label', o.label); if (o.placeholder) mf.setAttribute('placeholder', o.placeholder);
+  if (o.hint) { mf._hint = String(o.hint); j10HintSet(mf); }
+  mf.style.cssText = 'font-size:' + (small ? 13 : 15) + 'px;padding:' + (small ? '2px 6px' : '4px 8px') + ';border:1px solid var(--border-input);border-radius:6px;background:var(--bg-input);color:var(--text);box-sizing:border-box;min-width:0;' + (o.width ? 'width:' + o.width + ';flex:none;' : 'flex:1;width:100%;');
+  try { mf.mathVirtualKeyboardPolicy = 'manual'; mf.smartFence = false; } catch (e) { /* ältere MathLive */ }
+  const toTex = v => { try { return o.toTex ? o.toTex(String(v)) : j10PlainTex(v); } catch (e) { return String(v); } };
+  const fromTex = () => { let tex = ''; try { tex = mf.getValue('latex'); } catch (e) { tex = mf.value || ''; } try { return o.fromTex ? o.fromTex(tex) : j10TexPlain(tex); } catch (e) { return tex; } };
+  let last = '';
+  mf.plain = () => fromTex();
+  mf.num = () => j10ParseNum(fromTex());
+  mf.setPlain = v => { const t = v == null ? '' : String(v), tex = toTex(t); try { mf.value = tex; } catch (e) { mf.textContent = tex; } last = t; mf._last = fromTex(); };
+  mf.setPlain(o.value == null ? '' : o.value);
+  const commit = () => { const t = fromTex(); if (t === mf._last) return; mf._last = t; last = t; if (o.onChange) o.onChange(t, mf); };
+  mf.addEventListener('focusin', () => { mf._last = fromTex(); mf.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(mf, -1); });
+  mf.addEventListener('focusout', () => { if (mf.style.borderColor === 'rgb(55, 138, 221)' || mf.style.borderColor === '#378ADD') mf.style.borderColor = ''; commit(); });
+  mf.addEventListener('input', () => { if (o.onInput) o.onInput(fromTex(), mf); });
+  mf.addEventListener('change', commit);
+  mf.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    // «|» (Trennstrich in Vektoren und Punkten) als gewöhnliches Zeichen: MathLive würde sonst Betragsstriche bzw. den Befehlsmodus öffnen
+    else if (e.key === '|' && !o.fences) { e.preventDefault(); e.stopPropagation(); try { mf.executeCommand(['insert', '\\mid ']); } catch (x) { /* ohne MathLive */ } }
+  }, true);
+  mf.bad = on => { mf.style.borderColor = on ? '#d9486b' : ''; };
+  return mf;
+}
+
+// Formelfeld vor ein gewöhnliches Zahlenfeld setzen (tr53): Das alte <input> bleibt als Datenträger im Dokument (unsichtbar),
+// sein Wert, seine Ereignisse ('input', 'change') und seine id gelten weiter – der bestehende Code merkt nichts davon.
+// Getippt wird im Formelfeld davor: Komma oder Punkt, Brüche, pi. j10FrontAll() rüstet alle Zahlenfelder der Seitenleiste um,
+// auch solche, die erst später entstehen. Ohne MathLive bleibt alles beim gewöhnlichen Feld.
+function j10Front(inp) {
+  if (!inp || inp._j10f || inp.hidden || inp.type === 'hidden' || inp.closest('[data-plain]') || typeof j10Field !== 'function') return null;
+  const nat = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'), isNum = inp.type === 'number' || inp.getAttribute('data-kb-type') === 'number';
+  const raw = () => nat.get.call(inp), same = (a, b) => isFinite(a) && isFinite(b) && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  const ph = inp.getAttribute('placeholder') || '', wide = inp.style.flex || /%$/.test(inp.style.width);
+  const w = wide ? '' : (inp.style.width || (inp.offsetWidth > 20 ? inp.offsetWidth + 'px' : '70px'));
+  let busy = false, tIn = 0;                                                    // tIn: letzter Tastendruck – während des Tippens wird das Feld nicht von aussen überschrieben
+  const typing = () => document.activeElement === f && Date.now() - tIn < 1500;
+  const push = fin => {
+    tIn = fin ? 0 : Date.now();
+    let v = f.plain();
+    if (isNum) { const x = f.num(); v = isFinite(x) ? String(Math.round(x * 1e10) / 1e10) : ''; if (v === '' && !fin) return; }
+    else v = v.replace(/(\d),(\d)/g, '$1.$2');                                 // Textfeld mit Rechenausdruck («pi/2»): Dezimalkomma als Punkt weitergeben
+    busy = true;
+    try {
+      if (v !== raw()) { nat.set.call(inp, v); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (fin) inp.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally { busy = false; }
+    if (fin) setTimeout(() => { if (!same(f.num(), j10ParseNum(raw())) && f.plain() !== raw()) f.setPlain(raw()); }, 0);   // abgelehnte Eingabe: wieder den gültigen Wert zeigen
+  };
+  const f = j10Field({ num: true, width: w ? (parseFloat(w) < 52 && /px$/.test(w) ? '52px' : w) : '', label: inp.getAttribute('aria-label') || inp.title || '',
+    placeholder: /^[\d\s.,|+\-−]*$/.test(ph) ? ph : '', hint: /^[\d\s.,|+\-−]*$/.test(ph) ? '' : ph, value: raw(),
+    onInput: () => push(false), onChange: () => push(true) });
+  if (inp.title) f.title = inp.title;
+  f.addEventListener('focusout', () => { if (!same(f.num(), j10ParseNum(raw())) && !(f.plain() === raw())) f.setPlain(raw()); });
+  Object.defineProperty(inp, 'value', { configurable: true, get() { return raw(); }, set(v) {
+    nat.set.call(inp, v); if (busy || typing()) return;
+    const nv = raw(); if (!(same(f.num(), j10ParseNum(nv)) || f.plain() === nv)) f.setPlain(nv);
+  } });
+  const dis = () => { f.disabled = inp.disabled; f.style.opacity = inp.disabled ? '.55' : ''; };
+  dis(); try { new MutationObserver(dis).observe(inp, { attributes: true, attributeFilter: ['disabled'] }); } catch (e) { /* ohne Beobachter */ }
+  inp.focus = () => { try { f.focus(); } catch (e) { /* nicht sichtbar */ } }; inp.select = () => {};
+  inp._j10f = f; f._j10src = inp; inp.classList.add('j10-fronted'); inp.setAttribute('tabindex', '-1'); inp.after(f);
+  return f;
+}
+function j10FrontAll(root) {
+  (root || document).querySelectorAll('#sidebar input[type="number"], #sidebar input[type="text"][inputmode="decimal"], #sidebar input.param-val-inp').forEach(x => { if (!x._j10f) j10Front(x); });
+}
+(function () {
+  if (typeof window === 'undefined' || typeof customElements === 'undefined' || !customElements.whenDefined) return;
+  customElements.whenDefined('math-field').then(() => {
+    const start = () => {
+      const sb = document.getElementById('sidebar'); if (!sb) return;
+      let t = 0; const run = () => { t = 0; try { j10FrontAll(); j10HintSync(); } catch (e) { /* Seitenleiste im Umbau */ } };
+      run(); try { new MutationObserver(() => { if (!t) t = requestAnimationFrame(run); }).observe(sb, { childList: true, subtree: true }); } catch (e) { /* ohne Beobachter */ }
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  });
 })();

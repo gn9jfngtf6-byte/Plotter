@@ -93,10 +93,10 @@ const finEl = (tag, cls, txt) => { const e = document.createElement(tag); if (cl
 const finCopy = o => JSON.parse(JSON.stringify(o));
 
 // ── Zustand ──
-function finDefaults() { return { mode: 'line', P: finCopy(FIN_DEF) }; }
+function finDefaults() { return { mode: 'line', P: finCopy(FIN_DEF), card: null }; }       // card: Rechenweg als Karte – null: automatisch, wenn Platz ist (44_stat_card.js)
 const FIN = Object.assign(finDefaults(), { hover: -1, hoverCal: null, calNext: 'd1', hits: [], ui: null, anim: null });
 
-function finCapture() { return finCopy({ mode: FIN.mode, P: FIN.P }); }
+function finCapture() { return finCopy({ mode: FIN.mode, P: FIN.P, card: FIN.card === true ? true : FIN.card === false ? false : null }); }
 function finSanitizeP(mode, src) {
   const P = finCopy(FIN_DEF[mode]);
   if (!src || typeof src !== 'object') return P;
@@ -132,8 +132,9 @@ function finApply(s) {
   if (s && typeof s === 'object') {
     if (FIN_MODES.some(m => m[0] === s.mode)) d.mode = s.mode;
     FIN_MODES.forEach(([id]) => { d.P[id] = finSanitizeP(id, s.P && s.P[id]); });
+    d.card = s.card === true ? true : s.card === false ? false : null;
   }
-  FIN.mode = d.mode; FIN.P = d.P; FIN.hover = -1; FIN.hoverCal = null; FIN.calNext = 'd1';
+  FIN.mode = d.mode; FIN.P = d.P; FIN.card = d.card; FIN.hover = -1; FIN.hoverCal = null; FIN.calNext = 'd1';
   finRefreshUI(); finRedraw();
 }
 function finRedraw() { if (typeof scheduleDraw === 'function') scheduleDraw(); }
@@ -162,17 +163,19 @@ function finBuildUI() {
   ui.sel.addEventListener('change', () => { FIN.mode = ui.sel.value; FIN.hover = -1; FIN.hoverCal = null; FIN.calNext = 'd1'; finRefreshUI(); finRedraw(); finCommit(); });
   const lab = finEl('div', 'subpanel-label', 'Ansicht'); lab.style.marginTop = '0';
   ui.desc = finEl('div', 'act-hint'); ui.desc.style.cssText = 'margin:6px 2px 8px;';
-  ui.params = finEl('div', 'alg-opts'); ui.extra = finEl('div'); ui.links = finEl('div');
-  body.append(lab, ui.sel, ui.desc, ui.params, ui.extra, ui.links);
+  ui.params = finEl('div', 'alg-opts'); ui.extra = finEl('div'); ui.links = finEl('div'); ui.cardBox = finEl('div');
+  body.append(lab, ui.sel, ui.desc, ui.params, ui.extra, ui.cardBox, ui.links);
+  if (typeof FIN_CARD !== 'undefined') FIN_CARD.check(ui.cardBox);                  // Abschnitt «Rechenweg» (53_fin_card.js)
   const det = finEl('details', 'geo-box td-sec');
   det.append(finEl('summary', null, 'Export'));
   const ac = finEl('div', 'ex-actions');
-  ui.bj = finEl('button', null, '📷 JPEG'); ui.bl = finEl('button', 'ex-primary', 'LaTeX'); ui.bc = finEl('button', null, 'Kopieren');
-  ac.append(ui.bj, ui.bl, ui.bc);
+  ui.bj = finEl('button', null, '📷 JPEG'); ui.bl = finEl('button', 'ex-primary', 'LaTeX (Bild)'); ui.br = finEl('button', null, 'LaTeX (Rechenweg)'); ui.bc = finEl('button', null, 'Kopieren');
+  ac.append(ui.bj, ui.bl, ui.br, ui.bc);
   ui.ta = finEl('textarea', 'ex-out'); ui.ta.readOnly = true; ui.ta.placeholder = 'LaTeX-Code (TikZ) erscheint hier…'; ui.msg = finEl('div', 'ex-msg');
   det.append(ac, ui.ta, ui.msg); body.appendChild(det);
   ui.bj.addEventListener('click', () => { if (typeof exportJPEG === 'function') exportJPEG(); });
   ui.bl.addEventListener('click', finMakeLatex); ui.bc.addEventListener('click', finCopyLatex);
+  ui.br.addEventListener('click', () => { try { ui.ta.value = FIN_CARD.latex(); } catch (e) { ui.ta.value = '% Fehler beim Erzeugen: ' + e.message; } });
   finRefreshUI();
 }
 function finBtn(txt, fn, title) { const b = finEl('button', null, txt); b.type = 'button'; if (title) b.title = title; b.addEventListener('click', fn); return b; }
@@ -183,7 +186,7 @@ function finShowVal(c, v) {
 function finRefreshUI() {
   const ui = FIN.ui; if (!ui) return;
   const m = FIN.mode, P = FIN.P[m];
-  ui.sel.value = m;
+  ui.sel.value = m; if (typeof FIN_CARD !== 'undefined') FIN_CARD.syncCheck();
   const d = FIN_DESC[m]; ui.desc.replaceChildren(finEl('div', null, d[1])); if (typeof envHint === 'function') envHint('fin', d[0], () => FIN.S);   // Hinweis als Überschrift über dem Bild
   ui.params.replaceChildren();
   finControls(m, P).forEach(c => {
@@ -204,9 +207,9 @@ function finRefreshUI() {
       row.append(lb, sel); ui.params.appendChild(row);
     } else if (c.t === 'num') {
       const lb = finEl('label', null, c.l); lb.setAttribute('for', id);
-      const inp = finEl('input'); inp.type = 'number'; inp.id = id; inp.min = c.min; inp.max = c.max; inp.step = c.step; inp.value = String(Math.round(P[c.k] * 100) / 100); inp.style.width = '110px';
-      inp.addEventListener('input', () => { const x = parseFloat(inp.value); if (isFinite(x)) { P[c.k] = Math.max(c.min, Math.min(c.max, x)); finFix(m); finRedraw(); } });
-      inp.addEventListener('change', () => { const x = parseFloat(inp.value); if (isFinite(x)) P[c.k] = Math.max(c.min, Math.min(c.max, x)); changed(false); });
+      const inp = j10Field({ num: true, id, width: '110px', label: c.l, value: String(Math.round(P[c.k] * 100) / 100),
+        onInput: (tx, el) => { const x = el.num(); if (isFinite(x)) { P[c.k] = Math.max(c.min, Math.min(c.max, x)); finFix(m); finRedraw(); } },
+        onChange: (tx, el) => { const x = el.num(); if (isFinite(x)) P[c.k] = Math.max(c.min, Math.min(c.max, x)); changed(false); } });
       row.append(lb, inp); ui.params.appendChild(row);
     } else if (c.t === 'range') {
       const wrap = finEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
@@ -236,10 +239,10 @@ function finRefreshExtra() {
       row.addEventListener('mouseenter', () => { FIN.hover = i; finRedraw(); }); row.addEventListener('mouseleave', () => { FIN.hover = -1; finRedraw(); });
       const ts = finEl('select'); for (let t = 0; t <= P.N; t++) { const o = finEl('option', null, String(P.years ? P.startYear + t : t)); o.value = String(t); ts.appendChild(o); } ts.value = String(z.t);
       ts.addEventListener('change', () => { z.t = parseInt(ts.value, 10); finRedraw(); finCommit(); });
-      const inp = finEl('input'); inp.type = 'number'; inp.step = 100; inp.value = String(Math.round(z.a * 100) / 100); inp.title = 'positiv: Einzahlung, negativ: Auszahlung'; inp.style.width = '100%';
-      if (P.solve && P.xi === i) { inp.disabled = true; inp.value = ''; inp.placeholder = 'x gesucht'; inp.title = 'gesuchte Zahlung x'; }
-      inp.addEventListener('input', () => { const x = parseFloat(inp.value); if (isFinite(x)) { z.a = Math.max(-1e9, Math.min(1e9, x)); finRedraw(); } });
-      inp.addEventListener('change', () => finCommit());
+      const xs = P.solve && P.xi === i;
+      const inp = j10Field({ num: true, label: 'Zahlung', value: xs ? '' : String(Math.round(z.a * 100) / 100), hint: xs ? 'x gesucht' : '',
+        onInput: (tx, el) => { const x = el.num(); if (isFinite(x)) { z.a = Math.max(-1e9, Math.min(1e9, x)); finRedraw(); } }, onChange: () => finCommit() });
+      inp.title = xs ? 'gesuchte Zahlung x' : 'positiv: Einzahlung, negativ: Auszahlung'; if (xs) { inp.disabled = true; inp.style.opacity = '.6'; }
       row.append(ts, inp);
       if (P.solve) { const rb = finEl('input'); rb.type = 'radio'; rb.name = 'fin-xi'; rb.checked = P.xi === i; rb.title = 'diese Zahlung ist gesucht (x)'; rb.addEventListener('change', () => { P.xi = i; finRefreshExtra(); finRedraw(); finCommit(); }); row.appendChild(rb); } else row.appendChild(finEl('span'));
       const del = finBtn('×', () => { P.pay.splice(i, 1); finFix('line'); finRefreshExtra(); finRedraw(); finCommit(); }, 'Zahlung entfernen'); del.style.padding = '2px 8px';
@@ -249,7 +252,7 @@ function finRefreshExtra() {
     ar.append(finBtn('+ Einzahlung', () => finAddPay(1)), finBtn('+ Auszahlung', () => finAddPay(-1)));
     box.appendChild(ar);
     const pl = finEl('div'); pl.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;';
-    const ps = finEl('select'); const o0 = finEl('option', null, 'Beispiel laden …'); o0.value = ''; ps.appendChild(o0);
+    const ps = finEl('select'); const o0 = finEl('option', null, 'Beispiel wählen …'); o0.value = ''; ps.appendChild(o0);
     FIN_PRESETS.forEach(([id, nm]) => { const o = finEl('option', null, nm); o.value = id; ps.appendChild(o); });
     ps.addEventListener('change', () => { const pr = FIN_PRESETS.find(q => q[0] === ps.value); if (!pr) return; Object.assign(P, finCopy(pr[2])); P.solve = false; finFix('line'); finRefreshUI(); finRedraw(); finCommit(); });
     pl.appendChild(ps); box.appendChild(pl);
@@ -266,9 +269,9 @@ function finRefreshExtra() {
       ds.addEventListener('change', () => { z.d = parseInt(ds.value, 10); finRedraw(); finCommit(); });
       const ms = finEl('select'); ms.title = 'Monat'; FIN_MON.forEach((nm, k) => { const o = finEl('option', null, nm); o.value = String(k + 1); ms.appendChild(o); }); ms.value = String(z.m);
       ms.addEventListener('change', () => { z.m = parseInt(ms.value, 10); finFix('mline'); finRefreshExtra(); finRedraw(); finCommit(); });
-      const inp = finEl('input'); inp.type = 'number'; inp.step = 100; inp.value = String(Math.round(z.a * 100) / 100); inp.title = 'positiv: Einzahlung, negativ: Auszahlung'; inp.style.width = '100%';
-      inp.addEventListener('input', () => { const x = parseFloat(inp.value); if (isFinite(x)) { z.a = Math.max(-1e9, Math.min(1e9, x)); finRedraw(); } });
-      inp.addEventListener('change', () => finCommit());
+      const inp = j10Field({ num: true, label: 'Zahlung', value: String(Math.round(z.a * 100) / 100),
+        onInput: (tx, el) => { const x = el.num(); if (isFinite(x)) { z.a = Math.max(-1e9, Math.min(1e9, x)); finRedraw(); } }, onChange: () => finCommit() });
+      inp.title = 'positiv: Einzahlung, negativ: Auszahlung';
       const del = finBtn('×', () => { P.pay.splice(i, 1); FIN.anim = null; finRefreshExtra(); finRedraw(); finCommit(); }, 'Zahlung entfernen'); del.style.padding = '2px 8px';
       row.append(ds, ms, inp, del); box.appendChild(row);
     });
@@ -276,7 +279,7 @@ function finRefreshExtra() {
     ar.append(finBtn('+ Einzahlung', () => finAddPayM(1)), finBtn('+ Auszahlung', () => finAddPayM(-1)));
     box.appendChild(ar);
     const pl = finEl('div'); pl.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:8px;';
-    const ps = finEl('select'); const o0 = finEl('option', null, 'Beispiel laden …'); o0.value = ''; ps.appendChild(o0);
+    const ps = finEl('select'); const o0 = finEl('option', null, 'Beispiel wählen …'); o0.value = ''; ps.appendChild(o0);
     FIN_PRESETS_M.forEach(([id, nm]) => { const o = finEl('option', null, nm); o.value = id; ps.appendChild(o); });
     ps.addEventListener('change', () => { const pr = FIN_PRESETS_M.find(q => q[0] === ps.value); if (!pr) return; FIN.anim = null; Object.assign(P, finCopy(pr[2])); finFix('mline'); finRefreshUI(); finRedraw(); finCommit(); });
     pl.appendChild(ps); box.appendChild(pl);
@@ -365,9 +368,12 @@ function finDraw(w, h) {
   ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, w, h);
   try { if (typeof clearMathLabelOverlay === 'function') clearMathLabelOverlay(); } catch (e) {}
-  const S = finBuildScene(w, h, finCtx(w, h));
+  // Rechenweg-Karte (53_fin_card.js): Das Bild nutzt den Platz daneben (breites Fenster) bzw. darüber (schmales Fenster)
+  const hasC = typeof FIN_CARD !== 'undefined', w1 = w - (hasC ? FIN_CARD.dock(w) : 0), h1 = h - (hasC ? FIN_CARD.dockH(w, h) : 0);
+  if (hasC) FIN_CARD.render(w, h);
+  const S = finBuildScene(w1, h1, finCtx(w1, h1));
   FIN.hits = S.hits; FIN.S = S;
-  statPaint(S, w, h);
+  statPaint(S, w1, h1);
   if (typeof drawLaserPointer === 'function') drawLaserPointer();
 }
 

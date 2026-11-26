@@ -322,15 +322,19 @@ const AlgCore = (function () {
       info.steps.push({ label: 'Zusammenfassen', tex: R });
     } else if (L.length === 3 && pEq(L[0], L[1]) && pEq(L[1], L[2]) && L[0].length === 2) {
       info.kind = 'cube';
-      let a = L[0][0], b = L[0][1];
-      if (a.c[0] < 0) { a = { c: qneg(a.c), m: a.m }; b = { c: qneg(b.c), m: b.m }; }
+      let a = L[0][0], b = L[0][1], lead = '';
+      // ungerade Hochzahl: das Vorzeichen darf nicht einfach wegfallen
+      if (a.c[0] < 0 && b.c[0] >= 0) { const t = a; a = b; b = t; }                                   // (−x + 2)³ = (2 − x)³
+      else if (a.c[0] < 0) { a = { c: qneg(a.c), m: a.m }; b = { c: qneg(b.c), m: b.m }; lead = '-'; }   // (−x − 2)³ = −(x + 2)³
       const neg = b.c[0] < 0; b = tpos(b);
       info.sq = { a, b, neg };
       const aT = termParTex(a), bT = termParTex(b), sg = neg ? ' - ' : ' + ';
       info.steps.push({ label: neg ? 'Binomische Formel für die dritte Potenz' : 'Binomische Formel für die dritte Potenz', tex: neg ? '(a-b)^3 = a^3 - 3a^2b + 3ab^2 - b^3' : '(a+b)^3 = a^3 + 3a^2b + 3ab^2 + b^3' });
       const plain3 = isSimpleTerm(a) && isSimpleTerm(b);
       if (!plain3) info.steps.push({ label: 'Wähle', tex: 'a = ' + termMag(a, true) + ',\\quad b = ' + termMag(b, true) });
-      if (!plain3) info.steps.push({ label: 'Einsetzen', tex: aT + '^{3}' + sg + '3\\cdot ' + aT + '^{2}\\cdot ' + bT + (neg ? ' + ' : ' + ') + '3\\cdot ' + aT + '\\cdot ' + bT + '^{2}' + sg + bT + '^{3}' });
+      const ein3 = aT + '^{3}' + sg + '3\\cdot ' + aT + '^{2}\\cdot ' + bT + ' + 3\\cdot ' + aT + '\\cdot ' + bT + '^{2}' + sg + bT + '^{3}';
+      if (lead) info.steps.push({ label: 'Einsetzen', tex: srcTex + ' = -(' + polyTex([a, neg ? { c: qneg(b.c), m: b.m } : b]) + ')^{3} = -\\left(' + ein3 + '\\right)' });
+      else if (!plain3) info.steps.push({ label: 'Einsetzen', tex: ein3 });
       info.steps.push({ label: 'Ausrechnen', tex: R });
     } else {
       info.kind = L.length >= 3 ? 'multi' : 'none';
@@ -945,20 +949,18 @@ const AlgCore = (function () {
     let a = pw.p[0], b = pw.p[1];
     const row = pascalRow(n);
     out.row = row;
-    const aT = termParTex(tpos(a)), bT = termParTex(tpos(b));
     const sgnA = a.c[0] < 0, sgnB = b.c[0] < 0;
     out.steps.push({ label: 'Binomischer Lehrsatz', tex: '(a+b)^{' + n + '} = ' + row.map((c, k) => (c === 1 ? '' : c) + (n - k > 0 ? 'a' + (n - k > 1 ? '^{' + (n - k) + '}' : '') : '') + (k > 0 ? 'b' + (k > 1 ? '^{' + k + '}' : '') : '')).join(' + ') });
-    out.steps.push({ label: 'Wähle', tex: 'a = ' + polyTex([tpos(a)]) + ',\\quad b = ' + polyTex([tpos(b)]) });
+    out.steps.push({ label: 'Wähle', tex: 'a = ' + polyTex([a]) + ',\\quad b = ' + polyTex([b]) });   // mit Vorzeichen: (2x − 1)ⁿ hat b = −1
     // Einsetzen
-    const subs = row.map((c, k) => (c === 1 ? '' : c + '\\cdot ') + sub(aT, n - k) + sub(bT, k)).map(s => s || '1');
     function sub(base, e) { return e === 0 ? '' : (e === 1 ? base : base + '^{' + e + '}'); }
-    const plain = row.map((c, k) => { let s = c === 1 ? '' : c + '\\cdot '; const parts = []; if (n - k > 0) parts.push(sub(termParTex(a), n - k)); if (k > 0) parts.push(sub(termParTex(b), k)); return s + parts.join('\\cdot '); });
+    const plain = row.map((c, k) => { let s = c === 1 ? '' : c + '\\cdot '; const parts = []; if (n - k > 0) parts.push(sub(sgnA ? '(' + polyTex([a]) + ')' : termParTex(a), n - k)); if (k > 0) parts.push(sub(sgnB ? '(' + polyTex([b]) + ')' : termParTex(b), k)); return s + parts.join('\\cdot '); });
     out.steps.push({ label: 'Einsetzen', tex: '(' + polyTex(pw.p) + ')^{' + n + '} = ' + plain.join(' + ') });
     out.steps.push({ label: 'Ausrechnen', tex: polyTex(poly) });
     out.caption = '(' + polyTex(pw.p) + ')^{' + n + '} = ' + polyTex(poly);
     out.captionTxt = polyTxt(poly);
     out.lineTxt = '(' + polyTxt(pw.p) + ')' + sup(n) + ' = ' + polyTxt(poly);
-    out.fig = figPascal(n, Math.max(n, 6));
+    out.fig = figPascal(n, Math.min(12, Math.max(n + 1, 6)));              // immer eine Zeile mehr als nötig: Sie lässt sich anklicken
     out.fig.n = n; out.fig.row = row;
   }
 
@@ -980,6 +982,12 @@ const AlgCore = (function () {
     const out = processRaw(text, mode, vals, opt);
     if (out && out.steps) out.steps.forEach(st => { st.tex = bigParens(st.tex); });
     if (out && out.caption) out.caption = bigParens(out.caption);
+    return checked(out);
+  }
+  // Kontrolle des Rechenwegs durch eine zweite Rechnung (39c_check.js); fehlt die Datei, bleibt das Ergebnis unverändert
+  function checked(out) {
+    const J = (typeof JCheck !== 'undefined') ? JCheck : (typeof globalThis !== 'undefined' ? globalThis.JCheck : null);
+    if (J && out) { try { J.alg(out); } catch (e) { /* die Kontrolle darf nie stören */ } }
     return out;
   }
 
@@ -987,7 +995,7 @@ const AlgCore = (function () {
     AlgError, q, qadd, qmul, qneg, qinv, qdiv, qsub, qeq, qzero, qnum, qabs, qsgn, qint, qpow, qTex, qTxt, ONE, ZERO,
     pNorm, pConst, pVar, pAdd, pNeg, pSub, pMul, pPow, pScale, pEq, pIsConst, pVars, pDegree, pEval, polyTex, polyTxt, termStr, termMag, termParTex,
     parse, evalAst, parsePoly, structure, expandInfo, factorPolyEx, factorTex, factorSteps, factorTxt, completeSquare, completeSteps,
-    pascalRow, binom, termVal, figBox, figTiles, figSubSquare, figDiffSquares, figCube, figPascal, process, bigParens, sup, mkey, tmul
+    pascalRow, binom, termVal, checked, figBox, figTiles, figSubSquare, figDiffSquares, figCube, figPascal, process, bigParens, sup, mkey, tmul
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AlgCore;

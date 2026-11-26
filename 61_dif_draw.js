@@ -332,7 +332,7 @@ function difTable(S, x, y, cols, rows, fs, hl, hlCol) {
   const L = difTableRows(cols, rows, fs), tw = cols.reduce((a, c) => a + c.w * fs, 0), th = L.reduce((a, r) => a + r.h, 0);
   S.rect(x, y, tw, L[0].h, { fill: ST_B, a: 0.12 });
   let cx = x;
-  cols.forEach((c, j) => { S.rich(cx + c.w * fs / 2, y + L[0].h / 2, c.h, { size: L[0].sizes[j], col: 'T', al: 'c', bs: 'm' }); cx += c.w * fs; });
+  cols.forEach((c, j) => { S.rich(cx + c.w * fs / 2, y + L[0].h / 2, c.h, { size: L[0].sizes[j], col: 'T', al: 'c', bs: 'm', fix: true }); cx += c.w * fs; });
   S.line(x, y + L[0].h, x + tw, y + L[0].h, { col: 'L', lw: 1.2 });
   let yy = y + L[0].h;
   rows.forEach((row, i) => {
@@ -340,7 +340,7 @@ function difTable(S, x, y, cols, rows, fs, hl, hlCol) {
     if (hl === i) S.rect(x, yy, tw, rh, { fill: hlCol || ST_V, a: 0.16 });
     if (i > 0) S.line(x, yy, x + tw, yy, { col: 'G', lw: 1 });
     let c2 = x;
-    cols.forEach((c, j) => { S.rich(c2 + c.w * fs / 2, yy + rh / 2, row[j], { size: L[i + 1].sizes[j], col: (row.col && row.col[j]) || 'T', al: 'c', bs: 'm' }); c2 += c.w * fs; });
+    cols.forEach((c, j) => { S.rich(c2 + c.w * fs / 2, yy + rh / 2, row[j], { size: L[i + 1].sizes[j], col: (row.col && row.col[j]) || 'T', al: 'c', bs: 'm', fix: true }); c2 += c.w * fs; });
     yy += rh;
   });
   S.rect(x, y, tw, th, { stroke: 'L', lw: 1 });
@@ -647,7 +647,9 @@ function difSceneLim(S, W, H, C) {
   });
   if (solo) return;
   // rechts: Zahlenreihen von links und rechts
-  const tr = R[1], nd = v => (isFinite(v) ? difNum(v, 4) : '\\text{n.d.}');
+  // sehr grosse Werte wie in der Karte als Zehnerpotenz (sonst sprengt «-2.6881171418161357e+45» die Spalte)
+  const big = v => { const e = v.toExponential(3).split('e'); return (+e[0]) + '\\cdot10^{' + (+e[1]) + '}'; };
+  const tr = R[1], nd = v => (isFinite(v) ? (Math.abs(v) >= 1e9 ? big(v) : difNum(v, 4)) : '\\text{n.d.}');
   const hs = Dif.LIM_H, rowsL = hs.map(t => { const x = inf ? -1 / t : a - t; return [difNum(x, 4), nd(f(x))]; }), rowsR = hs.map(t => { const x = inf ? 1 / t : a + t; return [difNum(x, 4), nd(f(x))]; });
   const cols = [{ h: 'x', w: 4.2 }, { h: 'f(x)', w: 4.6 }], tw = 8.8;
   const tfs = Math.max(7.5, Math.min(fs, (tr.w - 10) / (2 * tw + 1), (tr.h - fs * 2.2) / (1.85 * (hs.length + 1.6))));

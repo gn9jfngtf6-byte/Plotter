@@ -90,7 +90,7 @@ const statCopy = o => JSON.parse(JSON.stringify(o));
 
 // ── Zustand ──────────────────────────────────────────────────────────
 function statDefaults() {
-  return { mode: 'dice', P: statCopy(STAT_DEF), D: {}, seed: Stat.newSeed(), speed: 3, show: { theory: true, normal: true }, play: null, playStats: { n: 0, stay: 0, swap: 0, nStay: 0, nSwap: 0 } };
+  return { mode: 'dice', P: statCopy(STAT_DEF), D: {}, seed: Stat.newSeed(), speed: 3, show: { theory: true, normal: true, card: null }, play: null, playStats: { n: 0, stay: 0, swap: 0, nStay: 0, nSwap: 0 } };
 }
 const STAT = Object.assign(statDefaults(), { running: false, fx: [], acc: 0, last: 0, raf: 0, histPending: false, ui: null });
 
@@ -159,7 +159,7 @@ function statApply(s) {
     });
     if (Number.isInteger(s.seed) && s.seed > 0) d.seed = s.seed;
     if (Number.isInteger(s.speed) && s.speed >= 0 && s.speed < STAT_SPEEDS.length) d.speed = s.speed;
-    if (s.show && typeof s.show === 'object') { d.show.theory = s.show.theory !== false; d.show.normal = s.show.normal !== false; }
+    if (s.show && typeof s.show === 'object') { d.show.theory = s.show.theory !== false; d.show.normal = s.show.normal !== false; d.show.card = s.show.card === true ? true : s.show.card === false ? false : null; }   // null: Karte automatisch (44_stat_card.js)
     if (s.play && typeof s.play === 'object' && ['pick', 'swap', 'done'].indexOf(s.play.phase) >= 0 && [s.play.car, s.play.pick, s.play.open].every(v => v === undefined || [0, 1, 2].indexOf(v) >= 0)) d.play = s.play;
     if (s.playStats && typeof s.playStats === 'object') ['n', 'stay', 'swap', 'nStay', 'nSwap'].forEach(k => { const v = Number(s.playStats[k]); if (isFinite(v) && v >= 0) d.playStats[k] = Math.floor(v); });
   }
@@ -264,22 +264,25 @@ function statBuildUI() {
   ui.sel = statEl('select'); ui.sel.id = 'stat-mode';
   STAT_MODES.forEach(([id, nm]) => { const o = statEl('option', null, nm); o.value = id; ui.sel.appendChild(o); });
   ui.sel.addEventListener('change', () => { statStopRun(); STAT.fx = []; STAT.mode = ui.sel.value; statD(); statRefreshUI(); statRedraw(); statCommit(); });
-  const lab = statEl('div', 'subpanel-label', 'Experiment'); lab.style.marginTop = '0';
+  const lab = statEl('div', 'subpanel-label', 'Ansicht'); lab.style.marginTop = '0';
   ui.desc = statEl('div', 'act-hint'); ui.desc.style.cssText = 'margin:6px 2px 8px;';
   ui.params = statEl('div', 'alg-opts'); ui.extra = statEl('div');
   ui.btns = statEl('div'); ui.btns.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px;';
   ui.run = statEl('div'); ui.run.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;';
   ui.speedRow = statEl('div', 'settings-row'); ui.speedRow.style.cssText = 'gap:8px;margin-top:8px;';
-  body.append(lab, ui.sel, ui.desc, ui.params, ui.extra, ui.btns, ui.run, ui.speedRow);
+  ui.cardBox = statEl('div');
+  body.append(lab, ui.sel, ui.desc, ui.params, ui.extra, ui.btns, ui.run, ui.speedRow, ui.cardBox);
+  if (typeof STAT_CARD !== 'undefined') STAT_CARD.check(ui.cardBox);                // Abschnitt «Rechenweg» (44_stat_card.js)
   const det = statEl('details', 'geo-box td-sec');
   det.append(statEl('summary', null, 'Export'));
   const ac = statEl('div', 'ex-actions');
-  ui.bj = statEl('button', null, '📷 JPEG'); ui.bl = statEl('button', 'ex-primary', 'LaTeX'); ui.bc = statEl('button', null, 'Kopieren');
-  ac.append(ui.bj, ui.bl, ui.bc);
+  ui.bj = statEl('button', null, '📷 JPEG'); ui.bl = statEl('button', 'ex-primary', 'LaTeX (Bild)'); ui.br = statEl('button', null, 'LaTeX (Rechenweg)'); ui.bc = statEl('button', null, 'Kopieren');
+  ac.append(ui.bj, ui.bl, ui.br, ui.bc);
   ui.ta = statEl('textarea', 'ex-out'); ui.ta.readOnly = true; ui.ta.placeholder = 'LaTeX-Code (TikZ) erscheint hier…'; ui.msg = statEl('div', 'ex-msg');
   det.append(ac, ui.ta, ui.msg); body.appendChild(det);
   ui.bj.addEventListener('click', () => { if (typeof exportJPEG === 'function') exportJPEG(); });
-  ui.bl.addEventListener('click', statMakeLatex); ui.bc.addEventListener('click', statCopyLatex);
+  ui.bl.addEventListener('click', statMakeLatex);
+  ui.br.addEventListener('click', () => { try { ui.ta.value = STAT_CARD.latex(); } catch (e) { ui.ta.value = '% Fehler beim Erzeugen: ' + e.message; } }); ui.bc.addEventListener('click', statCopyLatex);
   statRefreshUI();
 }
 function statBtn(txt, fn, title) { const b = statEl('button', null, txt); b.type = 'button'; if (title) b.title = title; b.addEventListener('click', fn); return b; }
@@ -287,7 +290,7 @@ function statBtn(txt, fn, title) { const b = statEl('button', null, txt); b.type
 function statRefreshUI() {
   const ui = STAT.ui; if (!ui) return;
   const m = STAT.mode, P = STAT.P[m];
-  ui.sel.value = m;
+  ui.sel.value = m; if (typeof STAT_CARD !== 'undefined') STAT_CARD.syncCheck();
   const d = STAT_DESC[m]; ui.desc.replaceChildren(statEl('div', null, d[1])); if (typeof envHint === 'function') envHint('stat', d[0], () => STAT.S);   // Hinweis als Überschrift über dem Bild
   // Einstellungen
   ui.params.replaceChildren();
@@ -388,7 +391,10 @@ function statPaint(S, W, H) {
   const P = algPal(), FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
   const col = (c, fill) => (c === 'W' ? P.bg : c === 'T' ? P.text : c === 'M' ? P.muted : c === 'L' ? P.line : c === 'G' ? (fill ? P.muted : (P.dark ? '#2f343e' : '#e6e8ec')) : c || P.text);
   stAutoClip(S);
-  S.p.forEach(p => {
+  try { stDeclutter(S, W, H); } catch (e) {}                                   // Beschriftungen dürfen nicht übereinanderliegen (41_stat_draw.js)
+  if (typeof lblPause === 'function') lblPause(true);                         // die Szene ist schon geordnet: Aufsicht über einzelne Texte aus
+  let chk = []; try { if (typeof JCheck !== 'undefined') chk = JCheck.sceneNote(S, W, H); } catch (e) { chk = []; }   // Kontrolle der Rechnungen auf der Zeichenfläche (39c_check.js)
+  S.p.concat(chk).forEach(p => {
     ctx.save();
     if (p.clip) { ctx.beginPath(); stClipRects(p.clip).forEach(c => ctx.rect(c[0], c[1], c[2], c[3])); ctx.clip(); }
     ctx.setLineDash(p.dash ? [6, 5] : []);
@@ -418,14 +424,18 @@ function statPaint(S, W, H) {
     }
     ctx.restore();
   });
+  if (typeof lblPause === 'function') lblPause(false);
 }
 function statDraw(w, h) {
   const P = algPal();
   ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.fillStyle = P.bg; ctx.fillRect(0, 0, w, h);
   try { if (typeof clearMathLabelOverlay === 'function') clearMathLabelOverlay(); } catch (e) {}
-  const S = stBuildScene(w, h, statCtx(w, h));
-  statPaint(S, w, h);
+  // Rechenweg-Karte (44_stat_card.js): Das Bild nutzt den Platz daneben (breites Fenster) bzw. darüber (schmales Fenster)
+  const hasC = typeof STAT_CARD !== 'undefined', w1 = w - (hasC ? STAT_CARD.dock(w) : 0), h1 = h - (hasC ? STAT_CARD.dockH(w, h) : 0);
+  if (hasC) STAT_CARD.render(w, h);
+  const S = stBuildScene(w1, h1, statCtx(w1, h1));
+  statPaint(S, w1, h1);
   if (typeof drawLaserPointer === 'function') drawLaserPointer();
 }
 
@@ -556,13 +566,20 @@ const ST_PGF_STYLE = '\\pgfplotsset{jframe/.style={anchor=south west, scale only
   '    samples=201, trig format plots=rad, unbounded coords=jump},\n' +
   '  jcurve/.style={jframe, hide axis}}   % jframe: Rahmen mit Gitter und Skala; jcurve: nur Kurven über einem Rahmen';
 // Szene → TikZ (gemeinsam mit der Finanzmathematik, 52_fin_ui.js)
+// LaTeX der Szene, mit dem Hinweis der Kontrolle, falls eine Rechnung auf der Zeichenfläche nicht stimmt
 function stSceneTex(S, W, H, label, fs0) {
+  const t = stSceneTexRaw(S, W, H, label, fs0); let bad = [];
+  try { if (typeof JCheck !== 'undefined') bad = JCheck.sceneBad(S); } catch (e) { bad = []; }
+  return bad.length ? '\\emph{' + JCheck.MSG + '}\\par\n' + t : t;
+}
+function stSceneTexRaw(S, W, H, label, fs0) {
   const f = v => String(Math.round(v * 1000) / 1000), k = 16 / W, L = [], cols = {};
   const pal = { T: 'black', M: 'black!55', G: 'black!15', L: 'black!70', W: 'white' };   // W: Hintergrund (z.B. Loch im Graphen)
   const cn = c => { if (!c) return 'black'; if (pal[c]) return pal[c]; if (c === '#ffffff') return 'white'; if (!cols[c]) cols[c] = 'stC' + Object.keys(cols).length; return cols[c]; };
   const cl = (v, D) => Math.max(-8 * D, Math.min(9 * D, v)), X = x => f(cl(x, W) * k), Y = y => f((H - cl(y, H)) * k), pt = (x, y) => '(' + X(x) + ',' + Y(y) + ')', lwp = w => f((w || 1) * k * 28.45) + 'pt';   // cl: weit ausserhalb liegende (ohnehin weggeschnittene) Teile begrenzen, sonst «Dimension too large»
   const body = []; let usesPgf = false;
   stAutoClip(S);
+  try { stDeclutter(S, W, H); } catch (e) {}
   let clipKey = '';
   const closeClip = () => { if (clipKey) { body.push('\\end{scope}'); clipKey = ''; } };
   // Kurven desselben Rahmens, die ab Index i0 folgen, bevor etwas anderes in diesem Rahmen gezeichnet wird (Reihenfolge bleibt so gewahrt)
@@ -585,6 +602,8 @@ function stSceneTex(S, W, H, label, fs0) {
       return;
     }
     if (p.t === 'text' && p.rich && !String(p.s).trim()) return;                 // leere Beschriftung
+    // Punkte und Texte weit ausserhalb des Bildes (im Browser unsichtbar) würden das TikZ-Bild auf ein Vielfaches aufblähen
+    if ((p.t === 'circ' || p.t === 'text') && (!String(p.t === 'text' ? p.s : 'x').trim() || p.x < -0.25 * W || p.x > 1.25 * W || p.y < -0.25 * H || p.y > 1.25 * H)) return;
     // Zuschneiden nur, wenn das Element nicht ohnehin ganz in einem der Fenster liegt
     const bx = p.clip ? stItemBox(p) : null, inside = !!bx && stClipRects(p.clip).some(c => bx[0] >= c[0] && bx[2] <= c[0] + c[2] && bx[1] >= c[1] && bx[3] <= c[1] + c[3]);
     const ck = p.clip && !inside && !(p.fgrp && !p.fill) ? stClipRects(p.clip).map(c => [X(c[0]), Y(c[1] + c[3]), X(c[0] + c[2]), Y(c[1])].join(',')).join(';') : '';

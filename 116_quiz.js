@@ -13,7 +13,7 @@
 const QUIZ_ENVS = {
   intro: ['map', 'def', 'app'], lin: ['par', 'two', 'sys', 'app', 'perp'],
   quad: ['par', 'vtx', 'zer', 'cmb', 'opt'], pow: ['fam', 'neg', 'root', 'gen', 'eq'],
-  exp: ['grow', 'e', 'log', 'eq', 'pct'], trig: ['circ', 'gen', 'tan', 'rt', 'tri'], inv: ['mirror', 'test', 'calc', 'pairs'],
+  exp: ['grow', 'e', 'log', 'eq', 'pct'], trig: ['circ', 'disc', 'gen', 'tan', 'rt', 'tri'], inv: ['mirror', 'test', 'calc', 'pairs'],
   seq: ['def', 'ari', 'geo', 'sig', 'sum', 'lim', 'ind'], set: ['iv', 'op', 'venn', 'ex'],
   alg: ['expand', 'factor', 'complete', 'binom', 'pow', 'log', 'frac', 'eq', 'sys'], sim: ['map', 'test', 'ray', 'right'],
   '3d': ['pl', 'vec', 'line', 'dot', 'dist', 'sph'],
@@ -58,6 +58,8 @@ body.dark #j10quiz .qz-chip.l3{color:#ff9aae}
 #j10quiz .qz-e{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg-app);font-size:14.5px}
 #j10quiz .qz-e b.ok{color:#2f9e5c}
 #j10quiz .qz-e b.no{color:#d63c5a}
+#j10quiz .qz-way{margin-top:8px;padding:6px 12px 8px;border-radius:10px;border:1px solid var(--border);overflow-x:auto}
+#j10quiz .qz-way .sv{font-size:14px}
 #j10quiz .qz-foot{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--border)}
 #j10quiz .qz-foot .qz-sp{flex:1}
 #j10quiz .qz-foot button{min-height:38px;padding:6px 14px;border-radius:9px;font-size:14px}
@@ -79,6 +81,11 @@ body.dark #j10quiz .qz-chip.l3{color:#ff9aae}
 #j10quiz .qz-rev .qz-l{font-size:14px;margin:2px 0}
 #j10quiz .qz-note{font-size:13px;color:var(--text-muted);margin-top:10px}
 #j10quiz textarea{width:100%;height:46vh;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border-input);border-radius:8px;padding:8px;background:var(--bg-input);color:var(--text);box-sizing:border-box}
+#j10quiz.qz-side{left:auto;width:var(--qzw,420px);padding:0;background:none;align-items:stretch;justify-content:flex-end}
+#j10quiz.qz-side .qz-box{width:100%;height:100%;border-radius:0;border-width:0 0 0 1px;box-shadow:-8px 0 26px rgba(0,0,0,.14)}
+#j10quiz.qz-side .qz-modes{grid-template-columns:1fr}
+body.qz-docked .app{margin-right:var(--qzw,420px)}
+#qz-back{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10050;min-height:42px;padding:8px 18px;border-radius:999px;font-size:15px;font-weight:700;color:#fff;background:var(--accent);border:1px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.28)}
 #quiz-btn{font-weight:700;color:#fff;background:var(--accent);border-color:var(--accent);padding-left:14px;padding-right:14px}
 #quiz-btn:hover{filter:brightness(1.1)}
 .env-hint.eh-bare{display:flow-root}.env-hint.eh-bare .eh-reset{margin-bottom:0}
@@ -108,6 +115,7 @@ function quizBtnSync() {
     b.addEventListener('click', () => quizOpen()); g.appendChild(b);
   }
   b.style.display = quizHas() ? '' : 'none';
+  if (QZ.peek) { const c = quizCur(); if (!c || c.env !== QZ.env || c.view !== QZ.view) quizClose(); }
 }
 
 function quizLoad(env, done) {
@@ -130,7 +138,7 @@ function quizDeal(list) {
   [1, 2, 3].forEach(l => list.filter(q => q.l === l).forEach(q => {
     const iv = QZ.env === 'set' && !q.raw ? quizIv : s => s;
     const opts = 'tf' in q ? [{ t: 'Wahr', ok: q.tf === true }, { t: 'Falsch', ok: q.tf === false }] : quizShuffle(q.a.map((t, k) => ({ t: iv(t), ok: k === 0 })));
-    qs.push({ l: q.l, q: iv(q.q), e: iv(q.e), tf: 'tf' in q, opts, pick: -1, shown: false });
+    qs.push({ l: q.l, q: iv(q.q), e: iv(q.e), tf: 'tf' in q, opts, pick: -1, shown: false, src: q });
   }));
   return qs;
 }
@@ -144,14 +152,42 @@ function quizOpen() {
       QZ.el.addEventListener('click', e => { if (e.target === QZ.el) quizClose(); });
       document.body.appendChild(QZ.el);
     }
-    QZ.el.style.display = 'flex'; quizRender();
+    QZ.peek = false; QZ.el.style.display = 'flex'; quizRender();
   });
 }
-function quizClose() { if (QZ.el) QZ.el.style.display = 'none'; QZ.phase = 'start'; }
+function quizClose() { if (QZ.el) QZ.el.style.display = 'none'; QZ.phase = 'start'; QZ.peek = false; quizLayout(); }
+// Viele Fragen beziehen sich auf das Bild. Darum steht das Quiz auf breiten Fenstern NEBEN dem Bild (rechts angedockt, das Bild
+// rückt zusammen und bleibt bedienbar); «Grosses Fenster» schaltet auf das Fenster in der Mitte um (wird gemerkt). Auf schmalen
+// Fenstern (Handy) füllt das Quiz den Bildschirm; «Bild ansehen» blendet es aus, «Zurück zum Quiz» holt es an derselben Frage wieder.
+const QUIZ_LS_SIDE = 'j10_quiz_side', QUIZ_WIDE = 900;
+function quizWide() { return window.innerWidth >= QUIZ_WIDE; }
+function quizSide() { let v = null; try { v = localStorage.getItem(QUIZ_LS_SIDE); } catch (e) {} return quizWide() && v !== '0'; }
+function quizSetSide(on) { try { localStorage.setItem(QUIZ_LS_SIDE, on ? '1' : '0'); } catch (e) {} quizRender(); }
+function quizLayout() {
+  if (!QZ.el) return;
+  const open = QZ.el.style.display !== 'none', side = open && quizSide(), was = document.body.classList.contains('qz-docked');
+  if (side) document.documentElement.style.setProperty('--qzw', Math.round(Math.max(360, Math.min(520, window.innerWidth * 0.34))) + 'px');
+  QZ.el.classList.toggle('qz-side', side); QZ.el.setAttribute('aria-modal', side ? 'false' : 'true'); document.body.classList.toggle('qz-docked', side);
+  let bk = document.getElementById('qz-back');
+  if (QZ.peek) { if (!bk) { bk = document.createElement('button'); bk.id = 'qz-back'; bk.type = 'button'; bk.textContent = 'Zurück zum Quiz'; bk.addEventListener('click', () => quizPeek(false)); document.body.appendChild(bk); } }
+  else if (bk) bk.remove();
+  if (was !== side) { try { window.dispatchEvent(new Event('resize')); if (typeof scheduleDraw === 'function') scheduleDraw(); } catch (e) {} }
+}
+function quizPeek(on) { if (!QZ.el) return; QZ.peek = !!on; QZ.el.style.display = on ? 'none' : 'flex'; quizLayout(); if (!on) quizRender(); }
+window.addEventListener('resize', () => { if (QZ.el && QZ.el.style.display !== 'none') quizLayout(); });
 function quizStart() { QZ.qs = quizDeal(QZ.src); QZ.i = 0; QZ.phase = 'run'; QZ.tex = false; quizRender(); }
 function quizRestart() { QZ.phase = 'start'; QZ.tex = false; quizRender(); }
 function quizScore(l) { const qs = QZ.qs.filter(q => !l || q.l === l); return [qs.filter(q => q.pick >= 0 && q.opts[q.pick].ok).length, qs.length]; }
 
+// Lösungsweg zu einer Frage: Ein Thema kann ihn liefern (window.QUIZ_WAY[Thema](Frage, Ansicht) → { html, tex } oder null, z. B.
+// Algebra in 34_alg_ui.js: der Rechenweg des Rechenkerns zur Aufgabe in der Frage). Er erscheint nach dem Beantworten unter der
+// Begründung, in der Auswertung und in den Lösungen des Arbeitsblatts.
+function quizWay(src) {
+  if (!src) return null;
+  if (src._way !== undefined) return src._way;
+  let w = null; try { const f = window.QUIZ_WAY && window.QUIZ_WAY[QZ.env]; w = f ? f(src, QZ.view) || null : null; } catch (e) { w = null; }
+  src._way = w; return w;
+}
 function quizRender() {
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const B = (txt, fn, cls) => { const b = E('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
@@ -161,10 +197,13 @@ function quizRender() {
     e.innerHTML = String(src).split(/(\$[^$]+\$[.,;:?!)]+)/).map(part => { const m = /^(\$[^$]+\$)([.,;:?!)]+)$/.exec(part); return m ? '<span class="qz-nb">' + ST.inline(m[1]) + ST.inline(m[2]) + '</span>' : ST.inline(part); }).join('');
     return e;
   };
+  const WAY = q => { const w = quizWay(q.src); if (!w || !w.html) return null; const d = E('div', 'qz-way'); d.setAttribute('translate', 'no'); d.innerHTML = w.html; return d; };
   const box = E('div', 'qz-box'), head = E('div', 'qz-head'), body = E('div', 'qz-body'), foot = E('div', 'qz-foot');
   const ttl = E('div', 'qz-title'); ttl.append('Quiz: '); const tn = E('span', null, QZ.title); tn.setAttribute('translate', 'no'); ttl.append(tn);
   head.append(ttl);
   if (QZ.phase !== 'start') head.append(B('⟲ Neu starten', quizRestart));
+  if (quizWide()) { const side = quizSide(), t = B(side ? 'Grosses Fenster' : 'Neben dem Bild', () => quizSetSide(!side)); t.title = side ? 'Quiz als grosses Fenster in der Mitte zeigen' : 'Quiz rechts neben dem Bild zeigen, damit das Bild sichtbar bleibt'; head.append(t); }
+  else { const t = B('Bild ansehen', () => quizPeek(true)); t.title = 'Quiz ausblenden und das Bild ansehen; die Frage bleibt erhalten'; head.append(t); }
   const x = B('✕', quizClose); x.title = 'Quiz schliessen'; head.append(x);
   box.append(head, body, foot);
   const n = QZ.qs.length || QZ.src.length;
@@ -182,7 +221,7 @@ function quizRender() {
     });
     body.append(lv);
     const modes = E('div', 'qz-modes');
-    [['learn', 'Üben', 'Nach jeder Antwort siehst du, ob sie stimmt, und die Begründung dazu.'], ['exam', 'Prüfung', 'Du beantwortest zuerst alle Fragen. Ausgewertet wird am Schluss.']].forEach(([m, t, d]) => {
+    [['learn', 'Üben', 'Nach jeder Antwort siehst du, ob sie stimmt, die Begründung dazu und, wo es einen gibt, den Lösungsweg.'], ['exam', 'Prüfung', 'Du beantwortest zuerst alle Fragen. Ausgewertet wird am Schluss.']].forEach(([m, t, d]) => {
       const b = B('', () => { QZ.mode = m; quizRender(); }, 'qz-mode' + (QZ.mode === m ? ' sel' : '')); b.append(E('b', null, t), E('span', null, d)); b.setAttribute('aria-pressed', QZ.mode === m ? 'true' : 'false'); modes.append(b);
     });
     body.append(modes);
@@ -202,6 +241,7 @@ function quizRender() {
     body.append(bar, meta, M('div', 'qz-q', q.q), as);
     if (fixed) {
       const ok = q.opts[q.pick].ok, e = E('div', 'qz-e'); e.append(E('b', ok ? 'ok' : 'no', ok ? 'Richtig.' : 'Leider falsch.'), ' ', M('span', null, q.e)); body.append(e);
+      const wy = WAY(q); if (wy) body.append(wy);
     }
     const last = QZ.i === n - 1;
     if (!learn && QZ.i > 0) foot.append(B('‹ Zurück', () => { QZ.i--; quizRender(); }));
@@ -223,17 +263,18 @@ function quizRender() {
       const line = (lab, o) => { const d = E('div', 'qz-l'); d.append(E('b', null, lab), ' ', q.tf ? E('span', null, o.t) : M('span', null, o.t)); return d; };
       if (!ok && q.pick >= 0) rev.append(line('Deine Antwort:', q.opts[q.pick]));
       rev.append(line('Richtig ist:', q.opts.find(o => o.ok)), M('div', 'qz-e', q.e));
+      { const wy = WAY(q); if (wy) rev.append(wy); }
       body.append(rev);
     });
     foot.append(B('LaTeX', () => { QZ.tex = true; quizRender(); }), E('span', 'qz-sp'), B('Schliessen', quizClose), B('⟲ Neu starten', quizRestart, 'qz-go'));
   }
-  QZ.el.replaceChildren(box);
+  QZ.el.replaceChildren(box); quizLayout();
   body.scrollTop = 0;
 }
 
 // Arbeitsblatt mit Lösungen als LaTeX: feste Reihenfolge (nach Stufe), richtige Antwort wechselt die Position
 function quizLatex() {
-  const tx = s => Dif.texInline(s), L = [], sol = [];
+  const tx = s => Dif.texInline(s), L = [], sol = [], way = q => { const w = quizWay(q); return w && w.tex ? '\n\n' + w.tex : ''; };
   L.push('% Quiz «' + QZ.title + '» aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}');
   L.push('\\section*{Quiz: ' + tx(QZ.title) + '}', '\\begin{enumerate}\\sloppy');
   let nr = 0;
@@ -242,10 +283,10 @@ function quizLatex() {
     L.push('\\item[] \\textbf{' + QUIZ_LEVEL[l] + '}'); sol.push('\\item[] \\textbf{' + QUIZ_LEVEL[l] + '}');
     qs.forEach(q => {
       nr++;
-      if ('tf' in q) { L.push('\\item ' + tx(q.q) + ' \\hfill $\\square$ wahr \\quad $\\square$ falsch'); sol.push('\\item ' + (q.tf ? 'wahr' : 'falsch') + ' — ' + tx(q.e)); return; }
+      if ('tf' in q) { L.push('\\item ' + tx(q.q) + ' \\hfill $\\square$ wahr \\quad $\\square$ falsch'); sol.push('\\item ' + (q.tf ? 'wahr' : 'falsch') + ' — ' + tx(q.e) + way(q)); return; }
       const pos = (nr * 7 + 3) % 4, o = q.a.slice(1); o.splice(pos, 0, q.a[0]);
       L.push('\\item ' + tx(q.q) + '\\\\', o.map((t, k) => '(' + 'abcd'[k] + ')~' + tx(t)).join(' \\quad '));
-      sol.push('\\item (' + 'abcd'[pos] + ') — ' + tx(q.e));
+      sol.push('\\item (' + 'abcd'[pos] + ') — ' + tx(q.e) + way(q));
     });
   });
   L.push('\\end{enumerate}', '\\subsection*{Lösungen}', '\\begin{enumerate}');

@@ -1567,12 +1567,19 @@ function drawMathLabel(html, x, y, color, opts) {
   const div = document.createElement('div');
   div.className = 'canvas-math-label';
   div.innerHTML = html;
+  const align = o.align || 'left';
+  const baseline = o.baseline || 'alphabetic';
+  // Rechteck anmelden: liegt die Beschriftung auf einer früheren, rückt sie an den nächsten freien Platz (lblBox in 41_stat_draw.js)
+  try {
+    if (typeof LBL !== 'undefined' && LBL.on) {
+      const sz = measureMathLabel(html, o.fontSize || 11);
+      if (sz) { const x0 = align === 'center' ? x - sz.w / 2 : align === 'right' ? x - sz.w : x, y0 = baseline === 'top' ? y : y - sz.h, d = lblBox(x0, y0, x0 + sz.w, y0 + sz.h); if (!d) return; x += d[0]; y += d[1]; }
+    }
+  } catch (e) {}
   div.style.left = x + 'px';
   div.style.top = y + 'px';
   div.style.color = color || C.anno;
   div.style.fontSize = (o.fontSize || 11) + 'px';
-  const align = o.align || 'left';
-  const baseline = o.baseline || 'alphabetic';
   const tx = align === 'center' ? '-50%' : (align === 'right' ? '-100%' : '0%');
   const ty = baseline === 'top' ? '0%' : '-100%';
   div.style.transform = `translate(${tx}, ${ty})`;
@@ -1628,6 +1635,7 @@ function rectHitsCurve(r) {
 function rectCollides(r) {
   if (placedRects.some(e => r.x < e.x+e.w && r.x+r.w > e.x && r.y < e.y+e.h && r.y+r.h > e.y)) return true;
   if (tickRects.some(e => r.x < e.x+e.w && r.x+r.w > e.x && r.y < e.y+e.h && r.y+r.h > e.y)) return true;
+  if (typeof LBL !== 'undefined' && LBL.on && lblHits([r.x, r.y, r.x + r.w, r.y + r.h], 0)) return true;   // alle schon geschriebenen Texte (41_stat_draw.js)
   return rectHitsCurve(r);
 }
 
@@ -1677,6 +1685,9 @@ function placeLabel(ctx, text, cx, cy, dir, size) {
 // Gemessene Grössen werden gemerkt: dasselbe Label (z.B. «N(1,77 | 0)») kommt bei jedem Neuzeichnen wieder, und
 // jedes Messen erzwingt ein Layout des Dokuments (bei 200 Sonderpunkten sonst ~200 ms pro Bild).
 const _mathLabelSizes = new Map();
+// Sobald die Formelschrift geladen ist, stimmen früher gemessene Grössen nicht mehr (andere Zeichenbreiten): neu messen,
+// sonst rechnet die Kollisionsvermeidung mit falschen Rechtecken und Beschriftungen berühren sich.
+try { if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { _mathLabelSizes.clear(); if (typeof scheduleDraw === 'function') scheduleDraw(); }); } catch (e) {}
 function measureMathLabel(html, fontSize) {
   const ov = document.getElementById('canvas-label-overlay');
   if (!ov || !html) return null;
@@ -1766,10 +1777,15 @@ function gridTickValues(lo, hi, step, maxN) {
   return out;
 }
 
+// draw() öffnet für jedes Bild die Aufsicht über die Beschriftungen (41_stat_draw.js): kein Text darf auf einem anderen liegen
 function draw() {
+  if (typeof lblBegin === 'function') lblBegin();
+  try { return drawFrame(); } finally { if (typeof lblEnd === 'function') lblEnd(); }
+}
+function drawFrame() {
   const { w, h } = setupCanvas();
   if (typeof td3dActive === 'function' && td3dActive()) { td3dDraw(w, h); return; } // 3D-Raum (30_3d_ui.js)
-  if (typeof algActive === 'function' && algActive()) { algDraw(w, h); return; } // Algebra (34_alg_ui.js)
+  if (typeof algActive === 'function' && algActive()) { if (typeof lblEnd === 'function') lblEnd(); algDraw(w, h); return; } // Algebra (34_alg_ui.js): setzt Formeln aus Einzelteilen und ordnet die Felder selbst, daher ohne Aufsicht über die Beschriftungen
   if (typeof statActive === 'function' && statActive()) { statDraw(w, h); return; } // Wahrscheinlichkeit und Statistik (42_stat_ui.js)
   if (typeof kitActive === 'function' && kitActive()) { kitDraw(w, h); return; }                 // Themen aus dem Baukasten (120_kit.js)
   if (typeof finActive === 'function' && finActive()) { finDraw(w, h); return; }   // Finanzmathematik (52_fin_ui.js)
@@ -1788,7 +1804,6 @@ function draw() {
   if (typeof setActive === 'function' && setActive()) { setDraw(w, h); return; }   // Mengen und Intervalle (112_set.js)
   if (typeof probActive === 'function' && probActive()) { probDraw(w, h); return; }   // Stochastik rechnen (113_prob.js)
   const v = isoView || view; // isometrischer View für diesen Frame
-  try { if (window.EGGS) EGGS.onView(v); } catch (e) {} // Easter-Egg: extremes Zoomen (24_eggs.js)
   const axisFontSize = bf(parseInt(document.getElementById('axis-font-size')?.value || 12));
   const fnt = `${axisFontSize}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;
 
@@ -1800,6 +1815,8 @@ function draw() {
   // es befüllt; resetLabels() (erst kurz vor den Punkt-Labels aufgerufen)
   // leert nur placedRects, nicht dieses Raster (s. Kommentar dort).
   resetCurveGrid();
+
+  if (typeof lblReserveEl === 'function') lblReserveEl('func-labels-overlay');   // Beschriftungen nicht unter die Legende der Funktionen
 
   // ── 1. Hintergrund ────────────────────────────────────────────
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
@@ -1988,7 +2005,7 @@ function draw() {
     if (fn.dashed) ctx.setLineDash([]);
 
     // Endpunkt-Marker an den Grenzen des Definitionsbereichs
-    if (fn.domainMin != null || fn.domainMax != null) {
+    if ((fn.domainMin != null || fn.domainMax != null) && !fn.noSpecials) {   // nicht beim Herz aus zwei Funktionsgraphen (24_eggs.js)
       ctx.save();
       [fn.domainMin, fn.domainMax].forEach(bx => {
         if (bx == null) return;

@@ -59,6 +59,26 @@ canvas.addEventListener('pointerleave', e => {
   pointerPos = null;
   scheduleDraw();
 });
+// Pointer überall: Auf der Zeichenfläche wird der Leuchtpunkt gezeichnet (drawLaserPointer). Über allem anderen – Rechenweg-Karten,
+// Lösungswege, Überschrift, Quiz, Seitenleiste – folgt derselbe Punkt als Element im Dokument dem Zeiger. Er fängt keine Klicks ab.
+let laserEl = null;
+function laserDot(x, y) {
+  if (x === null) { if (laserEl) laserEl.style.display = 'none'; return; }
+  if (!laserEl) {
+    laserEl = document.createElement('div'); laserEl.id = 'laser-dot'; laserEl.setAttribute('aria-hidden', 'true');
+    laserEl.style.cssText = 'position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;z-index:2147483000;' +
+      'background:radial-gradient(circle at 36% 36%,rgba(255,200,200,.95) 0 18%,rgba(255,30,30,.95) 19% 100%);box-shadow:0 0 14px 4px rgba(255,32,32,.75),0 0 0 6px rgba(255,30,30,0),0 0 0 7.5px rgba(255,30,30,.5);display:none;';
+    document.body.appendChild(laserEl);
+  }
+  laserEl.style.transform = 'translate(' + x + 'px,' + y + 'px)'; laserEl.style.display = 'block';
+}
+document.addEventListener('pointermove', e => {
+  if (!pointerMode) { if (laserEl && laserEl.style.display !== 'none') laserDot(null); return; }
+  if (!e.isPrimary) return;
+  if (e.target === canvas) laserDot(null); else laserDot(e.clientX, e.clientY);
+}, true);
+document.addEventListener('pointerleave', () => laserDot(null));
+window.addEventListener('blur', () => laserDot(null));
 
 canvas.addEventListener('mousedown', e => {
   e.preventDefault();

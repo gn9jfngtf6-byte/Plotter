@@ -29,6 +29,7 @@ const Ivr = (function () {
   const cfOk = a => (Array.isArray(a) ? a.filter(v => Number.isFinite(Number(v))).slice(0, NMAX).map(v => Math.max(-1e7, Math.min(1e7, Math.round(Number(v))))) : []);
   // Formelsatz
   const M = v => (typeof finRMr === 'function' ? finRMr(Math.round(v) + 0) : String(Math.round(v)));
+  const eM = v => (Math.abs(v - Math.round(v)) < 5e-7 ? '=' : '\\approx ') + M(v);   // gerundete Beträge mit ≈
   const sM = v => (v < 0 ? '-' : '+') + M(Math.abs(v));
   const F = (v, d) => { const s = String(parseFloat((+v).toFixed(d === undefined ? 2 : d))); return s === '-0' ? '0' : s; };
   const pc = (v, d) => F(v, d) + '\\,\\%';
@@ -39,13 +40,13 @@ const Ivr = (function () {
     const B = mk(), n = P.cf.length, K = npv(P.I0, P.cf, P.i), qq = q(P.i);
     B.p('**Abzinsen:** Geld, das erst in $t$ Jahren fliesst, ist heute weniger wert. Jede Zahlung wird darum durch $q^t$ geteilt, mit dem Zinsfaktor $q=1+\\frac{i}{100}$.');
     B.e('q=1+\\frac{' + F(P.i) + '}{100}=' + F(qq, 4), 'b');
-    P.cf.forEach((c, k) => B.e('t=' + (k + 1) + ':\\quad\\frac{' + M(c) + '}{' + F(qq, 4) + '^{' + (k + 1) + '}}=' + M(pv(c, k + 1, P.i)), c < 0 ? 'r' : 'g'));
+    P.cf.forEach((c, k) => B.e('t=' + (k + 1) + ':\\quad\\frac{' + M(c) + '}{' + F(qq, 4) + '^{' + (k + 1) + '}}' + eM(pv(c, k + 1, P.i)), c < 0 ? 'r' : 'g'));
     B.p('**Kapitalwert:** die Summe aller Barwerte, vermindert um die Investition.');
     const terms = P.cf.map((c, k) => sM(pv(c, k + 1, P.i)));
     B.e('K_0=-' + M(P.I0) + terms.slice(0, 3).join(''), 'v'); if (terms.length > 3) B.e('\\qquad' + terms.slice(3, 7).join(''), 'v'); if (terms.length > 7) B.e('\\qquad' + terms.slice(7).join(''), 'v');
     B.e('K_0=' + M(K), 'v');
     B.p('**Entscheid:** Ein positiver Kapitalwert heisst, dass die Investition mehr einbringt als eine Anlage zum Kalkulationszinssatz.');
-    if (n) { B.p('**Annuität:** der Kapitalwert, umgerechnet in einen gleich hohen Betrag am Ende jedes Jahres.'); B.e(P.i ? 'A=K_0\\cdot\\frac{q^n\\cdot(q-1)}{q^n-1}=' + M(K) + '\\cdot\\frac{' + F(qq, 4) + '^{' + n + '}\\cdot ' + F(qq - 1, 4) + '}{' + F(qq, 4) + '^{' + n + '}-1}=' + M(annuity(K, P.i, n)) : 'A=\\frac{K_0}{n}=\\frac{' + M(K) + '}{' + n + '}=' + M(K / n), 'o'); }
+    if (n) { B.p('**Annuität:** der Kapitalwert, umgerechnet in einen gleich hohen Betrag am Ende jedes Jahres.'); B.e(P.i ? 'A=K_0\\cdot\\frac{q^n\\cdot(q-1)}{q^n-1}=' + M(K) + '\\cdot\\frac{' + F(qq, 4) + '^{' + n + '}\\cdot ' + F(qq - 1, 4) + '}{' + F(qq, 4) + '^{' + n + '}-1}\\approx ' + M(annuity(K, P.i, n)) : 'A=\\frac{K_0}{n}=\\frac{' + M(K) + '}{' + n + '}' + eM(K / n), 'o'); }
     B.res(Math.round(K) > 0 ? 'Kapitalwert $K_0=' + M(K) + '$ CHF: Die Investition lohnt sich' : Math.round(K) < 0 ? 'Kapitalwert $K_0=' + M(K) + '$ CHF: Die Investition lohnt sich nicht' : 'Kapitalwert $K_0=0$: Die Investition bringt genau die verlangte Verzinsung');
     return { title: 'Kapitalwert', st: B.st };
   }
@@ -176,9 +177,8 @@ function ivrList(box, api, arr, title, idp) {
   arr.forEach((c, k) => {
     const row = api.el('div', 'settings-row'); row.style.gap = '8px';
     const lb = api.el('label', null, 'Jahr ' + (k + 1)); lb.setAttribute('for', idp + k);
-    const inp = api.el('input'); inp.type = 'number'; inp.id = idp + k; inp.step = 1000; inp.value = String(c); inp.style.width = '110px';
-    const set = () => { const v = parseFloat(inp.value); if (isFinite(v)) arr[k] = Math.max(-1e7, Math.min(1e7, Math.round(v))); };
-    inp.addEventListener('change', () => { set(); api.changed(false); });
+    const inp = j10Field({ num: true, id: idp + k, width: '110px', label: 'Jahr ' + (k + 1), value: String(c),
+      onChange: (t, el) => { const v = el.num(); el.bad(!isFinite(v)); if (!isFinite(v)) return; arr[k] = Math.max(-1e7, Math.min(1e7, Math.round(v))); api.changed(false); if (el.isConnected) el.setPlain(String(arr[k])); } });
     row.append(lb, inp);
     if (arr.length > 1 && k === arr.length - 1) row.appendChild(api.btn('×', () => { arr.pop(); api.changed(true); }, 'Letztes Jahr entfernen'));
     box.appendChild(row);

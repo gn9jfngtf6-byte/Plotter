@@ -298,8 +298,8 @@ function regList(box, api, P) {
   pts.forEach((p, k) => {
     const row = api.el('div', 'settings-row'); row.style.gap = '6px';
     const lb = api.el('label', null, 'P' + (k + 1)); lb.setAttribute('translate', 'no'); lb.style.minWidth = '26px'; lb.setAttribute('for', 'reg-x-' + k);
-    const mkInp = (j, t) => { const inp = api.el('input'); inp.type = 'number'; inp.id = 'reg-' + t + '-' + k; inp.step = 'any'; inp.value = String(p[j]); inp.style.width = '78px'; inp.title = t; inp.setAttribute('aria-label', t + ' P' + (k + 1));
-      inp.addEventListener('change', () => { const v = parseFloat(inp.value); if (isFinite(v)) pts[k][j] = Math.max(-Reg.LIM, Math.min(Reg.LIM, v)); api.changed(false); }); return inp; };
+    const mkInp = (j, t) => { const inp = j10Field({ num: true, id: 'reg-' + t + '-' + k, width: '78px', label: t + ' P' + (k + 1), value: String(p[j]),
+      onChange: (tx, el) => { const v = el.num(); el.bad(!isFinite(v)); if (!isFinite(v)) return; pts[k][j] = Math.max(-Reg.LIM, Math.min(Reg.LIM, v)); api.changed(false); if (el.isConnected) el.setPlain(String(pts[k][j])); } }); inp.title = t; return inp; };
     row.append(lb, mkInp(0, 'x'), mkInp(1, 'y'));
     if (pts.length > 2) row.appendChild(api.btn('×', () => { pts.splice(k, 1); api.changed(true); }, 'Punkt entfernen'));
     det.appendChild(row);

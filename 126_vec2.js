@@ -274,8 +274,8 @@ function v2Coords(box, api, P, keys) {
   keys.forEach(([k, name]) => {
     const row = api.el('div', 'settings-row'); row.style.gap = '6px';
     const lb = api.el('label', null, name); lb.setAttribute('translate', 'no'); lb.style.minWidth = '26px'; lb.setAttribute('for', 'vec2-' + k + '-0');
-    const mkInp = j => { const inp = api.el('input'); inp.type = 'number'; inp.id = 'vec2-' + k + '-' + j; inp.step = '0.5'; inp.value = String(P[k][j]); inp.style.width = '78px'; inp.setAttribute('aria-label', name + (j ? ' y' : ' x'));
-      inp.addEventListener('change', () => { const x = parseFloat(inp.value); if (isFinite(x)) { const q = P[k].slice(); q[j] = Math.max(-V2.LIM, Math.min(V2.LIM, x)); P[k] = q; } api.changed(true); }); return inp; };
+    const mkInp = j => j10Field({ num: true, id: 'vec2-' + k + '-' + j, width: '78px', label: name + (j ? ' y' : ' x'), value: String(P[k][j]),
+      onChange: (t, el) => { const x = el.num(); el.bad(!isFinite(x)); if (!isFinite(x)) return; const q = P[k].slice(); q[j] = Math.max(-V2.LIM, Math.min(V2.LIM, x)); P[k] = q; api.changed(true); } });
     row.append(lb, mkInp(0), mkInp(1)); box.appendChild(row);
   });
 }
