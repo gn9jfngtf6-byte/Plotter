@@ -34,8 +34,11 @@ const FIN_DOCS = {
     d.p('Bei $' + fncP(P.p) + '\\,\\%$ Zins wächst ein Betrag pro Jahr auf das $r$-fache:');
     d.e('r = 1 + \\dfrac{' + fncP(P.p) + '}{100} = ' + rt);
     d.h('Jede Zahlung einzeln umrechnen');
-    d.p('Gesucht ist der Wert ' + when + '. Eine Zahlung, die $k$ Jahre früher liegt, wird $k$-mal aufgezinst (mal $r^{k}$). Liegt sie später, ist $k$ negativ: Sie wird abgezinst.');
-    known.forEach(z => d.e(term(z) + ' ' + fncEq(z.a * Math.pow(q, T - z.t), 2)));
+    const lt = pay.some(z => z.t < T), gt = pay.some(z => z.t > T);
+    if (lt && !gt) d.p('Alle Zahlungen liegen vor dem gesuchten Zeitpunkt oder genau darauf. Jede wird bis dorthin aufgezinst: Liegt sie $k$ Jahre früher, wird sie mit $r^{k}$ multipliziert.');
+    else if (gt && !lt) { d.p('Alle Zahlungen liegen nach dem gesuchten Zeitpunkt oder genau darauf. Jede wird auf ihn abgezinst: Liegt sie $k$ Jahre später, wird sie mit $r^{-k}$ multipliziert, also durch $r^{k}$ geteilt.'); if (T === 0) d.p('Der Wert am Anfang heisst Barwert.'); }
+    else d.p('Gesucht ist der Wert ' + when + '. Eine Zahlung, die $k$ Jahre früher liegt, wird $k$-mal aufgezinst (mal $r^{k}$). Liegt sie später, ist $k$ negativ: Sie wird abgezinst.');
+    known.forEach(z => { d.e(term(z) + ' ' + fncEq(z.a * Math.pow(q, T - z.t), 2)); d.b[d.b.length - 1].hid = 'fin' + z.i; });   // Zeile markiert, wenn auf die Zahlung gezeigt wird
     if (!known.length) d.p('Es gibt noch keine Zahlung. Klicke auf einen Zeitpunkt der Achse.');
     const rest = known.reduce((s, z) => s + z.a * Math.pow(q, T - z.t), 0);
     if (unk) {

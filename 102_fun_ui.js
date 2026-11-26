@@ -18,7 +18,7 @@ const FUN_WIN0 = { x0: null, x1: null, y0: null, y1: null };
 const FUN_SHOW0 = { curve: true, coords: false, vals: true, dots: false, mono: true, pts: true, rel: false, card: true };
 
 function funDefaults() {
-  return { view: 'map', fn: 'x^2-2x', x0: -2, step: 1, n: 7, h: 1, sstep: 0.1, t: 1.5, app: 'fall', xm: 3, win: Object.assign({}, FUN_WIN0), show: Object.assign({}, FUN_SHOW0) };
+  return { view: 'map', fn: 'x^2-2x', sym: '', par: {}, x0: -2, step: 1, n: 7, h: 1, sstep: 0.1, t: 1.5, app: 'fall', xm: 3, win: Object.assign({}, FUN_WIN0), show: Object.assign({}, FUN_SHOW0) };
 }
 const FUN = Object.assign(funDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0, Fx: null });
 function funActive() { return typeof ENV !== 'undefined' && ENV.cur === 'intro'; }
@@ -35,15 +35,18 @@ const funFieldRaw = id => { const inp = $dif(id); return inp ? (inp.getAttribute
 function funSyncFields() {
   const f = $dif('intro-fn-input'); if (!f || !f._mlSetFromRaw) return;
   if (FUN.view === 'app') return;
-  if (f.getAttribute('data-raw') !== FUN.fn && document.activeElement !== f) f._mlSetFromRaw(FUN.fn);
+  const want = FUN.sym || FUN.fn; if (f.getAttribute('data-raw') !== want && document.activeElement !== f) f._mlSetFromRaw(want);
 }
 function funApplyField() {
   const raw = funFieldRaw('intro-fn-input').trim(), err = $dif('intro-err');
   if (!raw) { if (err) err.textContent = ''; return; }
-  const Fx = Fun.mk(raw);
+  // Parameter (63_par.js): Buchstaben ausser x bekommen Schieber, gerechnet wird mit den eingesetzten Werten
+  const ns = typeof Par !== 'undefined' ? Par.names(raw) : [];
+  if (ns.length) { if (raw === FUN.sym) return; Par.sync(FUN.par, ns); }
+  const Fx = Fun.mk(ns.length ? Par.eff(raw, FUN.par) : raw);
   if (!Fx) { if (err) err.textContent = 'Das konnte ich nicht lesen. Erlaubt ist ein Term in x, z.B. x^2-2x, 2x+1, sqrt(x), 1/x, 2^x oder sin(x).'; return; }
-  if (Fx.raw === FUN.fn) return;
-  FUN.fn = Fx.raw; FUN.Fx = null; FUN.win = Object.assign({}, FUN_WIN0);
+  if (Fx.raw === FUN.fn && FUN.sym === (ns.length ? raw : '')) return;
+  FUN.sym = ns.length ? raw : ''; FUN.fn = Fx.raw; FUN.Fx = null; FUN.win = Object.assign({}, FUN_WIN0);
   if (err) err.textContent = '';
   FUN.cardKey = ''; funRefreshUI(); difRedraw(); funCardSoon(); difCommit();
 }
@@ -54,7 +57,7 @@ function funSetupFields() {
     if (inp.shadowRoot) { const st = document.createElement('style'); st.textContent = '.ML__selection{background:var(--_selection-background-color, rgba(55,138,221,0.25)) !important;}'; inp.shadowRoot.appendChild(st); }
     inp._mlSetFromRaw = raw => { let latex = ''; try { latex = (raw && raw.trim()) ? rawToLatex(raw) : ''; } catch (ex) { latex = ''; } inp.setAttribute('data-raw', raw || ''); inp.value = latex; if (typeof _mlMoveCursorToEnd === 'function') _mlMoveCursorToEnd(inp); };
     if (typeof mlPrewarmFocus === 'function') mlPrewarmFocus(inp);
-    inp.addEventListener('focusin', () => { inp.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(inp, -1); try { inp.select(); } catch (e) {} });
+    inp.addEventListener('focusin', () => { inp.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(inp, -1); mlFocusSelect(inp); });
     inp.addEventListener('focusout', () => { inp.style.borderColor = ''; setTimeout(funApplyField, 0); });
     inp.addEventListener('input', () => { let raw; try { raw = asciiMathToRaw(inp.getValue('ascii-math')); } catch (ex) { return; } inp.setAttribute('data-raw', raw); inp.style.borderColor = ''; });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
@@ -62,9 +65,21 @@ function funSetupFields() {
   funSyncFields();
 }
 
+// Schieber bewegt: Term mit den neuen Werten
+function funParMove(commit) {
+  if (!FUN.sym) return; const Fx = Fun.mk(Par.eff(FUN.sym, FUN.par)), er = $dif('intro-err');
+  if (Fx) { FUN.fn = Fx.raw; FUN.Fx = null; FUN.cardKey = ''; if (er) er.textContent = ''; } else if (er) er.textContent = 'Mit diesen Werten ist die Funktion nirgends definiert.';
+  difRedraw(); funCardSoon(); if (commit) difCommit();
+}
 // ── Rechenweg-Karte ──
 function funWinNow() { const m = FUN.S && FUN.S.maps.main; return m ? m.win : { x0: -4, x1: 4, y0: -3, y1: 5 }; }
 function funCardDoc() {
+  const r = funCardDoc0();
+  if (!r || !r.d || !FUN.sym || FUN.view === 'app' || typeof Par === 'undefined') return r;
+  const d = Dif.DOC(); let tx = ''; try { tx = Dif.tex(miParseRaw(FUN.fn)); } catch (e) { tx = FUN.fn; }   // zuerst die eingesetzten Werte nennen
+  d.b = [Par.note(FUN.sym, tx, FUN.par)].concat(r.d.b); return Object.assign({}, r, { d });
+}
+function funCardDoc0() {
   try {
     const v = FUN.view, Fx = funFx();
     if (v === 'map') return { t: 'Rechenweg: Wertetabelle', d: Fun.mapDoc(Fx, FUN.x0, FUN.step, FUN.n) };
@@ -91,7 +106,7 @@ function funCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function funCapture() { return difCopy({ view: FUN.view, fn: FUN.fn, x0: FUN.x0, step: FUN.step, n: FUN.n, h: FUN.h, sstep: FUN.sstep, t: FUN.t, app: FUN.app, xm: FUN.xm, win: FUN.win, show: FUN.show }); }
+function funCapture() { return difCopy({ view: FUN.view, fn: FUN.fn, sym: FUN.sym, par: FUN.par, x0: FUN.x0, step: FUN.step, n: FUN.n, h: FUN.h, sstep: FUN.sstep, t: FUN.t, app: FUN.app, xm: FUN.xm, win: FUN.win, show: FUN.show }); }
 function funApply(s) {
   const d = funDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; };
   if (s && typeof s === 'object') {
@@ -106,6 +121,9 @@ function funApply(s) {
       if (a !== null && b !== null && c !== null && e !== null && b > a && e > c) d.win = { x0: a, x1: b, y0: c, y1: e };
     }
     if (s.show && typeof s.show === 'object') Object.keys(FUN_SHOW0).forEach(k => { if (k in s.show) d.show[k] = !!s.show[k]; });
+  }
+  if (s && typeof s === 'object' && typeof Par !== 'undefined' && typeof s.sym === 'string' && s.sym.length < 300 && Par.names(s.sym).length) {
+    d.par = Par.clean(s.par); Par.sync(d.par, Par.names(s.sym)); const Fx = Fun.mk(Par.eff(s.sym, d.par)); if (Fx) { d.sym = s.sym; d.fn = Fx.raw; }
   }
   FUN.anim = null; FUN.drag = null; FUN.Fx = null;
   Object.keys(d).forEach(k => { FUN[k] = d[k]; });
@@ -186,6 +204,8 @@ function funRefreshUI() {
   const d = FUN_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('intro', d[0], () => FUN.S);   // Hinweis als Überschrift über dem Bild
   const showF = v !== 'app';
   ['intro-f-row', 'intro-field-head'].forEach(id => { const e = $dif(id); if (e) e.style.display = showF ? '' : 'none'; });
+  { let pb = $dif('intro-par'); const er = $dif('intro-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'intro-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }   // Schieber für Parameter (63_par.js)
+    if (pb && typeof Par !== 'undefined') Par.ui(pb, FUN.par, showF && FUN.sym ? Par.names(FUN.sym) : [], () => funParMove(false), () => funParMove(true)); }
   funSyncFields();
   ui.ex.replaceChildren(Object.assign(difEl('option', null, v === 'app' ? 'Anwendung wählen …' : 'Beispiel wählen …'), { value: '' }));
   const exs = v === 'app' ? Fun.APPS.map(a => a.name) : FUN_EX.map(p => p[1]);
@@ -193,7 +213,7 @@ function funRefreshUI() {
   ui.ex.onchange = () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return; const k = +i;
     if (v === 'app') { FUN.app = Fun.APPS[k].id; FUN.xm = Fun.APPS[k].x0; }
-    else { FUN.fn = FUN_EX[k][0]; }
+    else { FUN.fn = FUN_EX[k][0]; FUN.sym = ''; }
     FUN.Fx = null; FUN.anim = null; FUN.win = Object.assign({}, FUN_WIN0); const er = $dif('intro-err'); if (er) er.textContent = '';
     funSyncFields(); FUN.cardKey = ''; funRefreshUI(); difRedraw(); funCardSoon(); difCommit();
   };

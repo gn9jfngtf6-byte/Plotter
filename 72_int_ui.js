@@ -45,7 +45,7 @@ const ITG_PAIRS = [['x^2', 'x+2', -1, 2], ['x^2', '2*x', 0, 2], ['x^3', 'x', -1,
 const ITG_WIN0 = { x0: null, x1: null, y0: null, y1: null };
 const ITG_SHOW0 = { lower: true, upper: true, shade: true, tangent: true, fill: true, anti: true, family: false, card: true };
 
-function itgDefaults() { return { view: 'sum', raw: 'x^2', rawG: 'x+2', mode: 'axis', a: 0, b: 2, n: 6, x: 1.5, rotN: 12, pu: 'x', pv: 'exp(x)', pa: 0.5, pb: 1.5, pt: 1, pex: 0, sf: 'cos(x)', sg: 'x^2', sa: 0, sb: 1.5, sn: 6, st: 0.8, sm: 0, win: Object.assign({}, ITG_WIN0), show: Object.assign({}, ITG_SHOW0) }; }
+function itgDefaults() { return { view: 'sum', raw: 'x^2', rawG: 'x+2', sym: '', symG: '', par: {}, mode: 'axis', a: 0, b: 2, n: 6, x: 1.5, rotN: 12, pu: 'x', pv: 'exp(x)', pa: 0.5, pb: 1.5, pt: 1, pex: 0, sf: 'cos(x)', sg: 'x^2', sa: 0, sb: 1.5, sn: 6, st: 0.8, sm: 0, win: Object.assign({}, ITG_WIN0), show: Object.assign({}, ITG_SHOW0) }; }
 const ITG = Object.assign(itgDefaults(), { F: null, G: null, U: null, V: null, SF: null, SG: null, ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
 
 function itgActive() { return typeof ENV !== 'undefined' && ENV.cur === 'int'; }
@@ -58,8 +58,9 @@ function itgFixRange() {
   const c = [[0, 2], [1, 3], [0, 1], [-1, 1], [1, 4], [0, 3.1416], [2, 5], [-2, 0]].find(([a, b]) => itgFiniteOn(F, a, b));
   if (c) { ITG.a = c[0]; ITG.b = c[1]; }
 }
-function itgSetFn(raw, keep, ab) {
+function itgSetFn(raw, keep, ab, sym) {
   const F = Dif.makeFn(raw);
+  ITG.sym = sym || '';                                                   // Term mit Parametern (63_par.js)
   ITG.F = F; ITG.cardKey = '';
   if (F) {
     ITG.raw = F.raw;
@@ -89,11 +90,28 @@ function itgSetSub(rawF, rawG) {
 function itgSubOk() { return !!(ITG.SF && ITG.SG); }
 // Hat die aktuelle Ansicht, was sie zum Zeichnen braucht?
 function itgViewOk() { return ITG.view === 'pi' ? itgPiOk() : ITG.view === 'sub' ? itgSubOk() : !!ITG.F; }
-function itgSetG(raw) { const G = Dif.makeFn(raw); ITG.G = G; ITG.cardKey = ''; if (G) ITG.rawG = G.raw; return !!G; }
+function itgSetG(raw, sym) { const G = Dif.makeFn(raw); ITG.symG = sym || ''; ITG.G = G; ITG.cardKey = ''; if (G) ITG.rawG = G.raw; return !!G; }
+// Parameter in f und g (63_par.js): gemeinsame Schieber, gerechnet wird mit den eingesetzten Werten
+const itgParOn = () => typeof Par !== 'undefined';
+function itgParNames() { if (!itgParOn()) return []; const s = new Set(Par.names(ITG.sym || '').concat(ITG.symG ? Par.names(ITG.symG) : [])); return [...s].sort(); }
+function itgSetInput(raw, keep, ab) {
+  const ns = itgParOn() ? Par.names(raw) : []; if (!ns.length) { const ok = itgSetFn(raw, keep, ab); if (itgParOn()) Par.sync(ITG.par, itgParNames()); return ok; }
+  ITG.sym = raw; Par.sync(ITG.par, itgParNames()); return itgSetFn(Par.eff(raw, ITG.par), keep, ab, raw);
+}
+function itgSetGInput(raw) {
+  const ns = itgParOn() ? Par.names(raw) : []; if (!ns.length) { const ok = itgSetG(raw); if (itgParOn()) Par.sync(ITG.par, itgParNames()); return ok; }
+  ITG.symG = raw; Par.sync(ITG.par, itgParNames()); return itgSetG(Par.eff(raw, ITG.par), raw);
+}
+function itgParMove(commit) {
+  if (ITG.sym) itgSetFn(Par.eff(ITG.sym, ITG.par), true, null, ITG.sym);
+  if (ITG.symG) itgSetG(Par.eff(ITG.symG, ITG.par), ITG.symG);
+  const er = $dif('itg-err'); if (er) er.textContent = ITG.F ? '' : 'Mit diesen Werten ist die Funktion nirgends definiert.';
+  difRedraw(); itgCardSoon(); if (commit) difCommit();
+}
 const itgFieldRaw = id => { const inp = $dif(id); return inp ? (inp.getAttribute('data-raw') || '') : ''; };
 function itgSyncFields() {
   const f = $dif('itg-fn-input'), g = $dif('itg-g-input'), pi = ITG.view === 'pi', sb = ITG.view === 'sub';
-  const fr = pi ? ITG.pu : sb ? itgXtoU(ITG.sf) : ITG.raw, gr = pi ? ITG.pv : sb ? ITG.sg : ITG.rawG;
+  const fr = pi ? ITG.pu : sb ? itgXtoU(ITG.sf) : (ITG.sym || ITG.raw), gr = pi ? ITG.pv : sb ? ITG.sg : (ITG.symG || ITG.rawG);
   if (f && f._mlSetFromRaw && f.getAttribute('data-raw') !== fr) f._mlSetFromRaw(fr);
   if (g && g._mlSetFromRaw && g.getAttribute('data-raw') !== gr) g._mlSetFromRaw(gr);
 }
@@ -114,16 +132,16 @@ function itgApplyField() {
   if (ITG.view === 'sub') { itgApplySub(); return; }
   const raw = itgFieldRaw('itg-fn-input').trim(), err = $dif('itg-err');
   if (!raw) { if (err) err.textContent = ''; return; }
-  if (raw === ITG.raw && ITG.F) return;
-  if (itgSetFn(raw, false)) { if (err) err.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); }
+  if (raw === (ITG.sym || ITG.raw) && ITG.F) return;
+  if (itgSetInput(raw, false)) { if (err) err.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); }
   else if (err) err.textContent = 'Diesen Ausdruck kann ich nicht auswerten. Erlaubt ist eine Funktion von x.';
 }
 function itgApplyGField() {
   if (ITG.view === 'pi') { itgApplyPi(); return; }
   if (ITG.view === 'sub') { itgApplySub(); return; }
   const raw = itgFieldRaw('itg-g-input').trim(), err = $dif('itg-err');
-  if (!raw || (raw === ITG.rawG && ITG.G)) return;
-  if (itgSetG(raw)) { if (err) err.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); }
+  if (!raw || (raw === (ITG.symG || ITG.rawG) && ITG.G)) return;
+  if (itgSetGInput(raw)) { if (err) err.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); }
   else if (err) err.textContent = 'Diesen Ausdruck kann ich nicht auswerten. Erlaubt ist eine Funktion von x.';
 }
 // Math-Felder einrichten (wie diffQuotSetupField)
@@ -135,7 +153,7 @@ function itgSetupFields() {
       if (inp.shadowRoot) { const st = document.createElement('style'); st.textContent = '.ML__selection{background:var(--_selection-background-color, rgba(55,138,221,0.25)) !important;}'; inp.shadowRoot.appendChild(st); }
       inp._mlSetFromRaw = raw => { let latex = ''; try { latex = (raw && raw.trim()) ? rawToLatex(raw) : ''; } catch (ex) { latex = ''; } inp.setAttribute('data-raw', raw || ''); inp.value = latex; if (typeof _mlMoveCursorToEnd === 'function') _mlMoveCursorToEnd(inp); };
       if (typeof mlPrewarmFocus === 'function') mlPrewarmFocus(inp);
-      inp.addEventListener('focusin', () => { inp.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(inp, -1); try { inp.select(); } catch (e) {} });
+      inp.addEventListener('focusin', () => { inp.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(inp, -1); mlFocusSelect(inp); });
       inp.addEventListener('focusout', () => { inp.style.borderColor = ''; setTimeout(apply, 0); });
       inp.addEventListener('input', () => { let raw; try { raw = asciiMathToRaw(inp.getValue('ascii-math')); } catch (ex) { return; } inp.setAttribute('data-raw', raw); inp.style.borderColor = ''; });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
@@ -146,6 +164,15 @@ function itgSetupFields() {
 
 // ── Rechenweg-Karte (teilt sich das Element #dif-card mit der Differentialrechnung) ──
 function itgCardDoc() {
+  const r = itgCardDoc0(), v = ITG.view;
+  if (!r || !r.d || v === 'pi' || v === 'sub' || !itgParOn() || !(ITG.sym || (v === 'ar' && ITG.mode === 'g' && ITG.symG))) return r;
+  const d = Dif.DOC(), tx = F => { try { return Dif.tex(F.ast); } catch (e) { return F.raw; } };          // zuerst die eingesetzten Werte nennen
+  d.b = [];
+  if (ITG.sym && ITG.F) d.b.push(Par.note(ITG.sym, tx(ITG.F), ITG.par));
+  if (v === 'ar' && ITG.mode === 'g' && ITG.symG && ITG.G) d.b.push(Par.note(ITG.symG, tx(ITG.G), ITG.par, 'g(x)'));
+  d.b = d.b.concat(r.d.b); return Object.assign({}, r, { d });
+}
+function itgCardDoc0() {
   const F = ITG.F; if (!F) return null;
   const lo = Math.min(ITG.a, ITG.b), hi = Math.max(ITG.a, ITG.b);
   try {
@@ -179,7 +206,7 @@ function itgCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function itgCapture() { return difCopy({ view: ITG.view, raw: ITG.raw, rawG: ITG.rawG, mode: ITG.mode, a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, pu: ITG.pu, pv: ITG.pv, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, sf: ITG.sf, sg: ITG.sg, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, win: ITG.win, show: ITG.show }); }
+function itgCapture() { return difCopy({ view: ITG.view, raw: ITG.raw, rawG: ITG.rawG, sym: ITG.sym, symG: ITG.symG, par: ITG.par, mode: ITG.mode, a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, pu: ITG.pu, pv: ITG.pv, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, sf: ITG.sf, sg: ITG.sg, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, win: ITG.win, show: ITG.show }); }
 function itgApply(s) {
   const d = itgDefaults();
   if (s && typeof s === 'object') {
@@ -205,8 +232,11 @@ function itgApply(s) {
   }
   ITG.anim = null; ITG.drag = null;
   ITG.view = d.view; ITG.a = d.a; ITG.b = d.b; ITG.n = d.n; ITG.x = d.x; ITG.rotN = d.rotN; ITG.win = d.win; ITG.show = d.show; ITG.mode = d.mode;
-  itgSetFn(d.raw, true); if (!ITG.F) ITG.raw = d.raw;
-  itgSetG(d.rawG); if (!ITG.G) ITG.rawG = d.rawG;
+  ITG.par = itgParOn() ? Par.clean(s && s.par) : {};
+  const okS = k => (s && typeof s[k] === 'string' && s[k].length < 400 && itgParOn() && Par.names(s[k]).length ? s[k] : '');
+  const sF = okS('sym'), sG = okS('symG'); ITG.sym = sF; ITG.symG = sG;                  // beide zuerst: die Schieber gehören zu f und g
+  if (sF) itgSetInput(sF, true); else itgSetFn(d.raw, true); if (!ITG.F) ITG.raw = d.raw;
+  if (sG) itgSetGInput(sG); else itgSetG(d.rawG); if (!ITG.G) ITG.rawG = d.rawG;
   ITG.pa = d.pa; ITG.pb = d.pb; ITG.pt = d.pt; if (!itgSetPi(d.pu, d.pv)) { ITG.pu = d.pu; ITG.pv = d.pv; }
   ITG.sa = d.sa; ITG.sb = d.sb; ITG.sn = d.sn; ITG.st = d.st; ITG.sm = d.sm; if (!itgSetSub(d.sf, d.sg)) { ITG.sf = d.sf; ITG.sg = d.sg; }
   itgSyncFields(); itgRefreshUI(); difRedraw(); itgCardSoon();
@@ -322,6 +352,8 @@ function itgRefreshUI() {
   ui.sel.value = v;
   const d = ITG_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('int', d[0], () => ITG.S);   // Hinweis als Überschrift über dem Bild
   const grow = $dif('itg-g-row'); if (grow) grow.style.display = (v === 'ar' && ITG.mode === 'g') || v === 'pi' || v === 'sub' ? '' : 'none';
+  { let pb = $dif('itg-par'); const er = $dif('itg-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'itg-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }   // Schieber für Parameter (63_par.js)
+    if (pb && itgParOn()) Par.ui(pb, ITG.par, v === 'pi' || v === 'sub' ? [] : Par.names(ITG.sym || '').concat(v === 'ar' && ITG.mode === 'g' && ITG.symG ? Par.names(ITG.symG) : []).filter((n, i, a) => a.indexOf(n) === i).sort(), () => itgParMove(false), () => itgParMove(true)); }
   { const fl = $dif('itg-f-lab'), gl = $dif('itg-g-lab'), fh = $dif('itg-f-head');
     if (fl) fl.textContent = v === 'pi' ? 'u(x) =' : v === 'sub' ? 'f(u) =' : 'f(x) ='; if (gl) gl.textContent = v === 'pi' ? 'v(x) =' : 'g(x) =';
     if (fh) fh.textContent = v === 'pi' ? 'Funktionen u und v (gesucht ∫ u · v′ dx)' : v === 'sub' ? 'Äussere Funktion f und innere Funktion g (gesucht ∫ f(g(x)) · g′(x) dx)' : 'Funktion'; }

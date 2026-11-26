@@ -27,7 +27,7 @@ function difSg() { return DIF.h < 0 ? -1 : (DIF.h > 0 ? 1 : (DIF.side < 0 ? -1 :
 function difSetH(h) { h = Math.round(h * 1e6) / 1e6 + 0; if (h !== 0) DIF.side = h < 0 ? -1 : 1; DIF.h = h; }
 const DIF_LIM_EX = [['(x^2-4)/(x-2)', 2, 'a', '(x² − 4)/(x − 2), x → 2'], ['(x^3-8)/(x-2)', 2, 'a', '(x³ − 8)/(x − 2), x → 2'], ['(x^2+x-6)/(x^2-4)', 2, 'a', '(x² + x − 6)/(x² − 4), x → 2'], ['sin(x)/x', 0, 'a', 'sin(x)/x, x → 0'], ['(exp(x)-1)/x', 0, 'a', '(eˣ − 1)/x, x → 0'], ['1/x^2', 0, 'a', '1/x², x → 0 (Polstelle)'], ['abs(x)/x', 0, 'a', '|x|/x, x → 0 (Sprung)'], ['(2*x^2+1)/(x^2-3)', 0, 'inf', '(2x² + 1)/(x² − 3), x → ±∞'], ['(3*x-1)/(x+2)', 0, 'inf', '(3x − 1)/(x + 2), x → ±∞'], ['(x+1)/(x^2+1)', 0, 'inf', '(x + 1)/(x² + 1), x → ±∞'], ['exp(-x)*x', 0, 'inf', 'x·e⁻ˣ, x → ±∞']];
 const DIF_STB_EX = [['Parabel durch drei Punkte', 2, [{ t: 'p', x: 0, y: 1 }, { t: 'p', x: 1, y: 0 }, { t: 'p', x: 3, y: 4 }]], ['Brückenbogen: Scheitel S(0 | 8), Fusspunkt (10 | 0)', 2, [{ t: 'e', x: 0, y: 8 }, { t: 'p', x: 10, y: 0 }]], ['Hochpunkt H(−1 | 4), Extremstelle 1, durch (0 | 2)', 3, [{ t: 'e', x: -1, y: 4 }, { t: 'ex', x: 1, y: 0 }, { t: 'p', x: 0, y: 2 }]], ['Wendepunkt W(1 | 2) mit Steigung −3, durch (0 | 4)', 3, [{ t: 'w', x: 1, y: 2 }, { t: 's', x: 1, y: -3 }, { t: 'p', x: 0, y: 4 }]], ['Sattelpunkt S(0 | 1), durch (1 | 2)', 3, [{ t: 'e', x: 0, y: 1 }, { t: 'wx', x: 0, y: 0 }, { t: 'p', x: 1, y: 2 }]], ['Grad 4: Tiefpunkt (0 | 0), Hochpunkte bei ±2 mit y = 4', 4, [{ t: 'e', x: 0, y: 0 }, { t: 'e', x: 2, y: 4 }, { t: 'ex', x: -2, y: 0 }]]];
-function difDefaults() { return { view: 'tan', raw: 'x^2', x0: 1, h: 1, lmode: 'a', ek: 'box', ep: [30, 20], ex: 3, sn: 3, sc: DIF_STB_EX[3][2].map(c => Object.assign({}, c)), win: Object.assign({}, DIF_WIN0), show: Object.assign({}, DIF_SHOW0), trace: [] }; }
+function difDefaults() { return { view: 'tan', raw: 'x^2', sym: '', par: {}, x0: 1, h: 1, lmode: 'a', ek: 'box', ep: [30, 20], ex: 3, sn: 3, sc: DIF_STB_EX[3][2].map(c => Object.assign({}, c)), win: Object.assign({}, DIF_WIN0), show: Object.assign({}, DIF_SHOW0), trace: [] }; }
 const DIF = Object.assign(difDefaults(), { F: null, K: null, Kkey: '', ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0, cardTitle: '' });
 
 function difActive() { return typeof ENV !== 'undefined' && ENV.cur === 'diff'; }
@@ -43,8 +43,9 @@ function difParseNum(s) {
   s = String(s).trim().replace(/,/g, '.'); if (!s) return NaN;
   try { const v = SV.evalNum(miParseRaw(s), 0); return isFinite(v) ? v : NaN; } catch (e) { return NaN; }
 }
-function difSetFn(raw, keep) {
+function difSetFn(raw, keep, sym) {
   const F = Dif.makeFn(raw);
+  DIF.sym = sym || '';                                                   // Term mit Parametern (63_par.js); leer ohne Parameter
   DIF.F = F; DIF.K = null; DIF.Kkey = ''; DIF.cardKey = '';
   if (F) {
     DIF.raw = F.raw;
@@ -59,13 +60,20 @@ function difSetFn(raw, keep) {
   }
   return !!F;
 }
+// Eingabe mit Parametern: Schieberwerte einsetzen, im Feld bleibt der Term mit den Buchstaben
+function difSetInput(raw, keep) {
+  const ns = typeof Par !== 'undefined' ? Par.names(raw) : [];
+  if (!ns.length) return difSetFn(raw, keep);
+  Par.sync(DIF.par, ns); return difSetFn(Par.eff(raw, DIF.par), keep, raw);
+}
+function difParMove(commit) { if (!DIF.sym) return; difSetFn(Par.eff(DIF.sym, DIF.par), true, DIF.sym); const er = $dif('dif-err'); if (er) er.textContent = DIF.F ? '' : 'Mit diesen Werten ist die Funktion nirgends definiert.'; difRedraw(); difCardSoon(); if (commit) difCommit(); }
 function difFieldRaw() { const inp = $dif('diffquot-fn-input'); return inp ? (inp.getAttribute('data-raw') || '') : ''; }
-function difSyncField() { const inp = $dif('diffquot-fn-input'); if (inp && inp._mlSetFromRaw && inp.getAttribute('data-raw') !== DIF.raw) inp._mlSetFromRaw(DIF.raw); }
+function difSyncField() { const inp = $dif('diffquot-fn-input'); if (inp && inp._mlSetFromRaw && inp.getAttribute('data-raw') !== (DIF.sym || DIF.raw)) inp._mlSetFromRaw(DIF.sym || DIF.raw); }
 function difApplyField() {
   const raw = difFieldRaw().trim(), err = $dif('dif-err');
   if (!raw) { if (err) err.textContent = ''; return; }
-  if (raw === DIF.raw && DIF.F) return;
-  if (difSetFn(raw, false)) { if (err) err.textContent = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); }
+  if (raw === (DIF.sym || DIF.raw) && DIF.F) return;
+  if (difSetInput(raw, false)) { if (err) err.textContent = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); }
   else if (err) err.textContent = 'Diesen Ausdruck kann ich nicht auswerten. Erlaubt ist eine Funktion von x.';
 }
 
@@ -92,6 +100,15 @@ function difKd() {
   return DIF.K;
 }
 function difCardDoc() {
+  const r = difCardDoc0(), v = DIF.view;
+  if (!r || !r.d || !DIF.sym || !DIF.F || v === 'ext' || v === 'stb' || typeof Par === 'undefined') return r;
+  // Parameter: zuerst sagen, mit welchen Werten gerechnet wird; bei «Ableiten mit Regeln» auch die Ableitung mit den Buchstaben
+  const d = Dif.DOC(); let tx = ''; try { tx = Dif.tex(DIF.F.ast); } catch (e) { tx = DIF.raw; }
+  d.b = [Par.note(DIF.sym, tx, DIF.par)];
+  if (v === 'rg') { const g = Par.symDeriv(DIF.sym); if (g) d.b.push({ k: 'p', t: "Mit den Buchstaben abgeleitet: $f'(x) = " + g + '$' }); }
+  d.b = d.b.concat(r.d.b); return Object.assign({}, r, { d });
+}
+function difCardDoc0() {
   const F = DIF.F; if (!F) return null;
   try {
     switch (DIF.view) {
@@ -128,7 +145,7 @@ function difCardRender() {
 
 // ── Zustand sichern / laden ──
 function difCapture() {
-  return difCopy({ view: DIF.view, raw: DIF.raw, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, side: difSg(), win: DIF.win, show: DIF.show, trace: DIF.trace.slice(-300) });
+  return difCopy({ view: DIF.view, raw: DIF.raw, sym: DIF.sym, par: DIF.par, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, side: difSg(), win: DIF.win, show: DIF.show, trace: DIF.trace.slice(-300) });
 }
 function difApply(s) {
   DIF.anim = null;                                                       // laufende Animation beenden (Rückgängig, Laden, Zurücksetzen)
@@ -155,7 +172,9 @@ function difApply(s) {
   DIF.anim = null; DIF.drag = null;
   DIF.side = s && Number(s.side) < 0 ? -1 : 1;
   DIF.view = d.view; DIF.x0 = d.x0; DIF.h = d.h; DIF.lmode = d.lmode; DIF.ek = d.ek; DIF.ep = d.ep; DIF.ex = d.ex; DIF.sn = d.sn; DIF.sc = d.sc; DIF.win = d.win; DIF.show = d.show; DIF.trace = d.trace;
-  difSetFn(d.raw, true);
+  DIF.par = typeof Par !== 'undefined' ? Par.clean(s && s.par) : {};
+  const sym = s && typeof s.sym === 'string' && s.sym.length < 400 && typeof Par !== 'undefined' && Par.names(s.sym).length ? s.sym : '';
+  if (sym) difSetInput(sym, true); else difSetFn(d.raw, true);
   if (!DIF.F) { DIF.raw = d.raw; }
   difSyncField(); difRefreshUI(); difRedraw(); difCardSoon();
 }
@@ -269,7 +288,7 @@ function difBuildUI() {
   ui.bl.addEventListener('click', () => difMakeLatex('pic')); ui.br.addEventListener('click', () => difMakeLatex('calc')); ui.bc.addEventListener('click', difCopyLatex);
   const ap = $dif('dif-apply'); if (ap) ap.addEventListener('click', difApplyField);
   const inp = $dif('diffquot-fn-input');
-  if (inp) { inp.addEventListener('focusout', () => setTimeout(difApplyField, 0)); inp.addEventListener('focusin', () => { try { inp.select(); } catch (e) {} }); }
+  if (inp) { inp.addEventListener('focusout', () => setTimeout(difApplyField, 0)); inp.addEventListener('focusin', () => mlFocusSelect(inp)); }
   const cl = $dif('dif-card-close'); if (cl) cl.addEventListener('click', () => { if (!difActive()) return;   /* tr54: nur im eigenen Thema – sonst schaltete jedes ✕ auch hier die Karte ab */ DIF.show.card = false; difRefreshUI(); difRedraw(); difCardRender(); difCommit(); });
   difSyncField(); difRefreshUI();
 }
@@ -309,6 +328,9 @@ function difRefreshUI() {
   // Eigene Situation statt Funktionseingabe (Extremwertprobleme, Polynom aus Bedingungen); eigene Beispiele bei den Grenzwerten
   { const own = v === 'ext' || v === 'stb', inp = $dif('diffquot-fn-input'), row = inp && inp.parentNode, head = row && row.previousElementSibling;
     [row, head, $dif('dif-err')].forEach(e => { if (e) e.style.display = own ? 'none' : ''; });
+    // Schieber für Parameter im Funktionsterm (63_par.js) direkt unter dem Feld
+    let pb = $dif('dif-par'); const er = $dif('dif-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'dif-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }
+    if (pb && typeof Par !== 'undefined') Par.ui(pb, DIF.par, own || !DIF.sym ? [] : Par.names(DIF.sym), () => difParMove(false), () => difParMove(true));
     if (ui.ex) ui.ex.style.display = own || v === 'lim' ? 'none' : ''; }
   const presets = (label, names, pick) => {
     const sel = difEl('select'); sel.style.cssText = 'width:100%;margin:2px 0 4px;';

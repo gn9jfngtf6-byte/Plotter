@@ -30,7 +30,7 @@ const ST = (function () {
       switch (b.k) {
         case 'h': return '<div class="sv-h">' + inline(b.t) + '</div>';
         case 'p': return '<div class="sv-p">' + inline(b.t) + '</div>';
-        case 'e': return '<div class="sv-eq"><span class="sv-m sv-f">' + ML(b.t) + '</span>' +
+        case 'e': return '<div class="sv-eq"' + (b.hid && /^[\w-]+$/.test(b.hid) ? ' data-hid="' + b.hid + '"' : '') + '><span class="sv-m sv-f">' + ML(b.t) + '</span>' +
           (b.op ? (/^[A-Za-z]/.test(b.op) && !/\\/.test(b.op) ? '<span class="sv-op">' + esc(b.op) + '</span>' : '<span class="sv-op" translate="no">' + ML(b.op) + '</span>') : '') + '</div>';
         case 'res': return '<div class="sv-res">' + inline(b.t) + '</div>';
         case 'note': return '<div class="sv-note' + (b.warn ? ' sv-warn' : '') + '">' + inline(b.t) + '</div>';

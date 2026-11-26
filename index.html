@@ -741,6 +741,7 @@ body.beam #solve-tooltip:has(.sv) #solve-tooltip-title { font-size: 17px !import
 .sv-tab tr.sv-hl td { background: color-mix(in srgb, #2fa36b 18%, transparent); font-weight: 700; }
 .sv-tab td.sv-hl { background: color-mix(in srgb, #2fa36b 18%, transparent); font-weight: 700; }
 /* Tabellen quer, wenn die Karte unten breit und niedrig ist (22_steps.js svWideSync, tr64) */
+.sv-eq.sv-hov { background: rgba(138,92,208,0.16); border-radius: 6px; box-shadow: 0 0 0 3px rgba(138,92,208,0.16); }
 .sv-tab-h { display: none; }
 #dif-card.sv-wide .sv-tab-h { display: block; }
 #dif-card.sv-wide .sv-tab-v { display: none; }
@@ -2554,6 +2555,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="60c_dif_kd.js"></script><!-- Differentialrechnung: Kurvendiskussion -->
 <script src="61_dif_draw.js"></script><!-- Differentialrechnung: Bilder -->
 <script src="62_dif_ui.js"></script><!-- Differentialrechnung: Panel, Rechenweg-Karte, Maus, Export -->
+<script src="63_par.js"></script><!-- Parameter in Funktionstermen: Schieber für a, b, … (Differential-, Integralrechnung, Funktionen, Umkehrfunktionen) -->
 <script src="70_int.js"></script><!-- Integralrechnung: Rechenkern (Stammfunktion, Summen, Flächen, Volumen; kein DOM) -->
 <script src="70b_int_docs.js"></script><!-- Integralrechnung: Rechenwege -->
 <script src="71_int_draw.js"></script><!-- Integralrechnung: Szenen -->

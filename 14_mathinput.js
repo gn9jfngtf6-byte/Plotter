@@ -449,6 +449,21 @@ document.addEventListener('input', function (e) {
 // Felder, die gerade NICHT fokussiert sind (z.B. beim initialen Aufbau vieler
 // Felder auf einmal beim Start). Wird von allen mlSetFromRaw()-Implementierungen
 // im Projekt direkt nach "inp.value = latex;" aufgerufen.
+// Fokus in ein Formelfeld: Mit der Tabulatortaste wird – wie bei gewöhnlichen Feldern – alles ausgewählt; beim Klicken oder Antippen
+// bleibt die Schreibmarke dort, wo geklickt wurde (früher wurde auch dann alles ausgewählt, und der erste Tastendruck ersetzte den Inhalt).
+let _mlTabT = 0;
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => { if (e.key === 'Tab') _mlTabT = Date.now(); }, true);
+// Escape im Formelfeld: MathLive schaltet damit in den LaTeX-Befehlsmodus. Danach Getipptes erscheint zwar, zählt aber nicht
+// (der Wert bleibt unverändert) – auch nach erneutem Anklicken. Darum bleibt das Feld bei Escape im gewöhnlichen Modus.
+// Der Befehlsmodus bleibt über «\\» erreichbar; ein Escape darin beendet ihn wie gewohnt.
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const p = e.composedPath ? e.composedPath() : [], mf = p.find(n => n && n.tagName === 'MATH-FIELD'); if (!mf) return;
+  let was = ''; try { was = mf.mode; } catch (x) { return; }
+  if (was === 'latex') return;
+  setTimeout(() => { try { if (mf.mode === 'latex') mf.executeCommand(['switchMode', 'math']); } catch (x) { /* defensiv */ } }, 0);
+}, true);
+function mlFocusSelect(mf) { if (Date.now() - _mlTabT < 400) setTimeout(() => { try { if (document.activeElement === mf) mf.select(); } catch (e) { /* defensiv */ } }, 0); }   // nach MathLives eigenem Fokusaufbau
 function _mlMoveCursorToEnd(mf) {
   // nur bewegen, wenn der Cursor nicht schon am Ende steht (sonst «Plonk»-Ton von MathLive)
   try { if (typeof mf.position === 'number' && typeof mf.lastOffset === 'number' && mf.position >= mf.lastOffset) return; mf.executeCommand('moveToMathfieldEnd'); } catch (ex) { /* defensiv */ }
@@ -897,13 +912,16 @@ function miToLatex(node, parentPrec, side, parentType) {
       }
     }
     case 'neg': {
-      out = '-' + (miIsAtomic(node.x) ? miToLatex(node.x, 0) : '(' + miToLatex(node.x, 0) + ')');
+      out = '-' + (miIsAtomic(node.x) || (_miField && (node.x.type === 'pow' || node.x.type === 'div')) ? miToLatex(node.x, 0) : '(' + miToLatex(node.x, 0) + ')');   // im Feld: -x^2 bedeutet -(x^2), ohne Klammern
       myPrec = MI_PREC.neg;
       break;
     }
     case 'pow': {
       // Bruch als Basis immer klammern: (1/2)^k → \left(\frac{1}{2}\right)^{k} (sonst sähe es aus wie 1^k/2)
-      out = (node.a.type === 'div' ? '\\left(' + miToLatex(node.a, 0) + '\\right)' : '{' + miToLatex(node.a, 100) + '}') + '^{' + miToLatex(node.b, 0) + '}';
+      // Im Eingabefeld (rawToLatex) Basis ohne geschweifte Klammern: «{x}^{2}» wäre in MathLive eine Gruppe – ein davor getipptes
+      // «a» landete in ihr und wurde mitpotenziert («{ax}^{2}»). Zusammengesetzte Basen stehen ohnehin in runden Klammern (Rang 100).
+      // Die Rechenwege (miToLatex direkt) behalten die bisherige Schreibweise.
+      out = (node.a.type === 'div' ? '\\left(' + miToLatex(node.a, 0) + '\\right)' : _miField ? miToLatex(node.a, 100) : '{' + miToLatex(node.a, 100) + '}') + '^{' + miToLatex(node.b, 0) + '}';
       myPrec = MI_PREC.pow;
       break;
     }
@@ -1076,10 +1094,11 @@ function asciiMathToRaw(asciiStr) {
   const ast = miParseAsciiMath(asciiStr);
   return miToRaw(ast, 0);
 }
+let _miField = false;                                    // true nur während rawToLatex: Schreibweise für das Eingabefeld
 function rawToLatex(rawStr) {
   if (rawStr == null || !rawStr.trim()) return '';
   const ast = miParseRaw(rawStr);
-  return miToLatex(ast, 0);
+  _miField = true; try { return miToLatex(ast, 0); } finally { _miField = false; }
 }
 
 if (typeof module !== 'undefined') {

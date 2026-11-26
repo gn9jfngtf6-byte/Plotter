@@ -682,7 +682,7 @@ function j10Field(o) {
   mf.setPlain = v => { const t = v == null ? '' : String(v), tex = toTex(t); try { mf.value = tex; } catch (e) { mf.textContent = tex; } last = t; mf._last = fromTex(); };
   mf.setPlain(o.value == null ? '' : o.value);
   const commit = () => { const t = fromTex(); if (t === mf._last) return; mf._last = t; last = t; if (o.onChange) o.onChange(t, mf); };
-  mf.addEventListener('focusin', () => { mf._last = fromTex(); mf.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(mf, -1); });
+  mf.addEventListener('focusin', () => { mf._last = fromTex(); mf.style.borderColor = '#378ADD'; if (typeof setActiveInput === 'function') setActiveInput(mf, -1); if (typeof mlFocusSelect === 'function') mlFocusSelect(mf); });
   mf.addEventListener('focusout', () => { if (mf.style.borderColor === 'rgb(55, 138, 221)' || mf.style.borderColor === '#378ADD') mf.style.borderColor = ''; commit(); });
   mf.addEventListener('input', () => { if (o.onInput) o.onInput(fromTex(), mf); });
   mf.addEventListener('change', commit);

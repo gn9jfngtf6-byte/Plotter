@@ -316,7 +316,7 @@ function kbdPressPlain(inp, name) {
   const field = e => { const p = e.composedPath ? e.composedPath() : [e.target]; for (const n of p) { if (n && n.tagName && (n.tagName === 'INPUT' || n.tagName === 'MATH-FIELD')) return n; } return null; };
   window.addEventListener('pointerdown', e => {
     if (KBD.el && KBD.el.contains(e.target)) return;
-    KBD.ptr = e.pointerType || ''; KBD.ptrT = Date.now();
+    KBD.ptr = e.pointerType || ''; KBD.ptrT = Date.now(); KBD.ptrX = e.clientX;
     let t = field(e);
     if (!t) { try { const lab = e.target.closest && e.target.closest('label'); if (lab && lab.control && lab.control.tagName === 'INPUT') t = lab.control; } catch (ex) { /* defensiv */ } }
     KBD.ptrEl = t; KBD.ptrSb = false;
@@ -338,7 +338,17 @@ function kbdPressPlain(inp, name) {
     for (const n of p) { if (n === t) break; if (n && n.getAttribute && n.getAttribute('part') === 'virtual-keyboard-toggle') return; }   // das Tastatur-Symbol schaltet selbst
     setTimeout(() => {
       if (!t.isConnected) return;
-      if (t.tagName === 'MATH-FIELD' && document.activeElement !== t && kbdMfFocus(t) && empty) { try { t.executeCommand('moveToMathfieldEnd'); } catch (ex) { /* defensiv */ } }
+      if (t.tagName === 'MATH-FIELD') {
+        // Klick neben die Formel (Rand des Feldes): links davon → Schreibmarke an den Anfang, rechts davon → ans Ende.
+        // MathLive setzte sie bisher je nach Lage des Klicks auch beim Klick links an das Ende.
+        let side = 0; try { const l = t.shadowRoot && t.shadowRoot.querySelector('.ML__latex'), q = l && l.getBoundingClientRect(); if (q && q.width > 0) side = e.clientX < q.left ? -1 : e.clientX > q.right ? 1 : 0; } catch (ex) { /* defensiv */ }
+        const moved = Math.abs(e.clientX - (KBD.ptrX == null ? e.clientX : KBD.ptrX)) > 4;   // Ziehen (Markieren) nicht stören
+        if (document.activeElement !== t && kbdMfFocus(t) && empty && !side) side = 1;
+        // Einfacher Klick (kein Ziehen, kein Doppelklick): nie alles ausgewählt lassen – MathLive wählt beim ersten Fokus durch einen
+        // Klick in den Rand sonst den ganzen Inhalt aus, und der erste Tastendruck ersetzt ihn.
+        let col = true; try { col = t.selectionIsCollapsed !== false; } catch (ex) { /* defensiv */ }
+        if (!moved && document.activeElement === t && (side || (!col && e.detail <= 1))) { try { t.executeCommand(side < 0 ? 'moveToMathfieldStart' : 'moveToMathfieldEnd'); } catch (ex) { /* defensiv */ } }
+      }
       if ((KBD.open && KBD.target === t) || document.activeElement !== t || t.getAttribute('data-kb-skip') || !byTouch(t)) return;
       const kind = kbdKind(t); if (!kind) return;
       if (t.tagName === 'INPUT' && t.getAttribute('inputmode') !== 'none') kbdTake(t);

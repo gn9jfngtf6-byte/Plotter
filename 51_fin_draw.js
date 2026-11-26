@@ -323,7 +323,8 @@ function finLanes(S, r, y0, step, pay, T, rr, fmtFactor, o, C) {
     const y = y0 + j * step, x1 = Xf(z.t), x2 = Xf(T), hov = o.hover === z.i, c = z.col || (z.a >= 0 ? ST_B : ST_O);
     if (hov) S.rect(r.x + fs * 0.4, y - step * 0.5, r.w - fs * 0.8, step, { fill: ST_V, a: 0.12, r: 4 });
     S.circ(x1, y, fs * 0.32, { fill: c });
-    S.text(x1 - fs * 0.6, y, z.label2 || z.label, { size: fs * 0.88, col: c, al: 'r', bs: 'm', bold: hov });
+    const lft = Xf(T) < x1;                                   // Abzinsen: der Pfeil läuft nach links, die Beschriftung steht rechts vom Punkt
+    S.text(x1 + (lft ? 1 : -1) * fs * 0.6, y, z.label2 || z.label, { size: fs * 0.88, col: c, al: lft ? 'l' : 'r', bs: 'm', bold: hov });
     if (z.t !== T) {
       const dir = x2 > x1 ? 1 : -1;
       S.line(x1, y, x2, y, { col: c, lw: hov ? 2.6 : 1.6, a: 0.9 });
@@ -371,6 +372,9 @@ function finSceneLine(S, W, H, C) {
   S.text(rTop.x + fs * 0.2, tTop + fs * 0.3, 'Zeitstrahl: Einzahlungen oberhalb, Auszahlungen unterhalb der Achse (Klick auf einen Zeitpunkt: Zahlung hinzufügen)', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   const factorR = z => finPow(rt, T - z.t);
   finLanes(S, rTop, lane0, laneStep, pay, T, q, factorR, { X: tl.X, hover: C.hover, anim: C.lineAnim || null, q, rt }, C);
+  // Hervorhebungen für die Überschrift
+  S.hl = [{ id: 'pay', box: [pad, tTop + fs * 0.9, W - pad, axisY + (hasNeg ? L + fs * 1.2 : fs * 1.4)] }, { id: 'T', c: [tl.X(T), axisY, fs * 1.2] },
+    { id: 'lanes', box: [pad, lane0 - laneStep * 0.6, W - pad, lane0 + (pay.length - 0.4) * laneStep] }];
   // unten: Tabelle und Rechnung
   const by = topH + pad, bh = H - by - pad;
   if (bh < fs * 6) return;
@@ -382,20 +386,28 @@ function finSceneLine(S, W, H, C) {
   const tw = Math.min(W * 0.55, cols.reduce((a, c) => a + c.w, 0) * fs), tfs = Math.min(fs, (bh - fs * 1.5) / ((rowsF.length + 1) * 1.75), tw / cols.reduce((a, c) => a + c.w, 0));
   const hl = rowsF.findIndex((x, j) => j < rowsF.length - 1 && C.hover === pay[j].i);
   stTable(S, rTop.x + fs * 0.2, by, cols, rowsF, { fs: tfs, hl: hl >= 0 ? hl : undefined, sum: true }, C);
+  S.hl.push({ id: 'tab', box: [rTop.x, by - 4, rTop.x + fs * 0.2 + cols.reduce((a, c) => a + c.w, 0) * tfs + 4, by + (rowsF.length + 1) * tfs * 1.75 + 4] });
+  rowsF.forEach((x, j) => { if (j < rowsF.length - 1 && pay[j]) S.hit(rTop.x + fs * 0.2, by + tfs * 1.75 * (j + 1), tw, tfs * 1.75, { kind: 'payh', i: pay[j].i }); });   // nur Überfahren (Klick entfernt nichts)
   // Rechenausdruck
   const rx = rTop.x + tw + pad * 2, rw2 = W - rx - pad;
   if (rw2 > fs * 12) {
     let y = by;
     const total = tm.reduce((s, x) => s + x.v, 0), cm = '\\text{ CHF}';
     S.text(rx, y + fs * 0.5, 'Jede Zahlung liegt auf einem eigenen Konto:', { size: fs * 0.9, col: 'T', al: 'l', bs: 'm', bold: true }); y += fs * 1.5;
-    S.text(rx, y + fs * 0.4, 'einzeln auf- bzw. abzinsen, am Schluss addieren.', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' }); y += fs * 1.9;
-    const termsR = tm.map((x, j) => (pay[j].x ? 'x' : finAmtR(Math.abs(x.a))) + (x.k === 0 ? '' : '\\cdot' + finPow(rt, x.k)));
+    const kLt = tm.some(x => x.k > 0), kGt = tm.some(x => x.k < 0);
+    S.text(rx, y + fs * 0.4, kGt && !kLt ? 'einzeln abzinsen, am Schluss addieren.' : kLt && kGt ? 'einzeln auf- bzw. abzinsen, am Schluss addieren.' : 'einzeln aufzinsen, am Schluss addieren.', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' }); y += fs * 1.9;
+    // Betrag in der Farbe des Pfeils (Einzahlung blau, Auszahlung orange), Exponent k violett wie in der Tabelle
+    const termsR = tm.map((x, j) => (pay[j].x ? '\\col{g}{x}' : '\\col{' + (x.a < 0 ? 'o' : 'b') + '}{' + finAmtR(Math.abs(x.a)) + '}') + (x.k === 0 ? '' : '\\cdot' + (x.k === 1 ? rt : rt + '^{\\col{v}{' + x.k + '}}')));
     const signs = tm.map(x => x.a < 0);
-    let ex = ''; termsR.forEach((t, j) => { ex += (j === 0 ? (signs[j] ? '-' : '') : (signs[j] ? '-' : '+')) + t; });
-    const parts = []; let acc = '', accW = 0;
-    termsR.forEach((t, j) => { const piece = (j === 0 ? (signs[j] ? '-' : '') : (signs[j] ? '-' : '+')) + t, w = finRichSize(piece, fs).w; if (acc && accW + w > rw2) { parts.push(acc); acc = ''; accW = 0; } acc += piece; accW += w; });
+    const parts = [], at = []; let acc = '', accW = 0;
+    termsR.forEach((t, j) => { const sg = j === 0 ? (signs[j] ? '-' : '') : (signs[j] ? '-' : '+'), piece = sg + t, w = finRichSize(piece, fs).w; if (acc && accW + w > rw2) { parts.push(acc); acc = ''; accW = 0; } const x0 = acc + sg ? finRichSize(acc + sg, fs).w : 0; acc += piece; accW = finRichSize(acc, fs).w; at.push({ li: parts.length, x: x0, w: accW - x0 }); });
     if (acc) parts.push(acc);
-    parts.slice(0, 4).forEach(pt => { S.rich(rx, y + fs * 0.6, pt, { size: fs, col: 'T', al: 'l' }); y += fs * 1.9; });
+    const eh = finRichSize('1.025^{4}', fs).h;
+    parts.slice(0, 4).forEach((pt, li) => {
+      at.forEach((a, j) => { if (a.li !== li) return; const yy = y + fs * 0.6;
+        if (C.hover === pay[j].i) S.rect(rx + a.x - fs * 0.15, yy - eh / 2 - fs * 0.2, a.w + fs * 0.3, eh + fs * 0.4, { fill: ST_V, a: 0.16, r: 5 });
+        S.hit(rx + a.x, yy - eh / 2, a.w, eh, { kind: 'payh', i: pay[j].i }); });
+      S.rich(rx, y + fs * 0.6, pt, { size: fs, col: 'T', al: 'l' }); y += fs * 1.9; });
     if (P.solve && xval !== null) {
       S.rich(rx, y + fs * 0.6, '\\col{g}{x}=' + finRM(xval) + cm, { size: fs * 1.25, col: 'T', al: 'l', bold: true }); y += fs * 2.2;
       S.text(rx, y + fs * 0.5, 'Wert zum Zeitpunkt ' + (P.years ? P.startYear + T : T) + ' soll ' + Fin.money(P.target) + ' CHF sein', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' });
@@ -404,6 +416,7 @@ function finSceneLine(S, W, H, C) {
       S.text(rx, y + fs * 0.4, 'Zinssatz ' + Fin.pct(P.p, 3) + ' → Zinsfaktor r = ' + rt, { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' });
       if (C.hoverInfo) { y += fs * 1.7; S.rich(rx, y + fs * 0.5, C.hoverInfo, { size: fs * 0.9, col: ST_V, al: 'l' }); }
     }
+    S.hl.push({ id: 'z', box: [rx - 6, by - 4, W - pad, Math.min(H - 2, y + fs * 1.4)] });
   }
 }
 FIN_SCENES.line = finSceneLine;
