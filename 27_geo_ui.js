@@ -490,7 +490,7 @@ function geoCardSync() {
   }
   // verfügbare Fläche = Zeichenfläche samt dem Rand, den die Karte gerade belegt
   const W = wrap.clientWidth + (parseFloat(wrap.style.marginRight) || 0), H = wrap.clientHeight + (parseFloat(wrap.style.marginBottom) || 0);
-  const dock = W >= 760 ? stCardW(W, 0.36) : 0, dh = W < 760 ? Math.round(H * 0.5) : 0;
+  const dock = stCardSide(W) ? stCardW(W, 0.36) : 0, dh = !stCardSide(W) ? Math.round(H * 0.5) : 0;
   const px = v => (v ? v + 'px' : '');
   if (wrap.style.marginRight !== px(dock)) wrap.style.marginRight = px(dock);
   // unten (schmale Fenster): Der Rand gehört sonst dem aufgeklappten Seitenblatt (sbSheetSync in index.html); es übernimmt unsere Höhe aus data-cardh

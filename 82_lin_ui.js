@@ -188,8 +188,8 @@ function linCtx(W, H, exp) {
   return { view: LIN.view, L: linL(), G: linG(), win: LIN.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: LIN.show,
     dx: LIN.dx, xp: LIN.xp, tmode: LIN.tmode, p1: mid ? LIN.ma : LIN.p1, p2: mid ? LIN.mb : LIN.p2, tm: LIN.tm, R: LIN.R, meth: LIN.meth, app: linAppObj(), pre: linPre(), xv: LIN.xv, pmode: LIN.pmode };
 }
-const linDock = w => (LIN.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const linDockH = (w, h) => (LIN.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const linDock = w => (LIN.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const linDockH = (w, h) => (LIN.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function linLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = linDock(w), dh = linDockH(w, h);

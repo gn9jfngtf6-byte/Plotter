@@ -247,8 +247,8 @@ function setApply(s) {
 }
 const SET_VX_KEYS = ['vn', 'vx', 'vm', 'vA', 'vB', 'vC', 'vG', 'vK', 'xk', 'xt', 'xa', 'xs', 'xr', 'xsc'];
 function setCtx(W, H, exp) { const c = { view: SET.view, st: SET.st, op: SET.op, win: SET.win, tick: SET.tick || 0, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, show: SET.show, vAnim: SET.anim && SET.view === 'venn' && !exp ? SET.anim.i : null }; SET_VX_KEYS.forEach(k => { c[k] = SET[k]; }); ['ia', 'ib', 'ica', 'icb', 'aa', 'ab', 'aca', 'acb', 'ba', 'bb', 'bca', 'bcb'].forEach(k => { c[k] = SET[k]; }); return c; }
-const setDock = w => (SET.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const setDockH = (w, h) => (SET.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const setDock = w => (SET.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const setDockH = (w, h) => (SET.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function setDraw(w, h) {
   const P = algPal();
   ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';

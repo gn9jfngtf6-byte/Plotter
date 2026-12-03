@@ -8,17 +8,21 @@
 
 const FUN_VIEWS = [['map', 'Zuordnung und Wertetabelle'], ['def', 'Funktionsbegriff und Eigenschaften'], ['app', 'Anwendungen mit Einheiten']];
 const FUN_DESC = {
-  map: ['Gib oben eine Funktion ein und ziehe den {{Punkt P|P}}: Jede Stelle x wird eingesetzt, das Ergebnis f(x) ergibt einen {{Punkt (x | f(x))|pts}} im Bild. Rechts steht das Einsetzen Schritt für Schritt.', 'Eine Funktion ordnet jeder Zahl x genau eine Zahl y = f(x) zu. Die Rechenvorschrift sagt, wie aus x der Wert entsteht. Setzt man Stellen ein, entsteht die Wertetabelle; jede Zeile ist ein Punkt (x | f(x)) im Koordinatensystem.'],
+  map: ['Die Wertetabelle setzt Stellen im Abstand h ein. Verkleinere den Abstand h mit dem Schieber oder mit «▶ Abstand verkleinern»: Die {{Punkte (x | f(x))|pts}} füllen das Intervall immer dichter, bis der Graph erscheint. Mit {{Punkt P|P}} verschiebst du das Intervall.', 'Eine Funktion ordnet jeder Zahl x genau eine Zahl y = f(x) zu. Die Rechenvorschrift sagt, wie aus x der Wert entsteht. Setzt man Stellen ein, entsteht die Wertetabelle; jede Zeile ist ein Punkt (x | f(x)) im Koordinatensystem.'],
   bars: ['Schiebe den Abstand h langsam gegen 0 (oder starte die Animation): Die {{Balken|bar}} über den Stellen x rücken zusammen, und ihre Enden bilden am Schluss den Graphen der Funktion.', 'Über jeder Stelle x im Abstand h steht ein Balken bis zur Höhe f(x). Verkleinert man den Abstand, rücken die Balken zusammen; bei h → 0 werden ihre Enden zur Kurve: Das ist der Graph der Funktion.'],
   def: ['Ziehe die {{senkrechte Gerade x = t|T,vl}} über das Bild: Sie trifft den {{Graphen|f}} nie mehr als einmal – darum ist er ein Funktionsgraph. Markiert sind Nullstellen, y-Achsenabschnitt, Hoch- und Tiefpunkte.', 'Begriffe am Graphen: Definitionsbereich (welche x darf man einsetzen), Wertebereich (welche Werte kommen heraus), Nullstellen, y-Achsenabschnitt, steigend und fallend, Hoch- und Tiefpunkte. Jede senkrechte Gerade trifft den Graphen höchstens einmal.'],
   app: ['Wähle eine Anwendung und ziehe den {{Punkt|X}} auf dem Graphen: An den Achsen liest du die beiden Grössen mit Einheiten ab ({{Ablesehilfen|ab}}), rechts steht, was der Wert bedeutet.', 'Funktionen beschreiben Zusammenhänge zwischen Grössen: Weg und Zeit, Kosten und Minuten, Temperatur und Uhrzeit. Die Achsen tragen dann Grössen mit Einheiten, und jeder Funktionswert hat eine Bedeutung.']
 };
 const FUN_EX = [['x^2-2x', 'x² − 2x'], ['2*x+1', '2x + 1'], ['(-1/2)*x+2', '−x/2 + 2'], ['x^3-3x', 'x³ − 3x'], ['-x^2+4', '−x² + 4'], ['x^2/4-1', 'x²/4 − 1'], ['sqrt(x)', '√x'], ['1/x', '1/x'], ['2^x', '2^x'], ['sin(x)', 'sin x'], ['abs(x)-2', '|x| − 2'], ['x^2*(x-2)', 'x²(x − 2)']];
 const FUN_WIN0 = { x0: null, x1: null, y0: null, y1: null };
+// Zuordnung und Wertetabelle (tr70): Stellen von x0 bis x1 im Abstand step; der Schieber geht diese Abstände durch (0: Graph)
+const FUN_MAP_H = [2, 1, 0.5, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01, 0];
+function funMapN() { const h = FUN.step, L = FUN.x1 - FUN.x0; return h > 0 && L >= 0 ? Math.min(4001, Math.floor(L / h + 1e-9) + 1) : 0; }
+const funMapH = v => FUN_MAP_H.reduce((b, h) => (Math.abs(h - v) < Math.abs(b - v) ? h : b), 1);
 const FUN_SHOW0 = { curve: true, coords: false, vals: true, dots: false, mono: true, pts: true, rel: false, card: true };
 
 function funDefaults() {
-  return { view: 'map', fn: 'x^2-2x', sym: '', par: {}, x0: -2, step: 1, n: 7, h: 1, sstep: 0.1, t: 1.5, app: 'fall', xm: 3, win: Object.assign({}, FUN_WIN0), show: Object.assign({}, FUN_SHOW0) };
+  return { view: 'map', fn: 'x^2-2x', sym: '', par: {}, x0: -4, x1: 5, step: 1, n: 10, h: 1, sstep: 0.1, t: 1.5, app: 'fall', xm: 3, win: Object.assign({}, FUN_WIN0), show: Object.assign({}, FUN_SHOW0) };
 }
 const FUN = Object.assign(funDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0, Fx: null });
 function funActive() { return typeof ENV !== 'undefined' && ENV.cur === 'intro'; }
@@ -82,13 +86,13 @@ function funCardDoc() {
 function funCardDoc0() {
   try {
     const v = FUN.view, Fx = funFx();
-    if (v === 'map') return { t: 'Rechenweg: Wertetabelle', d: Fun.mapDoc(Fx, FUN.x0, FUN.step, FUN.n) };
+    if (v === 'map') return { t: 'Rechenweg: Wertetabelle', d: Fun.mapDoc(Fx, FUN.x0, FUN.step, funMapN(), FUN.x1) };
     if (v === 'bars') { const w = funWinNow(); return { t: 'Rechenweg: Balken und Graph', d: Fun.barsDoc(Fx, FUN.h, FUN.h > 0 ? Fun.bars(Fx, FUN.h, w.x0, w.x1) : []) }; }
     if (v === 'def') { const w = funWinNow(); return { t: 'Rechenweg: Funktionsbegriff', d: Fun.defDoc(Fx, Fun.props(Fx, w.x0, w.x1), w.x0, w.x1, FUN.t) }; }
     const A = funApp(); return { t: 'Rechenweg: Anwendung', d: Fun.appDoc(A, Fx, Math.max(A.xmin, Math.min(A.xmax, FUN.xm))) };
   } catch (e) { return { t: 'Rechenweg', d: null, err: e }; }
 }
-function funCardKey() { const v = FUN.view, w = funWinNow(); const k = { map: [FUN.fn, FUN.x0, FUN.step, FUN.n], bars: [FUN.fn, FUN.h, w.x0, w.x1], def: [FUN.fn, FUN.t, w.x0, w.x1], app: [FUN.app, FUN.xm] }[v]; return v + '|' + JSON.stringify(k); }
+function funCardKey() { const v = FUN.view, w = funWinNow(); const k = { map: [FUN.fn, FUN.x0, FUN.x1, FUN.step], bars: [FUN.fn, FUN.h, w.x0, w.x1], def: [FUN.fn, FUN.t, w.x0, w.x1], app: [FUN.app, FUN.xm] }[v]; return v + '|' + JSON.stringify(k); }
 function funCardSoon() { clearTimeout(FUN.cardT); FUN.cardT = setTimeout(funCardRender, 40); }
 function funCardRender() {
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
@@ -106,14 +110,17 @@ function funCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function funCapture() { return difCopy({ view: FUN.view, fn: FUN.fn, sym: FUN.sym, par: FUN.par, x0: FUN.x0, step: FUN.step, n: FUN.n, h: FUN.h, sstep: FUN.sstep, t: FUN.t, app: FUN.app, xm: FUN.xm, win: FUN.win, show: FUN.show }); }
+function funCapture() { return difCopy({ view: FUN.view, fn: FUN.fn, sym: FUN.sym, par: FUN.par, x0: FUN.x0, x1: FUN.x1, step: FUN.step, h: FUN.h, sstep: FUN.sstep, t: FUN.t, app: FUN.app, xm: FUN.xm, win: FUN.win, show: FUN.show }); }
 function funApply(s) {
   const d = funDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; };
   if (s && typeof s === 'object') {
     if (FUN_VIEWS.some(v => v[0] === s.view)) d.view = s.view;
     if (typeof s.fn === 'string' && s.fn.length < 300 && Fun.mk(s.fn)) d.fn = s.fn;
     ['x0', 'step', 'n', 'h', 'sstep', 't', 'xm'].forEach(key => { d[key] = num(s[key], d[key]); });
-    if (!(d.step > 0)) d.step = 1; d.n = Math.max(2, Math.min(40, Math.round(d.n))); d.h = Math.max(0, Math.min(4, d.h)); if (!(d.sstep > 0)) d.sstep = 0.1;
+    d.x0 = Math.max(-1e4, Math.min(1e4, d.x0)); d.step = funMapH(d.step);
+    // Ende des Intervalls; ältere Speicherstände kennen nur die Anzahl n
+    const e = Number(s.x1), L = isFinite(e) ? e - d.x0 : (Math.max(2, Math.min(40, Math.round(d.n))) - 1) * (d.step || 1);
+    d.x1 = funR6(d.x0 + (L > 0 ? Math.min(40, L) : 9)); d.n = 10; d.h = Math.max(0, Math.min(4, d.h)); if (!(d.sstep > 0)) d.sstep = 0.1;
     if (Fun.APPS.some(a => a.id === s.app)) d.app = s.app;
     if (s.win && typeof s.win === 'object') {
       const w = s.win, ok = v => (v === null || v === undefined ? null : (isFinite(Number(v)) ? Number(v) : null));
@@ -133,10 +140,10 @@ function funApply(s) {
 
 // ── Zeichnen ──
 function funCtx(W, H, exp) {
-  return { view: FUN.view, Fx: funFx(), x0: FUN.x0, step: FUN.step, n: FUN.n, h: FUN.h, t: FUN.t, app: funApp(), xm: FUN.xm, win: FUN.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: FUN.show };
+  return { view: FUN.view, Fx: funFx(), x0: FUN.x0, x1: FUN.x1, step: FUN.step, n: funMapN(), h: FUN.h, t: FUN.t, app: funApp(), xm: FUN.xm, win: FUN.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: FUN.show };
 }
-const funDock = w => (FUN.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const funDockH = (w, h) => (FUN.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const funDock = w => (FUN.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const funDockH = (w, h) => (FUN.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function funLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = funDock(w), dh = funDockH(w, h);
@@ -260,10 +267,22 @@ function funRefreshUI() {
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
 
   if (v === 'map') {
-    group('Wertetabelle: Start x₀, Schrittweite, Anzahl');
-    numRow('x₀', () => FUN.x0, x => { FUN.x0 = x; }, { step: 0.5 });
-    select('Schrittweite', [['0.25', '0,25'], ['0.5', '0,5'], ['1', '1'], ['2', '2'], ['5', '5']], () => String(FUN.step), x => { FUN.step = parseFloat(x); });
-    slider('Anzahl', () => FUN.n, x => { FUN.n = Math.max(2, Math.min(15, Math.round(x))); }, 2, 15, 1);
+    group('Intervall der Wertetabelle');
+    numRow('von', () => FUN.x0, x => { const L = FUN.x1 - FUN.x0; FUN.x0 = Math.max(-1e4, Math.min(1e4, x)); if (FUN.x1 <= FUN.x0 || FUN.x1 - FUN.x0 > 40) FUN.x1 = funR6(FUN.x0 + L); }, { step: 1 });
+    numRow('bis', () => FUN.x1, x => { FUN.x1 = Math.max(FUN.x0 + 0.5, Math.min(FUN.x0 + 40, x)); }, { step: 1 });
+    // Abstand der Stellen: Schieber über feste Abstände 2 … 0.01, ganz rechts 0 (Graph)
+    group('Abstand der Stellen');
+    { const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+      const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+      const lb = difEl('label', null, 'Abstand h'), val = difEl('b'); val.style.fontSize = '12px';
+      const show = () => { const n = funMapN(); val.textContent = FUN.step > 0 ? 'h = ' + difFmtIn(FUN.step) + ' · ' + n + ' Stellen' : 'h = 0 · Graph'; };
+      const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = FUN_MAP_H.length - 1; sl.step = 1; sl.style.width = '100%'; sl.id = 'intro-map-h';
+      sl.value = String(Math.max(0, FUN_MAP_H.indexOf(FUN.step))); sl.setAttribute('aria-label', 'Abstand h');
+      sl.addEventListener('input', () => { FUN.anim = null; FUN.step = FUN_MAP_H[+sl.value]; show(); FUN.cardKey = ''; difRedraw(); funCardSoon(); });
+      sl.addEventListener('change', () => { funRefreshUI(); difCommit(); });
+      show(); top.append(lb, val); wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1); }
+    const mb = difEl('div'); mb.style.cssText = 'margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;';
+    mb.append(difBtn(FUN.anim ? '⏸ Anhalten' : '▶ Abstand verkleinern', funMapAnimToggle), difBtn('⟲ h = 1', () => { FUN.anim = null; FUN.step = 1; redo(); })); P.appendChild(mb);
     group('Anzeige');
     check('Kurve schwach zeigen', () => sh.curve, x => { sh.curve = x; });
     check('Koordinaten (x | y) der Punkte', () => sh.coords, x => { sh.coords = x; });
@@ -301,6 +320,26 @@ function funRefreshUI() {
   check('Rechenweg als Karte anzeigen', () => sh.card, x => { sh.card = x; });
 }
 
+// ── Animation (Zuordnung und Wertetabelle): der Abstand wird Stufe um Stufe kleiner, am Schluss erscheint der Graph ──
+const FUN_MAP_MS = 1100;
+function funMapAnimToggle() {
+  if (FUN.anim) { FUN.anim = null; funRefreshUI(); difCommit(); return; }
+  if (!(FUN.step > 0)) FUN.step = FUN_MAP_H[0];
+  FUN.anim = { map: true, t0: 0 }; FUN.cardKey = ''; funRefreshUI(); difRedraw(); funCardSoon(); requestAnimationFrame(funMapAnimFrame);
+}
+function funMapAnimFrame(ts) {
+  const a = FUN.anim; if (!a || !a.map) return;
+  if (!funActive() || FUN.view !== 'map') { FUN.anim = null; return; }
+  if (!a.t0) a.t0 = ts;
+  if (ts - a.t0 >= FUN_MAP_MS) {
+    a.t0 = ts; const i = FUN_MAP_H.indexOf(FUN.step), nx = FUN_MAP_H[Math.min(FUN_MAP_H.length - 1, (i < 0 ? 0 : i) + 1)];
+    FUN.step = nx; FUN.cardKey = '';
+    const sl = $dif('intro-map-h'); if (sl) { sl.value = String(FUN_MAP_H.indexOf(nx)); }
+    if (!(nx > 0)) { FUN.anim = null; funRefreshUI(); difRedraw(); funCardSoon(); difCommit(); return; }
+    funRefreshUI(); difRedraw(); funCardSoon();
+  }
+  requestAnimationFrame(funMapAnimFrame);
+}
 // ── Animation: Abstand h gegen 0 ──
 function funAnimToggle() {
   if (FUN.anim) { FUN.anim = null; funRefreshUI(); difCommit(); return; }
@@ -326,7 +365,7 @@ function funAnimFrame(ts) {
   const setPt = (id, x, y, shift) => {
     const m = FUN.S && FUN.S.maps.main; if (!m) return;
     const st = Stat.niceStep(m.win.x1 - m.win.x0, 14), sx = funR6(difSnap(x, st, shift)), v = FUN.view;
-    if (v === 'map' && id === 'P') FUN.x0 = funR6(difSnap(x, FUN.step, shift));
+    if (v === 'map' && id === 'P') { const L = FUN.x1 - FUN.x0, nx = funR6(difSnap(x, FUN.step > 0 && FUN.step >= 0.25 ? FUN.step : 0.5, shift)); FUN.x0 = nx; FUN.x1 = funR6(nx + L); }   // P verschiebt das ganze Intervall
     else if (v === 'def' && id === 'T') FUN.t = sx;
     else if (v === 'app' && id === 'X') { const A = funApp(); FUN.xm = Math.max(A.xmin, Math.min(A.xmax, funR6(difSnap(x, A.step / 4, shift)))); }
     FUN.cardKey = '';

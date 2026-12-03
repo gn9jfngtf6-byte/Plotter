@@ -243,8 +243,8 @@ function kitCardRender(E) {
   else body.innerHTML = '<div class="sv"><div class="sv-p">Für diese Ansicht gibt es keinen Rechenweg.</div></div>';
   body.scrollTop = E.cardView === E.view ? top : 0; E.cardView = E.view;
 }
-const kitDock = (E, w) => (E.card && kitHasDoc(E) && w >= 760 ? stCardW(w, 0.36) : 0);
-const kitDockH = (E, w, h) => (E.card && kitHasDoc(E) && w < 760 ? Math.round(h * 0.5) : 0);
+const kitDock = (E, w) => (E.card && kitHasDoc(E) && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const kitDockH = (E, w, h) => (E.card && kitHasDoc(E) && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 
 // ── Zeichnen ──
 function kitCtx(E, W, H, exp) { return { view: E.view, P: E.P[E.view], fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, hover: exp ? null : E.hover, t: E.anim && !exp ? E.anim.t : null }; }

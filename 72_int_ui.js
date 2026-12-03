@@ -248,8 +248,8 @@ function itgCtx(W, H, exp) {
     U: ITG.U, V: ITG.V, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, SF: ITG.SF, SG: ITG.SG, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm,
     fs: exp ? exp.fs : stSceneFs(W, H, 46) };
 }
-const itgDock = w => (ITG.show.card && ITG.F && w >= 760 ? stCardW(w, 0.36) : 0);
-const itgDockH = (w, h) => (ITG.show.card && ITG.F && w < 760 ? Math.round(h * 0.5) : 0);
+const itgDock = w => (ITG.show.card && ITG.F && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const itgDockH = (w, h) => (ITG.show.card && ITG.F && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function itgLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = itgDock(w), dh = itgDockH(w, h);

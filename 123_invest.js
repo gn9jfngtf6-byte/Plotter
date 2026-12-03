@@ -194,7 +194,7 @@ function ivrList(box, api, arr, title, idp) {
   kitDefine({
     id: 'invest', icon: 'K₀', title: 'Investitionsrechnung', group: 'app',
     desc: 'Kapitalwert mit abgezinsten Zahlungen am Zeitstrahl, interner Zinssatz als Nullstelle der Kapitalwertkurve, statische und dynamische Amortisation, Annuität, Vergleich zweier Investitionen',
-    about: 'Lohnt sich eine Investition? Zahlungen am Zeitstrahl abzinsen, den Kapitalwert und den internen Zinssatz bestimmen, die Amortisationszeit ablesen und zwei Investitionen vergleichen.',
+    about: 'Lohnt sich eine Investition? Kapitalwert, interner Zinssatz und Amortisationszeit einer Zahlungsreihe, Vergleich zweier Investitionen.',
     tip: 'Trage links die Investition und die Rückflüsse der einzelnen Jahre ein. Der Kalkulationszinssatz lässt sich im Bild ziehen.',
     help: ['Die Investition wird heute bezahlt (Zeitpunkt 0), jeder Rückfluss am Ende seines Jahres. Ein negativer Rückfluss ist eine weitere Auszahlung.',
       'Die Ansichten «Kapitalwert», «Interner Zinssatz» und «Amortisation» zeigen dieselbe Investition; Änderungen gelten in allen dreien.',

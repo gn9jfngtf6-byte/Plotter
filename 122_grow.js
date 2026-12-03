@@ -226,7 +226,7 @@ function growSceneCmp(S, W, H, C) {
 kitDefine({
   id: 'grow', icon: '↗', title: 'Wachstumsmodelle', group: 'fn',
   desc: 'Lineares, exponentielles, beschränktes und logistisches Wachstum mit Rekursion, Formel und Richtungsfeld; Verdopplungs- und Halbwertszeit, Schranke und Wendepunkt; Modelle vergleichen und an Messdaten anpassen',
-  about: 'Vier Arten, wie ein Bestand wächst oder abnimmt: linear, exponentiell, beschränkt und logistisch. Jedes Modell Schritt für Schritt und als Formel, dazu der Vergleich an echten Messreihen.',
+  about: 'Lineares, exponentielles, beschränktes und logistisches Wachstum, schrittweise und als Formel. Welches Modell passt zu einer Messreihe?',
   tip: 'Verändere links Anfangswert und Wachstum und ziehe den Punkt P auf der Kurve. Unter «Modelle vergleichen» passt du die Modelle an Messdaten an.',
   help: ['Die Zeit läuft in Schritten von einer Zeiteinheit (Stunde, Tag, Jahr …); die grünen Stufen zeigen den Zuwachs pro Schritt.',
     'Das Richtungsfeld zeigt für jeden Bestand, wie steil die Kurve dort verläuft: Jede Lösungskurve folgt den kleinen Strichen.',

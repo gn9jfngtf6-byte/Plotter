@@ -214,7 +214,11 @@ function tdGeom(w, h) {
 
 function td3dDraw(w, h) {
   const dk = typeof vgDock === 'function' ? vgDock(w, h) : [0, 0];   // Rechenweg-Karte (Vektorgeometrie, Ebene entdecken)
-  { const lg = $td('td-legend'); if (lg) lg.style.right = dk[0] ? (dk[0] + 12) + 'px' : ''; }   // Legende nicht unter die Karte
+  { const lg = $td('td-legend'), hn = $td('td-hint'), free = w - dk[0];
+    if (lg) lg.style.right = dk[0] ? (dk[0] + 12) + 'px' : '';   // Legende nicht unter die Karte
+    // tr72: schmale Fläche (Karte daneben): Hinweis nur so breit wie die freie Fläche, Legende darunter, solange der Hinweis zu sehen ist
+    if (hn) hn.style.maxWidth = dk[0] ? Math.max(150, Math.round(free * 0.7)) + 'px' : '';
+    if (lg) lg.style.top = free < 640 && hn && !TD._hintDone && hn.offsetHeight > 0 ? (hn.offsetTop + hn.offsetHeight + 8) + 'px' : ''; }
   const g = tdGeom(w - dk[0], h - dk[1]), R = g.R, P = g.P;
   const dark = typeof darkMode !== 'undefined' && darkMode;
   const lw = x => (typeof bw === 'function' ? bw(x) : x);

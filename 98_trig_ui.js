@@ -167,11 +167,11 @@ function trigCtx(W, H, exp) {
 }
 // Einheitskreis und Graph brauchen die Breite nebeneinander: dort steht die Rechenweg-Karte unten
 const trigBandView = () => TRIG.view === 'circ' || TRIG.view === 'tan' || TRIG.view === 'disc';
-const trigDock = w => (TRIG.show.card && w >= 760 && !trigBandView() ? stCardW(w, 0.36) : 0);
+const trigDock = w => (TRIG.show.card && stCardSide(w) && !trigBandView() ? stCardW(w, 0.36) : 0);
 // Karte unten. Schmales Fenster mit Kreis und Graph nebeneinander: Das Bild ist durch die Breite begrenzt; die Karte bekommt den Rest der Höhe (keine leere Fläche dazwischen)
 function trigDockH(w, h) {
-  if (!TRIG.show.card || !(w < 760 || trigBandView())) return 0;
-  let dh = Math.round(h * (w < 760 ? 0.5 : 0.34));
+  if (!TRIG.show.card || !(!stCardSide(w) || trigBandView())) return 0;
+  let dh = Math.round(h * (!stCardSide(w) ? 0.5 : 0.34));
   if (w < 600 && trigBandView()) { const fs = stSceneFs(w, h - dh, 46), pad = Math.round(Math.min(w, h - dh) * 0.02) + 6, side = Math.max(60, (w - 2 * pad) * 0.4 - fs * 3.9), need = side + fs * 4.5 + 3 * pad; dh = Math.round(Math.min(h * 0.7, Math.max(dh, h - need))); }
   return dh;
 }

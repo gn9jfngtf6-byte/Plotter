@@ -139,13 +139,7 @@ function linLayout(W, H, spec, pw) {
 }
 
 // Wertetabelle: rows [[…]], Spalten
-function linTab(S, r, cols, rows, hl, C) {
-  const fs = C.fs, w0 = cols.reduce((a, c) => a + c.w, 0);
-  const hUnit = difTableH(cols, rows, 10) / 10;                         // Höhe pro Schriftgrösse (gemessen, Brüche höher)
-  const tfs = Math.max(7.5, Math.min(fs, (r.w - 6) / (w0 + 0.6), (r.h - fs * 0.8) / hUnit));
-  const tw = w0 * tfs, x0 = r.x + Math.max(0, (r.w - tw) / 2);
-  difTable(S, x0, r.y + tfs * 0.4, cols, rows, tfs, hl, ST_G);
-}
+function linTab(S, r, cols, rows, hl, C, hlCol) { difTabFit(S, r, cols, rows, hl, C, hlCol); }   // 61_dif_draw.js
 
 // ═════════════ Steigung und y-Achsenabschnitt ═════════════
 function linScenePar(S, W, H, C) {

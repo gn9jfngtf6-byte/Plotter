@@ -328,8 +328,8 @@ function difTableRows(cols, rows, fs) {                               // Zeilenh
 // Gesamthöhe einer Tabelle bei Schriftgrösse fs (zum Einpassen)
 function difTableH(cols, rows, fs) { return difTableRows(cols, rows, fs).reduce((a, r) => a + r.h, 0); }
 function difTable(S, x, y, cols, rows, fs, hl, hlCol) {
-  if (typeof stMark === 'function') stMark(x + 2, y + 2);
   const L = difTableRows(cols, rows, fs), tw = cols.reduce((a, c) => a + c.w * fs, 0), th = L.reduce((a, r) => a + r.h, 0);
+  if (typeof stMarkTab === 'function') stMarkTab(x + 2, y + 2, th, fs); else if (typeof stMark === 'function') stMark(x + 2, y + 2);
   S.rect(x, y, tw, L[0].h, { fill: ST_B, a: 0.12 });
   let cx = x;
   cols.forEach((c, j) => { S.rich(cx + c.w * fs / 2, y + L[0].h / 2, c.h, { size: L[0].sizes[j], col: 'T', al: 'c', bs: 'm', fix: true }); cx += c.w * fs; });
@@ -343,8 +343,35 @@ function difTable(S, x, y, cols, rows, fs, hl, hlCol) {
     cols.forEach((c, j) => { S.rich(c2 + c.w * fs / 2, yy + rh / 2, row[j], { size: L[i + 1].sizes[j], col: (row.col && row.col[j]) || 'T', al: 'c', bs: 'm', fix: true }); c2 += c.w * fs; });
     yy += rh;
   });
+  if (hl && typeof hl === 'object' && hl.col >= 0 && hl.col < cols.length) {     // hervorgehobene Spalte (quer gestellte Tabelle)
+    let hx = x; for (let j = 0; j < hl.col; j++) hx += cols[j].w * fs;
+    S.rect(hx, y + L[0].h, cols[hl.col].w * fs, th - L[0].h, { fill: hlCol || ST_V, a: 0.16 }); S.rect(hx, y, cols[hl.col].w * fs, L[0].h, { fill: hlCol || ST_V, a: 0.16 });
+  }
   S.rect(x, y, tw, th, { stroke: 'L', lw: 1 });
   return { w: tw, h: th };
+}
+
+// Tabelle in eine Zelle einpassen: senkrecht oder – in einer breiten, niedrigen Zelle – quer, je nachdem, was die grössere Schrift erlaubt
+function difTabFit(S, r, cols, rows, hl, C, hlCol) {
+  const fs = C.fs, w0 = cols.reduce((a, c) => a + c.w, 0);
+  const hUnit = difTableH(cols, rows, 10) / 10;                         // Höhe pro Schriftgrösse (gemessen, Brüche höher)
+  const fV = Math.min(fs, (r.w - 6) / (w0 + 0.6), (r.h - fs * 0.8) / hUnit);
+  // tr72: In einer breiten, niedrigen Zelle (Tabelle unter dem Graphen) quer: erste Spalte als Kopfzeile links, jede Zeile eine Spalte
+  const canH = rows.length >= 3 && rows.length <= 14 && cols.length <= 4;
+  if (canH) {
+    const cw = (cells, h) => Math.max(h ? 2.6 : 2.2, (Math.max.apply(null, cells.map(t => difCellBox(t, 10).w)) / 10) + 0.9);
+    const colsH = [{ h: cols[0].h, w: cw(cols.map(c => c.h), true) }].concat(rows.map(rw => ({ h: rw[0], w: cw(rw.slice(1).concat([rw[0]])) })));
+    const rowsH = cols.slice(1).map((c, j) => { const o = [c.h].concat(rows.map(rw => rw[j + 1])); o.col = [null].concat(rows.map(rw => (rw.col ? rw.col[j + 1] : null))); return o; });
+    const wH = colsH.reduce((a, c) => a + c.w, 0), hH = difTableH(colsH, rowsH, 10) / 10, fH = Math.min(fs, (r.w - 6) / (wH + 0.3), (r.h - fs * 0.4) / hH);
+    if (typeof stMarkFlat === 'function') stMarkFlat(r, (wH + 0.3) * fs + 6, hH * fs + fs * 0.9);   // Platzbedarf quer in voller Schrift
+    if (r.w > 1.8 * r.h && fH >= fV && fH >= Math.min(fs, 8.5)) {
+      const tw = wH * fH, x0 = r.x + Math.max(0, (r.w - tw) / 2);
+      difTable(S, x0, r.y + fH * 0.3, colsH, rowsH, Math.max(7.5, fH), hl >= 0 ? { col: hl + 1 } : -1, hlCol || ST_G); return;
+    }
+  }
+  const tfs = Math.max(7.5, fV);
+  const tw = w0 * tfs, x0 = r.x + Math.max(0, (r.w - tw) / 2);
+  difTable(S, x0, r.y + tfs * 0.4, cols, rows, tfs, hl, hlCol || ST_G);
 }
 
 // ═════════════ Sekante → Tangente ═════════════

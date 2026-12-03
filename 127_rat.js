@@ -328,12 +328,12 @@ function ratSceneDiv(S, W, H, C) {
   kitDefine({
     id: 'rat', icon: '1/x', title: 'Gebrochenrationale Funktionen', group: 'fn',
     desc: 'Definitionslücken (Polstellen mit und ohne Vorzeichenwechsel, hebbare Lücken) und Nullstellen, waagrechte und schiefe Asymptoten, Polynomdivision Schritt für Schritt, Vorzeichen und Gebietseinteilung für die Skizze',
-    about: 'Brüche aus zwei ganzrationalen Funktionen: Wo ist die Funktion nicht definiert, was geschieht an einer Polstelle, welcher Geraden nähert sich der Graph, und wie skizziert man ihn von Hand?',
+    about: 'Definitionslücken, Nullstellen, Asymptoten mit Polynomdivision, Vorzeichen und Skizze. Was geschieht mit dem Graphen an einer Polstelle?',
     tip: 'Tippe links Zähler und Nenner als Terme in x ein und bestätige mit «Übernehmen» oder der Eingabetaste. Die Beispiele zeigen, was möglich ist.',
     help: ['Zähler und Nenner gibst du als Term in x ein: Zahlen, x, + und −, Klammern und Potenzen mit dem Zeichen ^. Das Malzeichen darf vor x und vor Klammern fehlen.',
       'Der Zähler darf höchstens den Grad 4 haben, der Nenner höchstens den Grad 3. Die Polynomdivision hat eigene Eingabefelder.',
       'Den violetten Punkt P ziehst du dem Graphen entlang; der Ausschnitt lässt sich mit der Maus verschieben und zoomen.'],
-    kw: { gaps: 'gebrochenrationale Funktion Bruchfunktion Definitionslücke Definitionsbereich Polstelle Pol hebbare Lücke kürzen Nullstelle senkrechte Asymptote', asym: 'Asymptote waagrecht schief Grenzwert unendlich Zählergrad Nennergrad Näherungskurve Verhalten im Unendlichen', div: 'Polynomdivision Division mit Rest Quotient Linearfaktor abspalten', sign: 'Vorzeichen Vorzeichentabelle Gebietseinteilung Felder Skizze Vorzeichenwechsel doppelte Nullstelle' },
+    kw: { _: 'ganzrationale Funktionen Brüche Bruch', gaps: 'gebrochenrationale Funktion Bruchfunktion Definitionslücke Definitionsbereich Polstelle Pol hebbare Lücke kürzen Nullstelle senkrechte Asymptote', asym: 'Asymptote waagrecht schief Grenzwert unendlich Zählergrad Nennergrad Näherungskurve Verhalten im Unendlichen', div: 'Polynomdivision Division mit Rest Quotient Linearfaktor abspalten', sign: 'Vorzeichen Vorzeichentabelle Gebietseinteilung Felder Skizze Vorzeichenwechsel doppelte Nullstelle' },
     views: [['gaps', 'Definitionslücken und Nullstellen'], ['asym', 'Asymptoten: Verhalten im Unendlichen'], ['div', 'Polynomdivision'], ['sign', 'Vorzeichen und Skizze']],
     quiz: ['gaps', 'asym', 'div', 'sign'], shared: ['num', 'den'],
     descs: {

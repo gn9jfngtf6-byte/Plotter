@@ -361,7 +361,7 @@ function vgDock(w, h) {
   if (!vgCardOn()) { if (TD.on) card.style.display = 'none'; return [0, 0]; }
   const show = VG.show.card; card.style.display = show ? 'flex' : 'none';
   if (!show) return [0, 0];
-  const dock = w >= 760 ? stCardW(w, 0.36) : 0, dh = w < 760 ? Math.round(h * 0.5) : 0;
+  const dock = stCardSide(w) ? stCardW(w, 0.36) : 0, dh = !stCardSide(w) ? Math.round(h * 0.5) : 0;
   card.classList.remove('dif-card-float'); card.classList.toggle('dif-card-sheet', !!dh); card.style.width = dock ? dock + 'px' : ''; card.style.height = dh ? dh + 'px' : '';
   vgCardRender();
   return [dock, dh];

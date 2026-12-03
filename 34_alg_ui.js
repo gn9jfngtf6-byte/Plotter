@@ -373,8 +373,8 @@ function algCardDoc(res) {
   return d;
 }
 const algCardShown = () => algActive() && ALG.opt.card !== false && !algSchemaOn() && !!(ALG.res && ALG.res.ok && ((ALG.res.steps && ALG.res.steps.length) || ALG.res.caption));
-const algDock = w => (algCardShown() && w >= 760 ? stCardW(w, 0.34) : 0);
-const algDockH = (w, h) => (algCardShown() && w < 760 ? Math.round(h * 0.5) : 0);
+const algDock = w => (algCardShown() && stCardSide(w) ? stCardW(w, 0.34) : 0);
+const algDockH = (w, h) => (algCardShown() && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function algCardRender(w, h) {
   const card = $alg('dif-card'), body = $alg('dif-card-body'); if (!card || !body) return;
   const show = algCardShown();

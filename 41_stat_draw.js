@@ -234,7 +234,15 @@ function stSceneFs(W, H, div) {
   return (typeof beamMode !== 'undefined' && beamMode) ? Math.round(Math.max(b * 1.4, Math.min(26, Math.min(W, H) / 34))) : b;
 }
 // Breite der Rechenweg-Karte rechts (im Beamer-Modus breiter, weil die Schrift grösser ist)
-function stCardW(w, f) { const bm = typeof beamMode !== 'undefined' && beamMode; return Math.round(Math.min(bm ? 600 : 480, Math.max(bm ? 420 : 330, w * (bm ? 0.38 : (f || 0.36))))); }
+function stCardW(w, f) { const bm = typeof beamMode !== 'undefined' && beamMode; return Math.round(Math.min(bm ? 600 : 480, Math.max(bm ? 420 : w < 760 ? 270 : 330, w * (bm ? 0.38 : (f || 0.36))))); }
+// Steht die Rechenweg-Karte neben dem Bild (true) oder als Blatt darunter (false)? Ab 760 px Breite daneben. tr72: auch schon ab
+// 620 px, wenn die Fläche breiter als hoch ist (z. B. Fenster 1024 × 768) – darunter bliebe dem Bild nur ein niedriger Streifen.
+function stCardSide(w) {
+  if (w >= 760) return true;
+  if (w < 620 || (typeof beamMode !== 'undefined' && beamMode)) return false;
+  let h = 0; try { const cv = typeof document !== 'undefined' && document.getElementById ? document.getElementById('canvas') : null; h = cv ? cv.clientHeight : 0; } catch (e) { h = 0; }
+  return h > 0 && w >= h;
+}
 // Zoomen mit Rad oder Trackpad: sanft und proportional zur Bewegung (wie im Hauptfenster, höchstens 6 % pro Ereignis)
 function stWheelF(e) { const raw = e.deltaMode === 1 ? e.deltaY * 20 : e.deltaMode === 2 ? e.deltaY * 300 : e.deltaY; return 1 + Math.sign(raw) * Math.min(Math.abs(raw) / 800, 0.06); }
 const stClipRects = c => (c && c.length && typeof c[0] === 'number' ? [c] : c || []);
@@ -248,10 +256,22 @@ const stFrac = (a, b) => a + '/' + b;
 // stSoloBuild baut die Szene zuerst probeweise und merkt sich, welche Layout-Zellen ein Graphenfenster (difFrame), eine Tabelle
 // (difTable) oder ausdrücklich Behaltenes (stKeep) enthalten; danach wird nur mit diesen Zellen gebaut – sie teilen sich die ganze
 // Fläche. Die übrigen Zellen landen ausserhalb des Bildes (unsichtbar). Ohne Karte und im LaTeX-Export bleibt alles wie gehabt.
-const STLAY = { mode: null, cells: null, marks: null, fmarks: null, keep: null, fr: null, used: false, cache: {} };
+const STLAY = { mode: null, cells: null, marks: null, fmarks: null, tight: null, flat: null, other: null, keep: null, fr: null, tg: null, stack: false, used: false, cache: {} };
+// tr73: Zelle, deren Tabelle auch quer stehen kann (difTabFit). Besteht das Bild bei offener Karte nur aus einem Graphen und solchen
+// Tabellen, stehen sie auch im breiten Fenster unter dem Graphen – er bekommt die ganze Breite statt gut der Hälfte.
+function stMarkFlat(r, wNeed, hNeed) {
+  if (!r || STLAY.mode !== 'probe' || !STLAY.cells) return;
+  const x = r.x + r.w / 2, y = r.y + r.h / 2;
+  STLAY.cells.forEach((c, i) => { if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) { const o = STLAY.flat.get(i) || [0, 0]; STLAY.flat.set(i, [Math.max(o[0], wNeed), o[1] + hNeed]); } });
+}
+// Tabelle der Höhe th in einer Zelle: füllt sie die Zelle schon weitgehend, darf die Zelle nicht schmaler werden (Schrift würde zu klein)
+function stMarkTab(x, y, th, tfs) {
+  if (STLAY.mode !== 'probe' || !STLAY.cells) return;
+  STLAY.cells.forEach((c, i) => { if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) { STLAY.marks.add(i); if (th > c.h * 0.6 || tfs < 9.5) STLAY.tight.add(i); } });
+}
 function stMark(x, y) {
   if (STLAY.mode !== 'probe' || !STLAY.cells) return;
-  STLAY.cells.forEach((c, i) => { if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) STLAY.marks.add(i); });
+  STLAY.cells.forEach((c, i) => { if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) { STLAY.marks.add(i); if (STLAY.other) STLAY.other.add(i); } });
 }
 const stKeep = r => { if (r) stMark(r.x + r.w / 2, r.y + r.h / 2); };
 function stKeepFrame(r) {                                                     // Zelle mit Graphenfenster
@@ -261,16 +281,25 @@ function stKeepFrame(r) {                                                     //
 }
 function stSoloBuild(build, W, H, C, key, solo) {
   if (!solo || C.exp) return build(W, H, C);
-  const ck = key + '|' + (W >= 820 ? 'w' : 'n');
+  const ck = key + '|' + (W >= 820 ? 'w' + Math.round(W / 60) + 'x' + Math.round(H / 60) : 'n');   // breit: je Fenstergrösse (Platzbedarf der Tabellen hängt von der Schrift ab)
   let keep = STLAY.cache[ck];
   if (!keep) {
-    STLAY.mode = 'probe'; STLAY.cells = null; STLAY.marks = new Set(); STLAY.fmarks = new Set();
+    STLAY.mode = 'probe'; STLAY.cells = null; STLAY.marks = new Set(); STLAY.fmarks = new Set(); STLAY.tight = new Set(); STLAY.flat = new Map(); STLAY.other = new Set();
     try { build(W, H, Object.assign({}, C, { smooth: false, probe: true })); } catch (e) { /* dann eben alles */ } finally { STLAY.mode = null; }
-    keep = STLAY.cells && STLAY.marks.size && STLAY.marks.size < STLAY.cells.length ? { k: Array.from(STLAY.marks), f: Array.from(STLAY.fmarks) } : 'all';
+    // tr72: auch wenn alle Zellen bleiben – untereinander (schmal) bekommt der Graph mehr Höhe als Tabellen und Text
+    keep = STLAY.cells && STLAY.marks.size && (STLAY.marks.size < STLAY.cells.length || (W < 820 && STLAY.fmarks.size && STLAY.fmarks.size < STLAY.cells.length)) ? { k: Array.from(STLAY.marks), f: Array.from(STLAY.fmarks), t: Array.from(STLAY.tight) } : 'all';
+    if (keep !== 'all' && W >= 820) {                                       // ein Graph (erste Zelle) und sonst nur Tabellen, die quer stehen können
+      const rest = keep.k.filter(i => keep.f.indexOf(i) < 0);
+      // … und die quer in voller Schrift Platz haben (Breite) und zusammen höchstens ein Drittel der Höhe brauchen
+      const pad = Math.round(Math.min(W, H) * 0.02) + 6;
+      keep.s = keep.f.length === 1 && keep.f[0] === 0 && rest.length > 0 && rest.every(i => STLAY.flat.has(i) && !STLAY.other.has(i) && STLAY.flat.get(i)[0] <= W - 2 * pad)
+        && rest.reduce((a, i) => a + STLAY.flat.get(i)[1] + pad, 0) <= H * 0.34;
+      if (keep.s) { keep.n = {}; rest.forEach(i => { keep.n[i] = Math.round(STLAY.flat.get(i)[1]); }); }
+    }
     STLAY.cache[ck] = keep;
   }
   if (keep === 'all') return build(W, H, C);
-  STLAY.mode = 'keep'; STLAY.keep = new Set(keep.k); STLAY.fr = new Set(keep.f); STLAY.used = false;
+  STLAY.mode = 'keep'; STLAY.keep = new Set(keep.k); STLAY.fr = new Set(keep.f); STLAY.tg = new Set(keep.t || []); STLAY.stack = !!keep.s; STLAY.need = keep.n || {}; STLAY.used = false;
   try { return build(W, H, C); } finally { STLAY.mode = null; STLAY.keep = null; }
 }
 function stLayout(W, H, spec) {
@@ -279,19 +308,24 @@ function stLayout(W, H, spec) {
     STLAY.used = true;
     let k = 0; const map = [];
     // Spalten ohne Graphenfenster (nur Tabelle) werden schmaler, damit das Bild möglichst gross wird
-    const spec2 = spec.map(c => { const rows = []; let fr = false; c.rows.forEach(rw => { if (STLAY.keep.has(k)) { rows.push(rw); map.push(k); if (STLAY.fr.has(k)) fr = true; } k++; }); return { w: c.w * (fr || !STLAY.fr.size ? 1 : 0.8), rows }; }).filter(c => c.rows.length);
-    if (!spec2.length || map.length === k) return stLayout0(W, H, spec);
+    // tr72: untereinander (schmal) bekommen Zellen ohne Graphenfenster (Tabellen) weniger Höhe – der Graph wird grösser
+    const stack = STLAY.stack && W >= 820, narrow = W < 820 || stack;
+    // gestapelt: jede Tabelle bekommt die Höhe, die sie quer braucht; der Graph den Rest (Gewichte in Pixeln)
+    let need = 0, nk = 0; if (stack) { STLAY.keep.forEach(i => { nk++; if (!STLAY.fr.has(i)) need += STLAY.need[i] || 60; }); }
+    const padS = Math.round(Math.min(W, H) * 0.02) + 6, gpx = Math.max(H * 0.5, H - padS * (nk + 1) - need);
+    const spec2 = spec.map(c => { const rows = []; let fr = false; c.rows.forEach(rw => { if (STLAY.keep.has(k)) { rows.push(stack ? (STLAY.fr.has(k) ? gpx : STLAY.need[k] || 60) : narrow && !STLAY.fr.has(k) && !STLAY.tg.has(k) ? rw * 0.6 : rw); map.push(k); if (STLAY.fr.has(k)) fr = true; } k++; }); return { w: c.w * (fr || !STLAY.fr.size ? 1 : 0.8), rows }; }).filter(c => c.rows.length);
+    if (!spec2.length || (map.length === k && !narrow)) return stLayout0(W, H, spec);
     const sw = spec2.reduce((a, c) => a + c.w, 0); spec2.forEach(c => { c.w /= sw; });
-    const got = stLayout0(W, H, spec2), out = [];
+    const got = stLayout0(W, H, spec2, stack), out = [];
     for (let i = 0; i < k; i++) out.push({ x: -1e5, y: -1e5, w: W * 0.4, h: H * 0.4, off: true });
     map.forEach((idx, j) => { out[idx] = got[j]; });
     return out;
   }
   return stLayout0(W, H, spec);
 }
-function stLayout0(W, H, spec) {
+function stLayout0(W, H, spec, stack) {
   const pad = Math.round(Math.min(W, H) * 0.02) + 6, out = [];
-  if (W >= 820) {
+  if (W >= 820 && !stack) {
     const avail = W - pad * (spec.length + 1); let x = pad;
     spec.forEach(c => {
       const cw = avail * c.w, hh = H - pad * (c.rows.length + 1), sum = c.rows.reduce((a, b) => a + b, 0); let y = pad;

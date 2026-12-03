@@ -110,9 +110,7 @@ function itgSceneSum(S, W, H, C) {
   const ns = Int.SUM_NS.slice(); if (ns.indexOf(n) < 0) { ns.push(n); ns.sort((p, q) => p - q); }
   const rows = ns.map(k => { const r = k === n ? rs : Int.riemann(F, lo, hi, k); return [String(k), isFinite(r.lo) ? itgNum(r.lo, 4) : '?', isFinite(r.up) ? itgNum(r.up, 4) : '?', isFinite(r.up - r.lo) ? itgNum(r.up - r.lo, 4) : '?']; });
   if (isFinite(I.val)) rows.push(['\\infty', itgNum(I.val, 4), itgNum(I.val, 4), '0']);
-  const tfs = Math.max(7.5, Math.min(fs, (tr.w - 6) / 19.5, (tr.h - fs * 1.2) / (difTableH(cols, rows, 10) / 10)));
-  const tw = 18.4 * tfs, x00 = tr.x + Math.max(0, (tr.w - tw) / 2);
-  difTable(S, x00, tr.y + tfs * 0.4, cols, rows, tfs, ns.indexOf(n), ST_V);
+  difTabFit(S, tr, cols, rows, ns.indexOf(n), C, ST_V);     // senkrecht oder (breite, niedrige Zelle) quer – je nachdem, was die grössere Schrift erlaubt
   // Formeln
   const br = R[2], lines = [], dxs = (hi - lo) / n;   // Formeln mit den geordneten Grenzen (lo < hi), mit denen auch gerechnet wird – sonst stimmen Δx und das Vorzeichen des Integrals nicht
   lines.push({ s: '\\Delta x=\\frac{b-a}{n}=\\frac{' + itgQ(hi) + (lo === 0 ? '' : '-' + (lo < 0 ? '\\left(' + itgQ(lo) + '\\right)' : itgQ(lo))) + '}{' + n + '}=\\col{b}{' + itgFmt(Math.abs(dxs)) + '}' });

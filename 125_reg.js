@@ -315,7 +315,7 @@ function regList(box, api, P) {
   const spec = {
     id: 'reg', icon: 'ŷ', title: 'Regression und Korrelation', group: 'sto',
     desc: 'Punktwolke und Korrelationskoeffizient mit den Rechtecken um den Schwerpunkt, Regressionsgerade nach der Methode der kleinsten Quadrate mit Vorhersage, Bestimmtheitsmass und Residuenplot, Einfluss von Ausreissern',
-    about: 'Zwei Merkmale im Zusammenhang: Wie stark hängen sie zusammen, welche Gerade passt am besten, wie gut erklärt sie die Daten, und was richtet ein einzelner Ausreisser an?',
+    about: 'Punktwolke, Korrelation, Regressionsgerade, Bestimmtheitsmass und Residuen. Wie stark verändert ein einzelner Ausreisser die Gerade?',
     tip: 'Ziehe die Punkte oder klicke in die Fläche, um einen neuen zu setzen. Über «Beispiel wählen …» lädst du eine Datenreihe.',
     help: ['Punkte verschiebst du mit der Maus oder dem Finger; ein Klick in die leere Fläche setzt einen neuen Punkt. In der Liste «Datenpunkte (x | y)» gibst du Werte genau ein oder entfernst Punkte (höchstens 20).',
       'Die Daten gelten für alle Ansichten: Was du in der Punktwolke änderst, siehst du auch bei der Regressionsgeraden.',

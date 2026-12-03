@@ -136,8 +136,8 @@ function invCtx(W, H, exp) {
   const R = invR(), I = Inv.info(R);
   return { view: INV.view, R, xp: INV.xp, k: INV.k, r: INV.r === null ? I.r0 : INV.r, pair: invPair(), x0: INV.x0, win: INV.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: INV.show, flip: INV.anim && !exp ? INV.anim.k : null };
 }
-const invDock = w => (INV.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const invDockH = (w, h) => (INV.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const invDock = w => (INV.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const invDockH = (w, h) => (INV.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function invLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = invDock(w), dh = invDockH(w, h);

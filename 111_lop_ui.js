@@ -124,8 +124,8 @@ function lopCtx(W, H, exp) {
   const c0 = lopCtx0();
   return { view: LOP.view, I1: lopI1(), Ih: lopIh(), T: LOP.T, L: lopL(), nn: LOP.nn, int: LOP.int, O: lopO(), mode: LOP.mode, z: LOP.z, P: LOP.P, ctx: c0, win: LOP.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: LOP.show };
 }
-const lopDock = w => (LOP.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const lopDockH = (w, h) => (LOP.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const lopDock = w => (LOP.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const lopDockH = (w, h) => (LOP.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function lopLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = lopDock(w), dh = lopDockH(w, h);

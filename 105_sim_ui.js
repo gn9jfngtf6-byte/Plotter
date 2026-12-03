@@ -141,8 +141,8 @@ function simApply(s) {
 function simCtx(W, H, exp) {
   return { view: SIM.view, P: SIM.view === 'test' ? SIM.QP : SIM.P, T: SIM.T, mk: SIM.mk, Q: SIM.Q, ray: SIM.ray, rt: SIM.rt, win: SIM.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: SIM.show };
 }
-const simDock = w => (SIM.show.card && w >= 760 ? stCardW(w, 0.34) : 0);
-const simDockH = (w, h) => (SIM.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const simDock = w => (SIM.show.card && stCardSide(w) ? stCardW(w, 0.34) : 0);
+const simDockH = (w, h) => (SIM.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function simLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = simDock(w), dh = simDockH(w, h);

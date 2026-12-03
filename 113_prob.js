@@ -682,6 +682,9 @@ function pbSceneEv(S, W, H, C) {
   if (isFinite(c.ev)) L.push(null, { s: '\\col{o}{\\text{Einsatz } ' + F(c.ev) + '}', hl: 'e' }, { s: '\\text{Gewinn/Spiel } ' + F(g, 3) }, { s: Math.abs(g) < 1e-9 ? '\\col{g}{\\text{faires Spiel}}' : '\\text{nicht fair; fairer Einsatz } ' + F(c.Ev, 3), bold: true });
   difLines(S, R[1], L, C, { max: fs * 1.1 });
 }
+// Normalverteilung (tr71): Prozentzahlen, auf die das Ziehen einer Grenze einrastet (Anteil der grünen Fläche)
+const PB_PCT_COMMON = [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 0.75, 0.8, 0.9, 0.95, 0.975, 0.99, 0.995, 0.999];
+const PB_PCT_GRID = Array.from({ length: 199 }, (q, i) => (i + 1) / 200);   // 0.5 %, 1 %, 1.5 %, … 99.5 %
 const PB_SCENES = { data: pbSceneData, tree: pbSceneTree, bin: pbSceneBin, ev: pbSceneEv, poi: pbScenePoi, norm: pbSceneNorm, lim: pbSceneLim, test: pbSceneTest };
 function pbBuildScene(W, H, C) { const S = linScene(), fn = PB_SCENES[C.view]; if (fn) fn(S, W, H, C); return S; }
 
@@ -728,6 +731,9 @@ const PB_EX = {
     ['Körpergrösse (μ = 178 cm, σ = 7 cm): In welchem Bereich liegen die mittleren 95 %?', { sm: 178, ss: 7, sunit: 'cm', sq: 'in', sz: Pb.sigZ('in', 0.95), sdir: 'p' }],
     ['Abfüllung (μ = 500 g, σ = 4 g): Welche Menge unterschreiten nur 2.5 %?', { sm: 500, ss: 4, sunit: 'g', sq: 'l', sz: Pb.sigZ('l', 0.025), sdir: 'p' }],
     ['Prüfung (μ = 60 Punkte, σ = 12): Ab wie vielen Punkten gehört man zu den besten 10 %?', { sm: 60, ss: 12, sunit: 'Punkte', sq: 'r', sz: Pb.sigZ('r', 0.1), sdir: 'p' }],
+    ['Abfüllung (μ = 250 g, σ = 3 g): Welches Gewicht unterschreiten nur 1 %?', { sm: 250, ss: 3, sunit: 'g', sq: 'l', sz: Pb.sigZ('l', 0.01), sdir: 'p' }],
+    ['Lieferzeit (μ = 30 min, σ = 5 min): Welche Zeit wird in 99.9 % der Fälle nicht überschritten?', { sm: 30, ss: 5, sunit: 'min', sq: 'l', sz: Pb.sigZ('l', 0.999), sdir: 'p' }],
+    ['Standardnormalverteilung: z für die mittleren 99 %', { sm: 0, ss: 1, sunit: '', sq: 'in', sz: Pb.sigZ('in', 0.99), sdir: 'p' }],
     ['Standardnormalverteilung: P(Z ≤ 1.96)', { sm: 0, ss: 1, sunit: '', sq: 'l', sz: 1.96, sdir: 'z' }]],
   lim: [['Poisson: λ = 3 (z. B. 3 Anrufe pro Minute)', { lm: 'poi', ll: 3, ln: 6, lk: 2 }], ['Poisson: λ = 0.8 (z. B. Druckfehler pro Seite)', { lm: 'poi', ll: 0.8, ln: 3, lk: 1 }], ['Poisson: λ = 8', { lm: 'poi', ll: 8, ln: 12, lk: 8 }],
     ['Normal: Münzwurf, p = 1/2', { lm: 'norm', lp: '1/2', ln: 6 }], ['Normal: Sechs würfeln, p = 1/6 (anfangs schief)', { lm: 'norm', lp: '1/6', ln: 12 }], ['Normal: seltener Treffer, p = 0.05 (braucht grosses n)', { lm: 'norm', lp: '0.05', ln: 20 }]],
@@ -847,8 +853,8 @@ function pbAnimFrame(ts) {
   }
   requestAnimationFrame(pbAnimFrame);
 }
-const pbDock = w => (PB.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const pbDockH = (w, h) => (PB.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const pbDock = w => (PB.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const pbDockH = (w, h) => (PB.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function probDraw(w, h) {
   const P = algPal();
   ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -971,10 +977,13 @@ function pbRefreshUI() {
       field(two ? 'obere Grenze x' : 'Grenze x', xOf(PB.sz), x => { PB.sz = zOf(x); PB.sdir = 'x'; });
       field('Anzahl σ (z)', difFmtIn(r6(Math.round(PB.sz * 1e4) / 1e4)), x => { PB.sz = x; PB.sdir = 'z'; });
       field('Prozent', difFmtIn(parseFloat(Pb.sigPct(Pb.sigP(q, PB.sz)))), x => { if (x > 0 && x < 100) { PB.sz = r6(Pb.sigZ(q, x / 100)); PB.sdir = 'p'; } });
-      const quick = (items, f) => { const b = difEl('div'); b.style.cssText = 'display:grid;grid-template-columns:repeat(' + items.length + ',1fr);gap:5px;margin-top:5px;'; items.forEach(it => b.appendChild(difBtn(it[0], () => { f(it[1]); redo(); }))); P.appendChild(b); };
+      const quick = (items, f) => { const b = difEl('div'); b.style.cssText = 'display:grid;grid-template-columns:repeat(' + items.length + ',1fr);gap:5px;margin-top:5px;'; items.forEach(it => { const bt = difBtn(it[0], () => { f(it[1]); redo(); }); if (items.length > 3) bt.style.cssText = 'padding:4px 1px;font-size:12px;min-width:0;white-space:nowrap;'; b.appendChild(bt); }); P.appendChild(b); };
       quick([['1σ', 1], ['2σ', 2], ['3σ', 3]], k => { PB.sz = k; PB.sdir = 'z'; });
-      quick([['90 %', 0.9], ['95 %', 0.95], ['99 %', 0.99]], p => { PB.sz = r6(Pb.sigZ(q, q === 'out' || q === 'r' ? 1 - p : p)); PB.sdir = 'p'; });
-      { const h = difEl('div', 'act-hint', 'Die Prozent-Knöpfe meinen den Anteil im «Hauptteil»: bei «ausserhalb» und «rechtsseitig» bleiben 10 %, 5 % bzw. 1 % übrig.'); h.style.margin = '4px 2px'; P.appendChild(h); }
+      // Prozent-Knöpfe: die grüne Fläche wird genau diese Prozentzahl (tr71: auch 1 %, 99.9 % und andere häufige Werte)
+      const pq = p => { PB.sz = Pb.sigZ(q, p); PB.sdir = 'p'; };
+      quick([['0.1 %', 0.001], ['1 %', 0.01], ['2.5 %', 0.025], ['5 %', 0.05], ['10 %', 0.1]], pq);
+      quick([['90 %', 0.9], ['95 %', 0.95], ['97.5 %', 0.975], ['99 %', 0.99], ['99.9 %', 0.999]], pq);
+      { const h = difEl('div', 'act-hint', 'Die Prozent-Knöpfe setzen die grüne Fläche. Beim Ziehen einer Grenze rastet die Fläche auf ganze und halbe Prozente ein, Shift zieht fein.'); h.style.margin = '4px 2px'; P.appendChild(h); }
     }
     group('Anzeige');
     check('Anteile der σ-Streifen zeigen', 'sbands');
@@ -1037,10 +1046,26 @@ function pbRefreshUI() {
       const two = PB.sq === 'in' || PB.sq === 'out', std = PB.sm === 0 && PB.ss === 1; let zv = Math.max(-6, Math.min(6, x));
       if (std) { const st = e.shiftKey ? 0.01 : 0.05; zv = Math.round(zv / st) * st; }
       else { const st = Stat.niceStep(8 * PB.ss, e.shiftKey ? 600 : 60); zv = (Math.round((PB.sm + zv * PB.ss) / st) * st - PB.sm) / PB.ss; }
-      if (!e.shiftKey) [1, 2, 3, 1.645, 1.96, 2.576].forEach(q => { if (Math.abs(Math.abs(x) - q) < 0.05) zv = (x > 0 ? 1 : -1) * q; });
+      let magic = false;
+      // Merkzahlen: bei «zwischen» wie bisher; sonst nur ganze σ (1.645, 1.96, 2.576 sind dort ohnehin runde Prozente: 90/95/97.5/99/99.5 %)
+      if (!e.shiftKey) (PB.sq === 'bt' ? [1, 2, 3, 1.645, 1.96, 2.576] : [1, 2, 3]).forEach(q => { if (Math.abs(Math.abs(x) - q) < 0.05) { zv = (x > 0 ? 1 : -1) * q; magic = true; } });
+      // tr71: Die grüne Fläche soll eine ganze oder halbe Prozentzahl werden; häufige Werte (1 %, 2.5 %, 5 %, 10 %, 90 %, 95 %,
+      // 97.5 %, 99 %, 99.9 % …) rasten stärker ein. Ganze σ rasten nur sehr nahe ein (68.3 %, 95.4 %, 99.7 % sind keine runden Prozente).
+      let pct = null;
+      if (!e.shiftKey && PB.sq !== 'bt') {
+        const pz = Math.abs(m.X(1) - m.X(0)), zr = two ? Math.abs(x) : x, near = (z, px) => isFinite(z) && Math.abs(z - zr) * pz <= px;
+        const zOf = p => Pb.sigZ(PB.sq, p);
+        if (magic && Math.abs(Math.abs(x) - Math.abs(zv)) * pz > 5 && [1, 2, 3].includes(Math.abs(zv))) magic = false;
+        if (!magic) {
+          const hit = (list, px) => { let b = null, bd = 1e9; list.forEach(p => { const z = zOf(p); if (near(z, px) && Math.abs(z - zr) < bd) { bd = Math.abs(z - zr); b = p; } }); return b; };
+          pct = hit(PB_PCT_COMMON, 10);
+          if (pct === null) pct = hit(PB_PCT_GRID, 9);
+          if (pct !== null) zv = zOf(pct);
+        }
+      }
       if (two) zv = Math.abs(zv);
-      if (t === 'szb') PB.sz2 = r6(zv); else PB.sz = r6(zv);
-      PB.sdir = std || Math.abs(zv - Math.round(zv * 1000) / 1000) < 1e-9 && [1, 2, 3, 1.645, 1.96, 2.576].includes(Math.abs(zv)) ? 'z' : 'x';
+      if (t === 'szb') PB.sz2 = pct !== null ? zv : r6(zv); else PB.sz = pct !== null ? zv : r6(zv);
+      PB.sdir = pct !== null ? 'p' : std || Math.abs(zv - Math.round(zv * 1000) / 1000) < 1e-9 && [1, 2, 3, 1.645, 1.96, 2.576].includes(Math.abs(zv)) ? 'z' : 'x';
     }
     else if (t[0] === 'x' && PB.view === 'ev') { const i = +t.slice(1), st = e.shiftKey ? 0.1 : 1, row = PB.er.filter(r => Pb.parseQ(r[0]) && Pb.parseQ(r[1]))[i]; if (row) row[0] = String(r6(Math.round(x / st) * st)); }
     PB.cardKey = ''; difRedraw(); pbCardSoon();

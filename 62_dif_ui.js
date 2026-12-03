@@ -186,9 +186,9 @@ function difCtx(W, H, exp) {
     reveal: !exp && DIF.anim && DIF.anim.walk ? [DIF.anim.start, DIF.x0] : null, extRev: !exp && DIF.anim && DIF.anim.ext && DIF.anim.ph === 0 ? DIF.ex : null,
     fs: exp ? exp.fs : stSceneFs(W, H, 46) };
 }
-function difDock(w) { return DIF.show.card && DIF.F && w >= 760 ? stCardW(w, 0.36) : 0; }
+function difDock(w) { return DIF.show.card && DIF.F && stCardSide(w) ? stCardW(w, 0.36) : 0; }
 // schmale Fenster (Handy hochkant): Karte als untere Hälfte, das Bild liegt darüber
-function difDockH(w, h) { return DIF.show.card && DIF.F && w < 760 ? Math.round(h * 0.5) : 0; }
+function difDockH(w, h) { return DIF.show.card && DIF.F && !stCardSide(w) ? Math.round(h * 0.5) : 0; }
 function difLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = difDock(w), dh = difDockH(w, h);

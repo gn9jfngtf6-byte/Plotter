@@ -17,17 +17,27 @@
   const niceX = x => Fun.numTex(x);
 
   // ───────── Zuordnung und Wertetabelle ─────────
-  function map(Fx, x0, step, n) {
-    const B = mkSt(), rows = Fun.table(Fx, x0, step, n);
+  function map(Fx, x0, step, n, x1) {
+    // tr70: Stellen von x0 bis x1 im Abstand step (n Stellen); step 0: der Graph
+    const B = mkSt(); if (x1 === undefined) x1 = x0 + (n - 1) * step;
+    const niceX = v => String(Math.round(v * 1e6) / 1e6 + 0);                         // Dezimalzahlen wie in der Tabelle
     B.p('**Funktion = eindeutige Zuordnung:** Eine Funktion $f$ ordnet **jeder** Zahl $x$ aus dem Definitionsbereich **genau eine** Zahl $y=f(x)$ zu. Die Rechenvorschrift sagt, wie aus $x$ der Wert $y$ entsteht.');
     B.e('f(x)=' + Fx.tex, 'b');
-    B.p('**Wertetabelle:** Man wählt Stellen $x$ (hier ab $' + niceX(x0) + '$ im Abstand $' + niceX(step) + '$) und setzt jede in die Vorschrift ein. Das Einsetzen Schritt für Schritt:');
-    rows.slice(0, 4).forEach(r => { if (r.ok) B.e('f(' + r.xT + ')=' + (r.sub ? r.sub + '=' : '') + r.yT, 'g'); else B.e('f(' + r.xT + ')\\ \\text{ist nicht definiert}', 'r'); });
-    B.tab(['$x$'].concat(rows.map(r => '$' + r.xT + '$')), [['$f(x)$'].concat(rows.map(r => '$' + r.yT + '$'))]);
+    if (!(step > 0)) {
+      B.p('**Abstand 0:** Zwischen $' + niceX(x0) + '$ und $' + niceX(x1) + '$ liegen unendlich viele Stellen. Die Punkte $(x\\,|\\,f(x))$ liegen so dicht, dass sie eine durchgehende Kurve bilden – das ist der **Graph** von $f$.');
+      B.res('Der Graph ist die Menge aller Punkte $(x\\,|\\,f(x))$');
+      return { title: 'Zuordnung und Wertetabelle', st: B.st };
+    }
+    const pick = i => Fun.rowD(Fx, Math.round((x0 + i * step) * 1e9) / 1e9);                  // Dezimalzahlen (−3.75 statt −15/4)
+    const rows = n <= 12 ? Array.from({ length: n }, (q, i) => pick(i)) : [0, 1, 2, 3, 4].map(pick).concat([null], [n - 4, n - 3, n - 2, n - 1].map(pick));
+    B.p('**Wertetabelle:** Man wählt Stellen $x$ (hier von $' + niceX(x0) + '$ bis $' + niceX(x1) + '$ im Abstand $' + niceX(step) + '$) und setzt jede in die Vorschrift ein. Das Einsetzen Schritt für Schritt:');
+    rows.filter(r => r).slice(0, 4).forEach(r => { if (r.ok) B.e('f(' + r.xT + ')=' + (r.sub ? r.sub + '=' : '') + r.yT, 'g'); else B.e('f(' + r.xT + ')\\ \\text{ist nicht definiert}', 'r'); });
+    B.tab(['$x$'].concat(rows.map(r => (r ? '$' + r.xT + '$' : '…'))), [['$f(x)$'].concat(rows.map(r => (r ? '$' + r.yT.replace(/^\\approx\s*/, '') + '$' : '…')))]);
     B.p('**Schreibweisen:** $f(x)=\\ldots$ (Funktionsgleichung), $y=f(x)$, $x\\mapsto f(x)$ (Zuordnungspfeil). Die Zahl $x$ heisst **Argument** oder Stelle, $f(x)$ **Funktionswert**.');
     B.p('**Punkte im Koordinatensystem:** Jede Zeile der Tabelle ist ein Punkt $(x\\,|\\,f(x))$: $x$ nach rechts, $f(x)$ nach oben. Alle Punkte zusammen bilden den **Graphen** von $f$.');
-    const r0 = rows.find(r => r.ok);
+    const r0 = rows.find(r => r && r.ok);
     if (r0) B.e('(x\\,|\\,f(x))=(' + r0.xT + '\\,|\\,' + r0.yT + ')', 'v');
+    B.p('**Dichter auswerten:** Im Abstand $' + niceX(step) + '$ sind es $' + n + '$ Stellen. Je kleiner der Abstand, desto mehr Punkte füllen das Intervall – bei Abstand $0$ entsteht der Graph.');
     B.res('Zu jedem $x$ gehört genau ein Funktionswert $f(x)$; die Wertetabelle entsteht durch Einsetzen, der Graph aus den Punkten $(x\\,|\\,f(x))$');
     return { title: 'Zuordnung und Wertetabelle', st: B.st };
   }
@@ -107,5 +117,5 @@
   function sceneLines(r) { return Dif.stLines(r); }
   Fun.st = { map, bars, def, app };
   Fun.doc = doc; Fun.sceneLines = sceneLines;
-  Fun.mapDoc = (F, x0, s, n) => doc(map(F, x0, s, n)); Fun.barsDoc = (F, h, b) => doc(bars(F, h, b)); Fun.defDoc = (F, P, a, b, t) => doc(def(F, P, a, b, t)); Fun.appDoc = (A, F, x) => doc(app(A, F, x));
+  Fun.mapDoc = (F, x0, s, n, x1) => doc(map(F, x0, s, n, x1)); Fun.barsDoc = (F, h, b) => doc(bars(F, h, b)); Fun.defDoc = (F, P, a, b, t) => doc(def(F, P, a, b, t)); Fun.appDoc = (A, F, x) => doc(app(A, F, x));
 })();

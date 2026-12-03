@@ -19,8 +19,8 @@ function envCardMake(o) {
   C.auto = () => (C.lastW || (typeof window !== 'undefined' ? window.innerWidth - 270 : 0)) >= KEEP + MINW;
   C.on = () => { const v = o.get(); return v === true || (v !== false && C.auto()); };
   C.shown = () => o.active() && C.on();
-  C.dock = w => { if (!C.shown() || w < 760) return 0; const base = stCardW(w, 0.34), room = w - KEEP; return room >= MINW ? Math.min(base, room) : base; };   // Karte rechts neben dem Bild
-  C.dockH = (w, h) => (C.shown() && w < 760 ? Math.round(h * 0.5) : 0);      // schmales Fenster: Karte als Blatt unter dem Bild
+  C.dock = w => { if (!C.shown() || !stCardSide(w)) return 0; const base = stCardW(w, 0.34), room = w - KEEP; return room >= MINW ? Math.min(base, room) : base; };   // Karte rechts neben dem Bild
+  C.dockH = (w, h) => (C.shown() && !stCardSide(w) ? Math.round(h * 0.5) : 0);      // schmales Fenster: Karte als Blatt unter dem Bild
   C.docSafe = () => { try { return o.doc(); } catch (e) { return null; } };
   C.render = (w, h) => {
     const card = $('dif-card'), body = $('dif-card-body'); if (!card || !body || !o.active()) return;

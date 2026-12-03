@@ -290,7 +290,7 @@ function cxSceneQuad(S, W, H, C) {
 kitDefine({
   id: 'cx', icon: 'ℂ', title: 'Komplexe Zahlen', group: 'alg',
   desc: 'Gauss-Ebene mit Betrag und Argument, Addieren und Subtrahieren als Zeiger, Multiplizieren und Dividieren als Drehstreckung, Potenzen (Moivre), Wurzeln und Einheitswurzeln, quadratische Gleichungen mit komplexen Lösungen',
-  about: 'Komplexe Zahlen als Punkte und Zeiger in der Gauss-Ebene: Betrag und Argument, Rechnen als Drehen und Strecken, Potenzen und Wurzeln, quadratische Gleichungen ohne reelle Lösung.',
+  about: 'Komplexe Zahlen in der Gauss-Ebene: Betrag und Argument, die vier Grundrechenarten, Potenzen und Wurzeln. Welche Lösungen hat x²\u00a0=\u00a0−1?',
   tip: 'Ziehe die farbigen Punkte in der Gauss-Ebene: Zeiger, Winkel und Rechenweg rechnen mit. Links wählst du die Ansicht.',
   help: ['Die Punkte rasten beim Ziehen auf runden Werten ein; genaue Werte tippst du links in die Felder.',
     'Winkel werden von der positiven reellen Achse aus im Gegenuhrzeigersinn gemessen. Mit «Winkel im Bogenmass» wechselst du in allen Ansichten zwischen Grad und Bogenmass.',

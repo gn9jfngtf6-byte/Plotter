@@ -31,6 +31,19 @@ const Fun = (function () {
     const yT = !isFinite(y) ? '\\text{–}' : (r && r.tex ? r.tex : fmt(y));
     return { x: E.qNum(xq), xq, xT, y, yT, sub: r ? r.subTex : '', exact: !!(r && r.exact), ok: isFinite(y) };
   }
+  // Zeile mit Dezimalzahlen (tr70, Wertetabelle mit kleinen Abständen): x als Dezimalzahl eingesetzt; f(x) als Dezimalzahl,
+  // wenn sie abbricht (höchstens 6 Stellen), sonst gerundet mit ≈
+  const decT = v => { let t = String(rnd(v)); if (/e/.test(t)) t = fmt(v, 6); return t; };
+  function rowD(Fx, x) {
+    const xq = Qn(x), xv = E.qNum(xq), xT = decT(xv);
+    let r = null;
+    if (typeof ST !== 'undefined' && ST && ST.valueAt) { try { r = ST.valueAt(Fx.ast, { val: xv, tex: xT, fe: E.feQ(xq) }); } catch (e) { r = null; } }
+    // abbrechende Dezimalzahl nur bei rationalem exaktem Wert (Bruch oder Zahl) mit höchstens 6 Nachkommastellen
+    const rat = !!(r && r.exact && /^-?(\d+(\.\d+)?|\\frac\{\d+\}\{\d+\}|-?\\frac\{\d+\}\{\d+\})$/.test(String(r.tex).replace(/\s/g, '')));
+    const y = r ? r.val : Fx.f(xv), fin = isFinite(y) && rat && Math.abs(y * 1e6 - Math.round(y * 1e6)) < 1e-5;
+    const yT = !isFinite(y) ? '\\text{–}' : fin ? decT(y) : '\\approx ' + fmt(y, 4);
+    return { x: xv, xq, xT, y, yT, sub: r ? r.subTex : '', exact: fin, ok: isFinite(y) };
+  }
   function table(Fx, x0, step, n) {
     const rows = []; step = step || 1; n = Math.max(1, Math.min(40, Math.round(n || 7)));
     for (let i = 0; i < n; i++) rows.push(row(Fx, rnd(x0 + i * step)));
@@ -248,6 +261,6 @@ const Fun = (function () {
 
   // Variable x im LaTeX durch einen anderen Buchstaben ersetzen (nicht in Befehlen wie \exp)
   const subVar = (tex, v) => String(tex).replace(/(?<![A-Za-z\\])x(?![A-Za-z])/g, v);
-  return { rnd, Qn, mk, row, table, bars, props, APPS, subVar, dw, numTex, setTex, polesIn };
+  return { rnd, Qn, mk, row, rowD, table, bars, props, APPS, subVar, dw, numTex, setTex, polesIn };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Fun;

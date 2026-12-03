@@ -187,8 +187,8 @@ function expAnimFrame(ts) {
   }
   difRedraw(); requestAnimationFrame(expAnimFrame);
 }
-const expDock = w => (EXP.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const expDockH = (w, h) => (EXP.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const expDock = w => (EXP.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const expDockH = (w, h) => (EXP.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function expLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = expDock(w), dh = expDockH(w, h);

@@ -294,8 +294,8 @@ function seqLimAnimStop(silent) {
   SEQ.cardKey = '';
   if (!silent) { seqRefreshUI(); difRedraw(); seqCardSoon(); difCommit(); }
 }
-const seqDock = w => (SEQ.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const seqDockH = (w, h) => (SEQ.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const seqDock = w => (SEQ.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const seqDockH = (w, h) => (SEQ.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function seqLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = seqDock(w), dh = seqDockH(w, h);

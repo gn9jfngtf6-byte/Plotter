@@ -283,7 +283,7 @@ function v2Coords(box, api, P, keys) {
 kitDefine({
   id: 'vec2', icon: '⇀', title: 'Vektoren in der Ebene', group: 'geo',
   desc: 'Vektor mit Komponenten, Betrag und Richtungswinkel, Addition, Subtraktion und Linearkombination, Skalarprodukt mit Winkel und Projektion, Gerade in Parameterform mit Normalenvektor und Koordinatengleichung, Abstand eines Punktes von einer Geraden',
-  about: 'Vektoren als Pfeile in der Ebene: Komponenten und Länge, Rechnen mit Vektoren, Skalarprodukt und Winkel, Geraden in Parameterform und der Abstand eines Punktes von einer Geraden.',
+  about: 'Komponenten und Betrag, Addieren und Vielfache, Skalarprodukt und Winkel, Gerade in Parameterform. Wie weit ist ein Punkt von einer Geraden entfernt?',
   tip: 'Ziehe die Punkte und Pfeilspitzen; sie rasten auf halbe Einheiten ein. Unter «Koordinaten» gibst du Werte genau ein.',
   help: ['Punkte und Pfeilspitzen verschiebst du mit der Maus oder dem Finger. Die leere Fläche verschiebt den Ausschnitt, das Mausrad zoomt.',
     'Unter «Koordinaten» stehen die Werte als Zahlen; dort gibst du auch Werte ein, die nicht auf dem Raster liegen.',

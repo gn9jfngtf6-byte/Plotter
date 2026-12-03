@@ -12,6 +12,7 @@
 const Par = (() => {
   const NO = new Set(['x', 'e', 'E']);                     // x ist die Variable, e die Eulersche Zahl
   const r6 = v => Math.round(v * 1e6) / 1e6 + 0;
+  const STEPS = [0.01, 0.1, 0.25, 0.5, 1];                  // wählbare Schrittweiten der Schieber
   // Buchstaben, die als Parameter gelten (einzelne Buchstaben ausser x und e), in alphabetischer Reihenfolge
   function names(raw) {
     let ast; try { ast = miParseRaw(String(raw || '').trim()); } catch (e) { return []; }
@@ -54,7 +55,7 @@ const Par = (() => {
   }
   // Neue Parameter mit 1 (Bereich −5 … 5) anlegen, nicht mehr gebrauchte entfernen
   function sync(store, ns) {
-    ns.forEach(n => { if (!store[n]) store[n] = { v: 1, lo: -5, hi: 5 }; });
+    ns.forEach(n => { if (!store[n]) store[n] = { v: 1, lo: -5, hi: 5, st: 0.1 }; });
     Object.keys(store).forEach(n => { if (ns.indexOf(n) < 0) delete store[n]; });
     return store;
   }
@@ -66,7 +67,7 @@ const Par = (() => {
       const v = Number(p.v); let lo = Number(p.lo), hi = Number(p.hi);
       if (!isFinite(v) || Math.abs(v) > 1e6) return;
       if (!isFinite(lo) || !isFinite(hi) || !(hi > lo) || Math.abs(lo) > 1e6 || Math.abs(hi) > 1e6) { lo = -5; hi = 5; }
-      out[n] = { v: r6(v), lo: Math.min(lo, v), hi: Math.max(hi, v) };
+      out[n] = { v: r6(v), lo: Math.min(lo, v), hi: Math.max(hi, v), st: STEPS.indexOf(Number(p.st)) >= 0 ? Number(p.st) : 0.1 };
     });
     return out;
   }
@@ -81,13 +82,20 @@ const Par = (() => {
     ns.forEach(n => {
       const p = store[n]; if (!p) return;
       const row = document.createElement('div'); row.className = 'settings-row par-row'; row.style.cssText = 'gap:8px;align-items:center;';
+      const row2 = document.createElement('div'); row2.className = 'settings-row par-row2'; row2.style.cssText = 'margin:0 0 6px;';
       const nm = document.createElement('b'); nm.textContent = n + ' ='; nm.setAttribute('translate', 'no'); nm.style.minWidth = '28px';
-      const sl = document.createElement('input'); sl.type = 'range'; sl.min = p.lo; sl.max = p.hi; sl.step = 0.1; sl.value = p.v; sl.style.flex = '1'; sl.setAttribute('aria-label', n);
+      const sl = document.createElement('input'); sl.type = 'range'; sl.min = p.lo; sl.max = p.hi; sl.step = p.st || 0.1; sl.value = p.v; sl.style.cssText = 'flex:1;width:100%;'; sl.setAttribute('aria-label', n);
       const fld = typeof j10Field === 'function' ? j10Field({ num: true, width: '64px', label: n, value: fmt(p.v).replace('−', '-'),
         onChange: (t, el) => { const v = el.num(); el.bad(!isFinite(v)); if (!isFinite(v)) return; p.v = r6(Math.max(-1e6, Math.min(1e6, v))); if (p.v < p.lo) p.lo = Math.floor(p.v); if (p.v > p.hi) p.hi = Math.ceil(p.v); sl.min = p.lo; sl.max = p.hi; sl.value = p.v; onCommit(); } }) : null;
       sl.addEventListener('input', () => { p.v = r6(parseFloat(sl.value)); if (fld && fld.setPlain) fld.setPlain(String(p.v)); onInput(); });
       sl.addEventListener('change', () => onCommit());
-      row.append(nm); if (fld) row.append(fld); row.append(sl); box.appendChild(row);
+      // Schrittweite des Schiebers: 0.01 … 1 (Vorgabe 0.1)
+      const dl = document.createElement('span'); dl.textContent = 'Δ'; dl.setAttribute('translate', 'no'); dl.style.cssText = 'margin-left:auto;color:var(--text-muted,#6b7280);';
+      const st = document.createElement('select'); st.title = 'Schrittweite des Schiebers'; st.setAttribute('aria-label', 'Schrittweite des Schiebers'); st.style.cssText = 'width:auto;font-size:12px;padding:2px 4px;';
+      STEPS.forEach(v => { const o = document.createElement('option'); o.value = String(v); o.textContent = String(v); o.setAttribute('translate', 'no'); st.appendChild(o); });
+      st.value = String(p.st || 0.1);
+      st.addEventListener('change', () => { const v = Number(st.value); if (STEPS.indexOf(v) < 0) return; p.st = v; sl.step = v; onCommit(); });
+      row.append(nm); if (fld) row.append(fld); row.append(dl, st); row2.append(sl); box.append(row, row2);
     });
   }
   // Hinweis für den Rechenweg: «Mit den Werten der Schieber (a = 2) wird aus f(x) = a x² die Funktion f(x) = 2x².»
@@ -105,6 +113,6 @@ const Par = (() => {
       return tidy(rawToLatex(miToRaw(d, 0)));
     } catch (e) { return null; }
   }
-  return { names, eff, sync, clean, ui, note, symDeriv, fmt, tidy };
+  return { names, eff, sync, clean, ui, note, symDeriv, fmt, tidy, STEPS };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = { Par };

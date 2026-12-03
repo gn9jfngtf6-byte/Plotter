@@ -152,8 +152,8 @@ function powApply(s) {
 function powCtx(W, H, exp) {
   return { view: POW.view, F: powF(), n: POW.n, m: POW.m, xp: POW.xp, y0: POW.y0, tt: POW.tt, win: POW.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: POW.show, flip: POW.anim && POW.anim.flip && !exp ? POW.anim.k : null };
 }
-const powDock = w => (POW.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const powDockH = (w, h) => (POW.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const powDock = w => (POW.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const powDockH = (w, h) => (POW.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function powLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = powDock(w), dh = powDockH(w, h);

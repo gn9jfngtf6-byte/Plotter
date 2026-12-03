@@ -161,8 +161,8 @@ function quadCtx(W, H, exp) {
     zerAnim: QUAD.anim && QUAD.anim.sweep && !exp ? (QUAD.anim.pause ? 'stop' : 'run') : null,
     form: QUAD.form, method: QUAD.method, mode: QUAD.mode, L: quadLn(), x0: QUAD.x0, P: QUAD.P, sv: QUAD.sv, pp: QUAD.pp, n1: QUAD.n1, n2: QUAD.n2, tt: QUAD.tt, oA: QUAD.oA, oB: QUAD.oB, oKf: QUAD.oKf, okv: QUAD.okv, op: QUAD.op };
 }
-const quadDock = w => (QUAD.show.card && w >= 760 ? stCardW(w, 0.36) : 0);
-const quadDockH = (w, h) => (QUAD.show.card && w < 760 ? Math.round(h * 0.5) : 0);
+const quadDock = w => (QUAD.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const quadDockH = (w, h) => (QUAD.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function quadLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = quadDock(w), dh = quadDockH(w, h);

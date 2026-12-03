@@ -34,32 +34,42 @@ const funCurve = (S, m, f, o) => difCurve(S, m, f, Object.assign({ col: FN_F, lw
 
 // ═════════════ Zuordnung und Wertetabelle ═════════════
 function funSceneMap(S, W, H, C) {
-  const Fx = C.Fx, f = Fx.f, fs = C.fs, rows = Fun.table(Fx, C.x0, C.step, C.n), wide = W >= 820;
-  // breit: Tabelle senkrecht rechts unten; schmal: Tabelle waagrecht (Zeile x, Zeile f(x)) unter dem Rechenweg
-  const R = linLayout(W, H, [{ w: 0.56, rows: [2.3] }, { w: 0.44, rows: wide ? [1.45, 1.55] : [1.05, 0.75] }], 2.4);
-  const need = [[0, 0]].concat(rows.filter(r => r.ok && Math.abs(r.y) < 1e4).map(r => [r.x, r.y]));
-  const win = funWindow(C, R[0], need, { x: [-4, 4], y: [-3, 5], key: 'map' + Fx.raw });
+  // Stellen x0, x0 + h, … bis x1 (tr70: Intervall fest, Abstand h wird kleiner – die Punkte füllen das Intervall bis zum Graphen)
+  const Fx = C.Fx, f = Fx.f, fs = C.fs, h = C.step, n = C.n, a = C.x0, b = C.x1, wide = W >= 820, rnd = v => Math.round(v * 1e9) / 1e9;
+  const pts = []; for (let i = 0; i < n; i++) { const x = rnd(a + i * h), y = f(x); pts.push({ x, y, ok: isFinite(y) }); }
+  // Tabelle: alle Stellen bis 12, sonst die ersten fünf, «…», die letzten vier
+  const idx = n <= 12 ? pts.map((q, i) => i) : [0, 1, 2, 3, 4, -1, n - 4, n - 3, n - 2, n - 1];
+  const rows = idx.map(i => (i < 0 ? null : Fun.rowD(Fx, pts[i].x)));
+  // tr73: Die Wertetabelle steht immer quer unter dem Graphen (R[1]); der Graph bekommt die ganze Höhe darüber.
+  // Die Formelzeilen (R[2]) stehen rechts daneben bzw. – mit offener Rechenweg-Karte – gar nicht (dann gehört die ganze Breite dem Graphen).
+  // Höhen in Pixeln: die Tabelle bekommt, was zwei Zeilen brauchen, der Graph den Rest (schmal: abzüglich der Formelzeilen darunter)
+  const tNeed = h > 0 ? fs * 4.0 : 2, lNeed = W < 820 ? H * 0.26 : 0, gH = Math.max(H * 0.45, H - tNeed - lNeed);
+  const R = linLayout(W, H, [{ w: 0.68, rows: [gH, tNeed] }, { w: 0.32, rows: [W < 820 ? lNeed / 0.8 : 1] }], gH);
+  if (typeof stKeep === 'function') stKeep(R[1]);          // Zelle der Tabelle auch bei Abstand 0 behalten (gleiche Aufteilung)
+  const samp = []; for (let i = 0; i <= 40; i++) { const x = a + (b - a) * i / 40, y = f(x); if (isFinite(y) && Math.abs(y) < 1e4) samp.push([x, y]); }
+  const need = [[0, 0], [a, 0], [b, 0]].concat(samp);
+  const win = funWindow(C, R[0], need, { x: [-4, 4], y: [-3, 5], key: 'map' + Fx.raw + '|' + a + '|' + b });
   const m = difFrame(S, R[0], win, C, { title: '\\col{b}{f(x)=' + Fx.tex + '}', xlab: 'x', ylab: 'y' });
   S.maps.main = m;
-  if (C.show.curve) funCurve(S, m, f, { lw: 1.6, a: 0.45, exp: C.exp });
+  const inI = x => x >= a - 1e-9 && x <= b + 1e-9, gI = x => (inI(x) ? f(x) : NaN);
+  const gapPx = h > 0 ? Math.abs(m.X(h) - m.X(0)) : 0, dense = h > 0 && (n > 200 && C.exp);
+  if (C.show.curve && h > 0) funCurve(S, m, f, { lw: 1.6, a: 0.45, exp: C.exp });
+  if (h === 0 || dense) { funCurve(S, m, f, { lw: 1.4, a: 0.25, exp: C.exp }); funCurve(S, m, gI, { lw: 3, exp: C.exp }); }   // Abstand 0: der Graph
   // Beschriftung nur, wenn die Punkte im Bild weit genug auseinander liegen (sonst überdecken sich die Zahlen)
-  const labW = C.show.coords ? fs * 6.5 : fs * 3.4, gapPx = Math.abs(m.X(C.step) - m.X(0)), every = gapPx >= labW ? 1 : gapPx * 2 >= labW ? 2 : 0;
-  rows.forEach((r, i) => {
+  const labW = C.show.coords ? fs * 6.5 : fs * 3.4, every = gapPx >= labW ? 1 : gapPx * 2 >= labW ? 2 : 0;
+  const rDot = Math.max(1.3, Math.min(4.6, gapPx * 0.36)), lines = gapPx >= 9;
+  if (!dense) pts.forEach((r, i) => {
     if (!r.ok) return;
-    difSeg(S, m, r.x, 0, r.x, r.y, { col: FN_F, lw: 1, dash: true, a: 0.5 });
-    if (C.show.coords) difSeg(S, m, 0, r.y, r.x, r.y, { col: FN_F, lw: 1, dash: true, a: 0.35 });
+    if (lines) difSeg(S, m, r.x, 0, r.x, r.y, { col: FN_F, lw: 1, dash: true, a: 0.5 });
+    if (lines && C.show.coords) difSeg(S, m, 0, r.y, r.x, r.y, { col: FN_F, lw: 1, dash: true, a: 0.35 });
     const lab = every && i % every === 0 ? { lab: '\\col{b}{' + (C.show.coords ? funCoord(r.x, r.y) : linFmtS(r.y)) + '}', lines: [funDir(f, r.x), [0, 1]], w: labW } : {};
-    linPt(S, m, i === 0 ? 'P' : null, r.x, r.y, C, Object.assign({ hl: 'pts', fill: FN_F, r: i === 0 ? 5.8 : 4.6 }, lab));
+    linPt(S, m, i === 0 ? 'P' : null, r.x, r.y, C, Object.assign({ hl: i < 60 || i % Math.ceil(n / 60) === 0 ? 'pts' : null, fill: FN_F, r: i === 0 ? Math.max(5.8, rDot) : rDot }, lab));
   });
-  difLines(S, R[1], Fun.sceneLines(Fun.st.map(Fx, C.x0, C.step, C.n)), C, { max: fs * 1.12 });
-  const xT = r => r.xT.replace(/^-/, '−'), yT = r => (r.ok ? r.yT.replace(/^-/, '−') : '–');
-  if (wide) {
-    // senkrecht oder waagrecht – je nachdem, was die grössere Schrift erlaubt
-    const colsV = [{ h: 'x', w: 3.6 }, { h: 'f(x)', w: 6 }], rowsV = rows.map(r => [xT(r), yT(r)]);
-    const fV = Math.min(fs, (R[2].w - 6) / 10.2, (R[2].h - fs * 0.8) / (difTableH(colsV, rowsV, 10) / 10));
-    if (fV >= fs * 0.8 || funTabHfs(R[2], rows.map(xT), rows.map(yT), C) <= fV) { linTab(S, R[2], colsV, rowsV, 0, C); return; }
-  }
-  funTabH(S, R[2], rows.map(xT), rows.map(yT), C);
+  if (h === 0 || dense) { const y0 = f(a); if (isFinite(y0)) linPt(S, m, 'P', a, y0, C, { hl: 'pts', fill: FN_F, r: 5.8 }); }
+  difLines(S, R[2], Fun.sceneLines(Fun.st.map(Fx, a, h, n, b)), C, { max: fs * 1.12 });
+  if (h === 0) return;                                     // Abstand 0: keine Tabelle mehr, sondern der Graph
+  const xT = r => (r ? r.xT.replace(/^-/, '−') : '…'), yT = r => (r ? (r.ok ? r.yT.replace(/^\\approx\s*/, '').replace(/^-/, '−') : '–') : '…');   // in der Tabelle gerundet ohne ≈
+  funTabH(S, R[1], rows.map(xT), rows.map(yT), C);
 }
 // Waagrechte Wertetabelle: erste Zeile x, zweite Zeile f(x); Spaltenbreite nach dem breitesten Eintrag, als Ganzes eingepasst
 function funTabHfs(r, xs, ys, C) { return funTabH(null, r, xs, ys, C); }

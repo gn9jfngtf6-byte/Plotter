@@ -206,7 +206,7 @@ function lgSceneImpl(S, W, H, C) {
 kitDefine({
   id: 'logic', icon: '∧', title: 'Aussagenlogik', group: 'alg',
   desc: 'Verknüpfungen (nicht, und, oder, entweder–oder, wenn–dann, genau dann wenn) mit Wahrheitstafel und Mengenbild, Wahrheitstafel beliebiger Aussagen, Tautologie und Widerspruch, gleichwertige Aussagen und Gesetze, Implikation mit Umkehrung und Kontraposition',
-  about: 'Aussagen verknüpfen und auswerten: Wahrheitstafeln Schritt für Schritt, das passende Mengenbild dazu, die wichtigsten Gesetze zum Umformen und der Unterschied zwischen einer Implikation und ihrer Umkehrung.',
+  about: 'Aussagen mit und, oder, nicht verknüpfen, Wahrheitstafeln aufstellen, Gesetze zum Umformen. Ist die Umkehrung einer wahren Implikation auch wahr?',
   tip: 'Klicke eine Zeile der Wahrheitstafel an oder tippe links eine eigene Aussage ein. Das Mengenbild zeigt, wo sie wahr ist.',
   help: ['Aussagen tippst du mit den Knöpfen unter dem Feld oder über die Tastatur: ! für nicht, & für und, | für oder, ^ für entweder–oder; die Pfeile als Minus- und Grösser-Zeichen. Auch die Wörter nicht, und, oder werden verstanden.',
     'Ohne Klammern gilt: zuerst nicht, dann und, dann oder, dann wenn–dann, zuletzt genau dann wenn. Erlaubt sind bis zu vier Variablen; ein Mengenbild gibt es bei zwei oder drei.',
