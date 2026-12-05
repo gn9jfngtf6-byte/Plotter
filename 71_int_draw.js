@@ -10,7 +10,7 @@
 //             rg   Stammfunktion mit Regeln, bestimmtes Integral
 //             ar   Flächen zwischen Kurven (Schnittstellen, Teilflächen)
 //             rot  Rotationskörper um die x-Achse (Scheiben)
-// Kontext C: {view, F, G, mode, win:{x0,x1,y0,y1}, a, b, n, x, rotN, show:{…}, fs, exp}
+// Kontext C: {view, F, G, mode, win:{x0,x1,y0,y1}, a, b, n, x, rotN, show:{…}, fs, exp}   (Gabriels Horn: hb, hornX1)
 // Farben: Untersumme grün, Obersumme blau, Fläche über der Achse grün, unter der Achse orange,
 //         Integralfunktion/Stammfunktion violett.
 // ═══════════════════════════════════════════════════════════════════
@@ -281,6 +281,66 @@ function itgSceneRot(S, W, H, C) {
   difLines(S, br, lines, C, { max: fs * 1.25 });
 }
 
+// ═════════════ Gabriels Horn: 1/x von 1 bis b, um die x-Achse gedreht (tr77) ═════════════
+// Oben das Horn (Graph, Spiegelbild, Kreisscheiben), unten Volumen V(b) und Mantelfläche M(b) als Funktionen von b:
+// V nähert sich π, M liegt über 2π·ln b und wächst über jede Grenze. Rechts die Formeln mit den Werten für das gewählte b.
+// C.hb: Ende des Horns; C.hornX1: rechter Rand des oberen Bildes, solange b gezogen wird (sonst passt er sich an b an).
+const ITG_HORN_X = 26;                                                  // weiter reicht das obere Bild nicht (das Horn wäre nur noch ein Strich)
+function itgSceneHorn(S, W, H, C) {
+  const fs = C.fs, b = Int.hornClamp(C.hb), B = Int.hornB(b), f = x => 1 / x;
+  const R = stLayout(W, H, [{ w: 0.6, rows: [1, 1.1] }, { w: 0.4, rows: [1] }]);
+  // ── oben: das Horn ──
+  const xw = isFinite(C.hornX1) && C.hornX1 > 1.5 ? C.hornX1 : Math.min(ITG_HORN_X, Math.max(4, b * 1.12)), far = b > xw, xe = Math.min(b, xw);
+  const m = difFrame(S, R[0], { x0: 0, x1: xw, y0: -1.3, y1: 1.3 }, C, { title: 'f(x)=\\frac{1}{x}\\ \\text{dreht sich um die x-Achse}', xlab: 'x', ylab: 'y' });
+  S.maps.main = m;
+  if (m.R - m.L > 20 && xe > 1) {
+    const N = 120, up = [], dn = [];
+    for (let i = 0; i <= N; i++) { const x = 1 + (xe - 1) * i / N; up.push([m.X(x), m.Y(f(x))]); dn.push([m.X(x), m.Y(-f(x))]); }
+    S.poly(shlP(S, 'horn', up.concat(dn.reverse())), { fill: ST_B, a: 0.13, close: true, col: ST_B, lw: 0.5 });
+    // Kreisscheiben: von der Seite gesehen schmale Ellipsen (wie beim Rotationskörper)
+    const st = Stat.niceStep(xe - 1, Math.max(1, Math.min(9, Math.floor((m.X(xe) - m.X(1)) / (fs * 2.8))))), xs = [1];   // rund neun Scheiben (höchstens 15), nicht dichter als rund drei Schriftgrössen
+    for (let k = Math.floor(1 / st) + 1; k * st < xe - st * 0.3 && xs.length < 16; k++) if (k * st > 1 + st * 0.3) xs.push(Math.round(k * st * 1e6) / 1e6);
+    xs.push(xe);
+    xs.forEach((x, i) => {
+      const ry = Math.abs(m.Y(0) - m.Y(f(x))), rx = Math.max(ry * 0.22, 1.2), end = i === 0 || (i === xs.length - 1 && !far); if (ry < 1.6) return;
+      const pts = []; for (let k = 0; k <= 36; k++) { const t = 2 * Math.PI * k / 36; pts.push([m.X(x) + Math.cos(t) * rx, m.Y(0) - Math.sin(t) * ry]); }
+      S.poly(pts, { fill: ST_B, a: end ? 0.2 : 0.1, close: true, col: end ? ST_V : ST_B, lw: end ? 1.8 : 1 });
+    });
+    const part = (lo, hi, sg) => x => (x >= lo && x <= hi ? sg / x : NaN);
+    if (xw > xe * 1.02) { difCurve(S, m, part(xe, xw, 1), { col: 'M', lw: 1.2, dash: true, exp: C.exp }); difCurve(S, m, part(xe, xw, -1), { col: 'M', lw: 1.2, dash: true, exp: C.exp }); }   // das Horn ginge weiter
+    difCurve(S, m, part(1, xe, -1), { col: 'T', lw: 1.8, dash: true, exp: C.exp });
+    difCurve(S, m, part(1, xe, 1), { hl: 'f', col: 'T', lw: 2.4, exp: C.exp });
+  }
+  if (far) S.rich(m.R - fs * 0.6, m.T + fs * 1.0, '\\col{v}{\\text{weiter bis }b=' + B + '\\ \\to}', { size: fs * 0.95, col: 'T', al: 'r', bs: 'm' });
+  else itgAxisPt(S, m, 'hb', b, C, 'b', ST_V);
+  // ── unten: V(b) und M(b) ──
+  const bw = Math.max(4, b * 1.18), top = Math.max(4.2, Int.hornM(bw) * 1.1);
+  const m2 = difFrame(S, R[1], { x0: 0, x1: bw, y0: 0, y1: top }, C, { title: '\\col{b}{V(b)},\\ \\col{o}{M(b)}', xlab: 'b', ylab: '\\ ', info: '\\col{b}{V(' + B + ')\\approx ' + itgFmt(Int.hornV(b)) + '}\\quad\\col{o}{M(' + B + ')\\approx ' + itgFmt(Int.hornM(b)) + '}' });
+  S.maps.sub = m2;
+  if (m2.R - m2.L > 20) {
+    const from1 = g => x => (x >= 1 ? g(x) : NaN);
+    difSeg(S, m2, 0, Math.PI, bw, Math.PI, { col: ST_B, lw: 1.2, dash: true, hl: 'pi' });
+    difLabel(S, m2, m2.R - fs * 2.8, m2.Y(Math.PI) - fs * 0.75, '\\col{b}{\\pi}', C, { w: fs * 1.2 });   // links neben der Achsenbeschriftung b (bei grossem b liegt π nahe am unteren Rand)
+    difCurve(S, m2, from1(Int.hornLow), { col: ST_O, lw: 1.1, dash: true, exp: C.exp });
+    difCurve(S, m2, from1(Int.hornM), { hl: 'M', col: ST_O, lw: 2.4, exp: C.exp });
+    difCurve(S, m2, from1(Int.hornV), { hl: 'V', col: ST_B, lw: 2.4, exp: C.exp });
+    difSeg(S, m2, b, 0, b, Int.hornM(b), { col: ST_V, lw: 1.2, dash: true });
+    difDot(S, m2, b, Int.hornV(b), { fill: ST_B, r: 5 }); difDot(S, m2, b, Int.hornM(b), { fill: ST_O, r: 5 });
+  }
+  // ── rechts: Formeln und Werte ──
+  const L = [
+    { s: '\\col{b}{V(b)}=\\pi\\int_{1}^{b}\\frac{1}{x^{2}}\\,dx=\\pi\\left(1-\\frac{1}{b}\\right)' },
+    { s: '\\col{b}{V(' + B + ')\\approx ' + itgFmt(Int.hornV(b)) + '}', bold: true },
+    { s: 'b\\to\\infty:\\quad V\\to\\pi\\approx ' + itgFmt(Math.PI), col: 'M', size: 0.92 },
+    null,
+    { s: '\\col{o}{M(b)}=2\\pi\\int_{1}^{b}\\frac{1}{x}\\sqrt{1+\\frac{1}{x^{4}}}\\,dx' },
+    { s: '\\col{o}{M(' + B + ')\\approx ' + itgFmt(Int.hornM(b)) + '}', bold: true },
+    { s: 'M(b)>2\\pi\\ln(b)\\approx ' + itgFmt(Int.hornLow(b)), col: 'M', size: 0.92 },
+    { s: 'b\\to\\infty:\\quad M\\to\\infty', col: 'M', size: 0.92 }
+  ];
+  difLines(S, R[2], L, C, { max: fs * 1.2 });
+}
+
 // ═════════════ Partielle Integration: Kurve (u(x) | v(x)) und die zwei Flächen ═════════════
 // Blau: Fläche zwischen Kurve und v-Achse = ∫ u dv = ∫ u·v′ dx; grün: zwischen Kurve und u-Achse = ∫ v du = ∫ v·u′ dx.
 // Zusammen: grosses Rechteck u(b)·v(b) ohne kleines Rechteck u(a)·v(a). Rechts klein: u(x) und v(x) über x.
@@ -468,10 +528,10 @@ function itgSceneSub(S, W, H, C) {
 }
 const simpOr = n => { try { return calcSimplify(n); } catch (e) { return n; } };
 
-const ITG_SCENES = { sum: itgSceneSum, hs: itgSceneHs, rg: itgSceneRg, ar: itgSceneAr, rot: itgSceneRot, pi: itgScenePi, sub: itgSceneSub };
+const ITG_SCENES = { sum: itgSceneSum, hs: itgSceneHs, rg: itgSceneRg, ar: itgSceneAr, rot: itgSceneRot, horn: itgSceneHorn, pi: itgScenePi, sub: itgSceneSub };
 function itgBuildScene(W, H, C) {
   const S = itgScene(), fn = ITG_SCENES[C.view];
-  if (fn && (C.view === 'pi' ? C.U && C.V : C.view === 'sub' ? C.SF && C.SG : C.F)) fn(S, W, H, C);
+  if (fn && (C.view === 'horn' ? true : C.view === 'pi' ? C.U && C.V : C.view === 'sub' ? C.SF && C.SG : C.F)) fn(S, W, H, C);   // Gabriels Horn braucht keine eingegebene Funktion
   return S;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { itgBuildScene, ITG_SCENES, itgWindow, itgShade };

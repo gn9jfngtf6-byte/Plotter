@@ -58,10 +58,19 @@ const FIN_DOCS = {
   sum(P) {
     const d = Dif.DOC(), su = finSumSetup(P), L = su.lim, rt = Fin.rText(P.p), ab = L.kind === 'ab', n = su.n, R = su.R;
     const one = Fin.rateSeries(1, su.q, su.t1, su.t2, su.T).value, sg = ab ? '-' : '';
+    const yr = t => P.startYear + t;
     d.h('Zahlungen als Summe');
-    d.p('$' + n + '$ Raten, die erste zum Zeitpunkt $' + su.t1 + '$, die letzte zum Zeitpunkt $' + su.t2 + '$. ' + (ab ? 'Bewertet wird heute (Zeitpunkt $0$): Jede Rate wird abgezinst.' : 'Bewertet wird am Ende der Laufzeit (Zeitpunkt $' + su.T + '$): Jede Rate wird aufgezinst.'));
+    if (P.years) d.p('$' + n + '$ Raten, die erste im Jahr $' + yr(su.t1) + '$, die letzte im Jahr $' + yr(su.t2) + '$. ' + (ab ? 'Bewertet wird am Anfang (im Jahr $' + yr(0) + '$): Jede Rate wird abgezinst.' : 'Bewertet wird am Ende der Laufzeit (im Jahr $' + yr(su.T) + '$): Jede Rate wird aufgezinst.'));
+    else d.p('$' + n + '$ Raten, die erste zum Zeitpunkt $' + su.t1 + '$, die letzte zum Zeitpunkt $' + su.t2 + '$. ' + (ab ? 'Bewertet wird heute (Zeitpunkt $0$): Jede Rate wird abgezinst.' : 'Bewertet wird am Ende der Laufzeit (Zeitpunkt $' + su.T + '$): Jede Rate wird aufgezinst.'));
     d.p(ab ? 'Der Exponent $k$ zählt, wie viele Jahre eine Rate abgezinst wird: die erste $' + L.lo + '$ Jahre, die letzte $' + L.hi + '$ Jahre.' : 'Der Exponent $k$ zählt, wie viele Jahre eine Rate verzinst wird: die letzte $' + L.lo + '$ Jahre, die erste $' + L.hi + '$ Jahre.');
     d.e('\\sum_{k=' + L.lo + '}^{' + L.hi + '} R \\cdot ' + rt + '^{' + sg + 'k}');
+    // ausgeschrieben: eine Zeile je Rate (markiert, wenn auf ihren Pfeil gezeigt wird); bei vielen Raten nur Anfang und Ende
+    const ks = []; for (let k = L.lo; k <= L.hi; k++) ks.push(k);
+    const line = k => { const t = ab ? su.T + k : su.T - k;
+      d.e((P.solve ? 'R' : finAmtR(R)) + ' \\cdot ' + rt + '^{' + sg + k + '}' + (P.solve ? '' : ' ' + fncEq(R * Math.pow(su.q, ab ? -k : k), 2))); d.b[d.b.length - 1].hid = 'fin' + (t - su.t1); };
+    d.p(P.solve ? 'Ausgeschrieben, mit $k$ von $' + L.lo + '$ bis $' + L.hi + '$, hat die Summe diese Summanden:' : 'Ausgeschrieben, mit $k$ von $' + L.lo + '$ bis $' + L.hi + '$, hat jeder Summand diesen Wert:');
+    if (ks.length <= 12) ks.forEach(line);
+    else { ks.slice(0, 3).forEach(line); d.p('Dazwischen liegen $' + (ks.length - 4) + '$ weitere Summanden.'); line(ks[ks.length - 1]); }
     d.h('Summenformel der geometrischen Reihe');
     d.p('Jeder Summand entsteht aus dem vorherigen durch Multiplikation mit demselben Faktor. Die Summe aller $' + n + '$ Summanden für die Rate $R = 1$:');
     const lead = L.lo === 0 ? '' : rt + '^{' + sg + L.lo + '} \\cdot ';
@@ -75,7 +84,7 @@ const FIN_DOCS = {
     } else {
       d.h('Wert der Raten');
       d.e(finAmtR(R) + ' \\cdot ' + finRN(one6, 6) + ' ' + fncEq(R * one6, 2));
-      d.res((ab ? 'Barwert heute: ' : 'Wert am Ende: ') + '$' + finRM(R * one6) + '$ CHF');
+      d.res((P.years ? (ab ? 'Barwert im Jahr ' + yr(0) + ': ' : 'Wert im Jahr ' + yr(su.T) + ': ') : (ab ? 'Barwert heute: ' : 'Wert am Ende: ')) + '$' + finRM(R * one6) + '$ CHF');
     }
     return d;
   },
@@ -201,7 +210,7 @@ const FIN_DOCS = {
     d.e('z = \\dfrac{d}{360} \\cdot \\dfrac{p \\cdot K}{100}');
     act.forEach(r => {
       d.p(r.start ? 'Saldo am Jahresanfang, $' + r.days + '$ Zinstage:' : (r.a < 0 ? 'Auszahlung vom $' : 'Einzahlung vom $') + r.d + '.' + r.m + '.$, $' + r.days + '$ Zinstage:');
-      d.e('\\dfrac{' + r.days + '}{360} \\cdot \\dfrac{' + fncP(P.p) + ' \\cdot ' + fncNeg(finAmtR(r.a)) + '}{100} ' + fncEq(Fin.marchZins(r.a, P.p, r.days), 2));
+      d.e('\\dfrac{' + r.days + '}{360} \\cdot \\dfrac{' + fncP(P.p) + ' \\cdot ' + fncNeg(finAmtR(r.a)) + '}{100} ' + fncEq(Fin.marchZins(r.a, P.p, r.days), 2)); d.b[d.b.length - 1].hid = 'fin' + (r.start ? 99 : r.i);
     });
     if (R.rows.some(r => r.late)) d.p('Zahlungen nach dem Stichtag zählen nicht mit.');
     if (!act.length) { d.p('Es gibt noch kein Konto mit Zins bis zum Stichtag.'); return d; }

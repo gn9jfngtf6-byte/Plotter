@@ -17,8 +17,8 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>J√10</title>
-<meta name="description" content="J√10 – Mathematik erleben, ausprobieren, verstehen: eine interaktive Umgebung zu verschiedenen mathematischen Themen mit Graphen, Bildern, Beispielen und Lösungswegen, kostenlos und ohne Anmeldung im Browser.">
+<title>J√̅1̅0̅</title><!-- Name mit Strich: Combining Overline (U+0305) über √, 1 und 0, damit die Wurzel im Tab die ganze 10 überdeckt (tr82) -->
+<meta name="description" content="J√̅1̅0̅ – Mathematik erleben, ausprobieren, verstehen: eine interaktive Umgebung zu verschiedenen mathematischen Themen mit Graphen, Bildern, Beispielen und Lösungswegen, kostenlos und ohne Anmeldung im Browser.">
 
 <!-- Für MathLive.convertLatexToMarkup() — statisches Formel-Rendering ausserhalb
      eines <math-field> (Legende, Kurven-Beschriftungen, ...), siehe
@@ -1068,7 +1068,8 @@ body.dark .tp-claim { background-image:linear-gradient(92deg, #7fa9ff 0%, #a994f
   .tp-facts { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:0 14px; } .tp-facts::-webkit-scrollbar { display:none; } .tp-fact { white-space:nowrap; flex:none; }
 }
 /* Name im Fliesstext: Wurzelstrich über der ganzen 10 (33_topics.js brandTxt) */
-.jw { white-space:nowrap; --jw:0.08em; } .jw-h { font-size:0; } b .jw, strong .jw, h1 .jw, h2 .jw, h3 .jw { --jw:0.1em; }
+.jw { white-space:nowrap; --jw:0.08em; } .jw-h { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; } b .jw, strong .jw, h1 .jw, h2 .jw, h3 .jw { --jw:0.1em; }
+/* .jw-h: das Zeichen √ nur für Kopieren und Vorlesen, unsichtbar. Früher font-size:0 – Safari hält bei einer Mindestschriftgrösse daran nicht fest und zeigte das Zeichen zusätzlich zur gezeichneten Wurzel (doppelte Wurzel, tr82). */
 .jw-r { position:relative; display:inline-block; line-height:0.94; margin-left:0.56em; padding:0 0.05em 0 0.03em; border-top:var(--jw) solid currentColor; }
 .jw-r svg { position:absolute; right:100%; top:calc(0px - var(--jw)); width:0.56em; height:calc(100% + var(--jw)); overflow:visible; fill:none; stroke:currentColor; stroke-width:var(--jw); }
 .tp-help { width:min(760px, 100%); }
@@ -2618,6 +2619,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="25_menus.js"></script><!-- modernes Auswahl-Dropdown für alle <select> -->
 <script src="24_eggs.js"></script><!-- Herzkurve, zwei Spiele, Hinweis und Konfetti (Schalter «Spiele anzeigen» in den Einstellungen) -->
 <script src="24b_games.js"></script><!-- ein Spiel zu jeder Kachel (Knopf «Spiel») -->
+<script src="130_idz_apps.js"></script><!-- Interdisziplinarität: Anwendungen aus anderen Fächern je Kachel (Daten) -->
+<script src="131_idz.js"></script><!-- Interdisziplinarität: Knopf und Menü oben in der Leiste, Kasten unter der Überschrift -->
 <script src="23_autotranslate.js"></script><!-- automatische Übersetzung aller Texte in die gewählte Sprache (nach den Icons laden) -->
 
 <script>

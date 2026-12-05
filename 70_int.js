@@ -11,6 +11,7 @@
 //   Int.sumExact(F, a, b)     Ober-/Untersumme als Polynom in 1/n (Summenformeln), für wachsende/fallende Polynome
 //   Int.areas(F, G, a, b)     Fläche zwischen f und g (G = null: x-Achse): Schnittstellen, Teilflächen
 //   Int.volume(F, a, b)       Rotationsvolumen um die x-Achse (π·∫f²)
+//   Int.hornV(b), Int.hornM(b), Int.hornLow(b)   Gabriels Horn (1/x von 1 bis b): Volumen, Mantelfläche, untere Schranke 2π·ln b
 //   Rechenwege (SV.Doc): 70b_int_docs.js
 // ═════════════════════════════════════════════════════════════════
 const Int = (function () {
@@ -170,6 +171,14 @@ const Int = (function () {
     return Math.PI * simpson(sq, a, b, 2000);
   }
 
-  return { pInt, anti, antiPoly, antiNum, antiOf, derivOk, def, simpson, finiteOn, riemann, sumTable, SUM_NS, mono, sumExact, uVal, areas, volume };
+  // ── Gabriels Horn: f(x) = 1/x von 1 bis b, um die x-Achse gedreht (tr77) ──
+  // Volumen π·∫ 1/x² dx = π·(1 − 1/b) → π.   Mantelfläche 2π·∫ (1/x)·√(1 + 1/x⁴) dx, mit u = x² ist
+  // π·(arsinh u − √(u² + 1)/u) eine Stammfunktion. Sie liegt über 2π·ln b und wächst darum über jede Grenze.
+  const hornClamp = b => { b = Number(b); return isFinite(b) ? Math.max(1, Math.min(1e6, b)) : 10; };
+  const hornV = b => Math.PI * (1 - 1 / hornClamp(b));
+  const hornG = u => Math.asinh(u) - Math.sqrt(u * u + 1) / u;
+  const hornM = b => { b = hornClamp(b); return Math.max(0, Math.PI * (hornG(b * b) - hornG(1))); };
+  const hornLow = b => 2 * Math.PI * Math.log(hornClamp(b));
+  return { pInt, anti, antiPoly, antiNum, antiOf, derivOk, def, simpson, finiteOn, riemann, sumTable, SUM_NS, mono, sumExact, uVal, areas, volume, hornV, hornM, hornLow, hornClamp };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Int;

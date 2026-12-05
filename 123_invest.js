@@ -59,7 +59,7 @@ const Ivr = (function () {
     B.p('**Probieren:** Die Gleichung lässt sich meist nicht nach $i$ auflösen. Man sucht zwei Zinssätze, zwischen denen der Kapitalwert das Vorzeichen wechselt.');
     B.e('K_0(' + pc(i1) + ')=' + M(K1) + ',\\qquad K_0(' + pc(i2) + ')=' + M(K2), 'g');
     B.p('**Linear interpolieren:** Zwischen den beiden Punkten wird die Kurve durch eine Gerade ersetzt.');
-    B.e('i^*\\approx i_1+\\frac{K_1}{K_1-K_2}\\cdot(i_2-i_1)=' + F(i1) + '+\\frac{' + M(K1) + '}{' + M(K1) + sM(-K2) + '}\\cdot ' + F(i2 - i1) + '\\approx ' + pc(i1 + K1 / (K1 - K2) * (i2 - i1)), 'r');
+    B.e('i^*\\approx i_1+\\frac{K_1}{K_1-K_2}\\cdot(i_2-i_1)=' + pc(i1) + '+\\frac{' + M(K1) + '}{' + M(K1) + sM(-K2) + '}\\cdot ' + pc(i2 - i1) + '\\approx ' + pc(Math.round(K1) !== Math.round(K2) ? i1 + Math.round(K1) / (Math.round(K1) - Math.round(K2)) * (i2 - i1) : i1 + K1 / (K1 - K2) * (i2 - i1)), 'r');   // tr81: Prozentzeichen auf beiden Seiten und gerechnet mit den gezeigten (auf Franken gerundeten) Kapitalwerten – so stimmt die Zeile für die Kontrolle der Rechenwege
     B.note('Genauer Wert (mit weiteren Schritten): $i^*\\approx ' + pc(r, 3) + '$.');
     B.p('**Entscheid:** Liegt der interne Zinssatz über dem Kalkulationszinssatz, lohnt sich die Investition.');
     B.e('i^*\\approx ' + pc(r) + (r > P.i ? '>' : r < P.i ? '<' : '=') + pc(P.i), 'v');

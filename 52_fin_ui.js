@@ -9,7 +9,7 @@ const FIN_MODES = [['line', 'Zeitstrahl und Konten'], ['sum', 'Zeitstrahl und Su
   ['value', 'Zeitwert und Zinseszins'], ['march', 'Marchzins (Kalender)'], ['mline', 'Marchzins: Zeitstrahl und Konten'], ['conform', 'Konformer Zins']];
 const FIN_DEF = {
   line: { p: 2.5, N: 5, T: 4, dir: 'auf', years: true, startYear: 2016, pay: [{ t: 0, a: 12000 }, { t: 2, a: 8500 }, { t: 3, a: 5500 }], solve: false, xi: 2, target: 27813.57 },
-  sum: { p: 5, H: 10, R: 1000, dir: 'auf', first: 1, last: 1, solve: false, target: 12577.89 },
+  sum: { p: 5, H: 10, R: 1000, dir: 'auf', first: 1, last: 1, years: true, startYear: 2015, solve: false, target: 12577.89 },
   save: { p: 3, years: 10, m: 1, R: 1000, due: 0, solve: false, target: 20000 },
   loan: { p: 6, years: 5, m: 1, K: 20000, due: 0 },
   value: { kind: 'auf', K: 1000, K2: 2000, p: 3.25, n: 6 },
@@ -19,7 +19,7 @@ const FIN_DEF = {
 };
 const FIN_DESC = {
   line: ['{{Jede Zahlung|pay}} liegt auf einem {{eigenen Konto|lanes}} und wird einzeln auf den {{gesuchten Zeitpunkt|T}} auf- oder abgezinst. {{Die Tabelle|tab}} zeigt Faktor und Wert je Konto, {{die Rechnung|z}} addiert alle Werte. Zeigst du auf eine Zahlung, ist sie im Zeitstrahl, in der Tabelle und in der Rechnung markiert. «▶ Zahlungen wandern lassen» zeigt Jahr für Jahr, wie jede Zahlung wächst oder schrumpft.', 'Klicke auf einen Zeitpunkt der Achse, um eine Zahlung hinzuzufügen; Klick auf einen Pfeil entfernt sie. Die Beträge änderst du unten in der Liste.'],
-  sum: ['Regelmässige Raten als Summe: Der Exponent k jeder Zahlung ist die Anzahl Verzinsungen (Aufzinsen) bzw. Abzinsungen (Abzinsen).', 'Beobachte, wie sich die Summationsgrenzen verschieben, wenn die erste oder letzte Zahlung wandert.'],
+  sum: ['{{Jede Rate|pay}} ist ein Pfeil. Darüber steht ihr Exponent k: so viele Jahre wird sie bis zum {{Zeitpunkt der Bewertung|T}} auf- oder abgezinst. {{Das Summenzeichen|sum}} fasst alle Raten zusammen, {{ausgeschrieben|terms}} steht jede Rate als eigener Summand. Zeigst du auf einen Pfeil, ist sein Summand hier und im Rechenweg markiert.', 'Beobachte, wie sich die Summationsgrenzen verschieben, wenn die erste oder letzte Zahlung wandert.'],
   save: ['Ein Sparplan: Jede Periode wird dieselbe Rate eingezahlt. Gesucht ist der Endwert oder die nötige Rate.', 'Mit Raten pro Jahr wird mit dem konformen Zinssatz gerechnet.'],
   loan: ['Ein Kredit wird mit gleichen Raten (Annuität) zurückbezahlt. Der Barwert der Raten ist der Kredit.', 'Im Tilgungsplan sinkt der Zinsanteil, der Tilgungsanteil steigt.'],
   value: ['Geld hat einen Zeitwert: Beträge zu verschiedenen Zeitpunkten werden mit dem Zinsfaktor auf- oder abgezinst.', 'Gesucht sein kann der Endwert, der Barwert, die Rendite, die Laufzeit oder der Wert bei Abschreibung.'],
@@ -53,23 +53,27 @@ function finControls(mode, P) {
         { k: 'years', t: 'check', l: 'Jahreszahlen statt 0, 1, 2 …' }, { k: 'startYear', t: 'num', l: 'Startjahr', min: 1900, max: 2200, step: 1, show: P.years },
         { k: 'solve', t: 'check', l: 'Eine Zahlung ist gesucht (Gleichung)' }, { k: 'target', t: 'num', l: 'Wert zum Zeitpunkt «?» soll sein (CHF)', min: -1e9, max: 1e9, step: 100, show: P.solve }];
     }
-    case 'sum': return [finRangeP(), { k: 'H', t: 'range', l: 'Laufzeit (Jahre)', min: 2, max: 20, step: 1 },
-      { k: 'dir', t: 'select', l: 'Bewertung', o: [['auf', 'Aufzinsen (Wert am Ende, Sparplan)'], ['ab', 'Abzinsen (Barwert heute, Kredit, Rente)']] },
-      { k: 'first', t: 'select', l: 'Erste Zahlung', o: [[0, 'jetzt (t = 0)'], [1, 'in einem Jahr (t = 1)']] },
-      { k: 'last', t: 'select', l: 'Letzte Zahlung', o: [[0, 'in ' + (P.H - 1) + ' Jahren'], [1, 'in ' + P.H + ' Jahren']] },
-      { k: 'R', t: 'num', l: 'Rate R (CHF)', min: 1, max: 1e8, step: 100, show: !P.solve },
-      { k: 'solve', t: 'check', l: 'Rate gesucht (Zielbetrag vorgeben)' }, { k: 'target', t: 'num', l: P.dir === 'auf' ? 'Zielbetrag am Ende (CHF)' : 'Barwert heute (CHF)', min: 1, max: 1e9, step: 1000, show: P.solve }];
-    case 'save': return [finRangeP(), { k: 'years', t: 'range', l: 'Laufzeit (Jahre)', min: 1, max: 40, step: 1 }, { k: 'm', t: 'select', l: 'Raten pro Jahr', o: FIN_M_OPTS },
+    case 'sum': {
+      const yr = t => (P.years ? String(P.startYear + t) : null);           // mit Jahreszahlen: 2015, 2016 … statt «jetzt», «in einem Jahr»
+      return [finRangeP(), { k: 'H', t: 'range', l: 'Laufzeit (Jahre)', min: 2, max: 50, step: 1 },
+        { k: 'dir', t: 'select', l: 'Bewertung', o: [['auf', 'Aufzinsen (Wert am Ende, Sparplan)'], ['ab', 'Abzinsen (Barwert heute, Kredit, Rente)']] },
+        { k: 'first', t: 'select', l: 'Erste Zahlung', o: [[0, yr(0) || 'jetzt (t = 0)'], [1, yr(1) || 'in einem Jahr (t = 1)']] },
+        { k: 'last', t: 'select', l: 'Letzte Zahlung', o: [[0, yr(P.H - 1) || 'in ' + (P.H - 1) + ' Jahren'], [1, yr(P.H) || 'in ' + P.H + ' Jahren']] },
+        { k: 'years', t: 'check', l: 'Jahreszahlen statt 0, 1, 2 …' }, { k: 'startYear', t: 'num', l: 'Startjahr', min: 1900, max: 2200, step: 1, show: P.years },
+        { k: 'R', t: 'num', l: 'Rate R (CHF)', min: 1, max: 1e8, step: 100, show: !P.solve },
+        { k: 'solve', t: 'check', l: 'Rate gesucht (Zielbetrag vorgeben)' }, { k: 'target', t: 'num', l: P.dir === 'auf' ? 'Zielbetrag am Ende (CHF)' : P.years ? 'Barwert am Anfang (CHF)' : 'Barwert heute (CHF)', min: 1, max: 1e9, step: 1000, show: P.solve }];
+    }
+    case 'save': return [finRangeP(), { k: 'years', t: 'range', l: 'Laufzeit (Jahre)', min: 1, max: 50, step: 1 }, { k: 'm', t: 'select', l: 'Raten pro Jahr', o: FIN_M_OPTS },
       { k: 'due', t: 'select', l: 'Zahlungszeitpunkt', o: [[0, 'nachschüssig (Ende jeder Periode)'], [1, 'vorschüssig (Anfang jeder Periode)']] },
       { k: 'R', t: 'num', l: 'Rate pro Periode (CHF)', min: 1, max: 1e8, step: 50, show: !P.solve },
       { k: 'solve', t: 'check', l: 'Rate gesucht (Sparziel vorgeben)' }, { k: 'target', t: 'num', l: 'Sparziel am Ende (CHF)', min: 1, max: 1e9, step: 1000, show: P.solve }];
-    case 'loan': return [finRangeP(), { k: 'K', t: 'num', l: 'Kredit (CHF)', min: 100, max: 1e8, step: 1000 }, { k: 'years', t: 'range', l: 'Laufzeit (Jahre)', min: 1, max: 30, step: 1 }, { k: 'm', t: 'select', l: 'Raten pro Jahr', o: FIN_M_OPTS },
+    case 'loan': return [finRangeP(), { k: 'K', t: 'num', l: 'Kredit (CHF)', min: 100, max: 1e8, step: 1000 }, { k: 'years', t: 'range', l: 'Laufzeit (Jahre)', min: 1, max: 50, step: 1 }, { k: 'm', t: 'select', l: 'Raten pro Jahr', o: FIN_M_OPTS },
       { k: 'due', t: 'select', l: 'Zahlungszeitpunkt', o: [[0, 'nachschüssig (Ende jeder Periode)'], [1, 'vorschüssig (Anfang jeder Periode)']] }];
     case 'value': return [{ k: 'kind', t: 'select', l: 'Gesucht ist', o: [['auf', 'Endwert (Aufzinsen)'], ['ab', 'Barwert (Abzinsen)'], ['rendite', 'Rendite (Zinssatz)'], ['laufzeit', 'Laufzeit'], ['abschr', 'Wert nach Abschreibung']] },
       { k: 'K', t: 'num', l: P.kind === 'ab' ? 'Betrag in der Zukunft (CHF)' : 'Anfangswert (CHF)', min: 1, max: 1e9, step: 100 },
       { k: 'K2', t: 'num', l: 'Endwert (CHF)', min: 1, max: 1e9, step: 100, show: P.kind === 'rendite' || P.kind === 'laufzeit' },
       { k: 'p', t: 'range', l: P.kind === 'abschr' ? 'Abschreibung p (% pro Jahr)' : 'Zinssatz p (% pro Jahr)', min: 0.25, max: 25, step: 0.25, show: P.kind !== 'rendite' },
-      { k: 'n', t: 'range', l: 'Laufzeit n (Jahre)', min: 1, max: 40, step: 1, show: P.kind !== 'laufzeit' }];
+      { k: 'n', t: 'range', l: 'Laufzeit n (Jahre)', min: 1, max: 50, step: 1, show: P.kind !== 'laufzeit' }];
     case 'march': {
       const dd = []; for (let d = 1; d <= 31; d++) dd.push([d, String(d)]); const mm = FIN_MON.map((n, i) => [i + 1, n]);
       return [{ k: 'K', t: 'num', l: 'Kapital (CHF)', min: 1, max: 1e9, step: 100 }, finRangeP(),
@@ -123,8 +127,8 @@ function finSanitizeP(mode, src) {
     if (Array.isArray(src.pay)) P.pay = src.pay.filter(z => z && Number.isFinite(Number(z.d)) && Number.isFinite(Number(z.m)) && Number.isFinite(Number(z.a))).slice(0, 8).map(z => { const m = Math.max(1, Math.min(12, Math.round(Number(z.m)))); return { d: Math.max(1, Math.min(Fin.dayMax(m), Math.round(Number(z.d)))), m, a: Math.max(-1e9, Math.min(1e9, Number(z.a))) }; });
     P.d2 = Math.max(1, Math.min(Fin.dayMax(P.m2), Math.round(Number(src.d2) || P.d2)));
   }
-  if (mode === 'sum') { P.H = Math.round(P.H); P.first = P.first ? 1 : 0; P.last = P.last ? 1 : 0; }
-  if (mode === 'save' || mode === 'loan') { P.years = Math.round(P.years); P.due = P.due ? 1 : 0; if (P.years * P.m > 480) P.years = Math.floor(480 / P.m); }
+  if (mode === 'sum') { P.H = Math.round(P.H); P.first = P.first ? 1 : 0; P.last = P.last ? 1 : 0; P.startYear = Math.round(P.startYear); }   // Stände von früher (ohne Angabe) erhalten die Jahreszahlen: Beim Neuladen stellt der Browser den letzten Stand wieder her, und der soll nicht ohne Jahre dastehen
+  if (mode === 'save' || mode === 'loan') { P.years = Math.round(P.years); P.due = P.due ? 1 : 0; if (P.years * P.m > 600) P.years = Math.floor(600 / P.m); }
   if (mode === 'value') P.n = Math.round(P.n);
   return P;
 }
@@ -159,7 +163,7 @@ function finFix(mode) {
     if (P.xi >= P.pay.length) P.xi = Math.max(0, P.pay.length - 1);
     if (!P.pay.length) P.solve = false;
   }
-  if (mode === 'save' || mode === 'loan') { if (P.years * P.m > 480) P.years = Math.floor(480 / P.m); }
+  if (mode === 'save' || mode === 'loan') { if (P.years * P.m > 600) P.years = Math.floor(600 / P.m); }
   if (mode === 'mline') { P.d2 = Math.max(1, Math.min(Fin.dayMax(P.m2), Math.round(P.d2))); P.pay.forEach(z => { z.d = Math.max(1, Math.min(Fin.dayMax(z.m), Math.round(z.d))); }); }
 }
 
@@ -220,7 +224,7 @@ function finRefreshUI() {
       const lb = finEl('label', null, c.l); lb.setAttribute('for', id);
       const inp = j10Field({ num: true, id, width: '110px', label: c.l, value: String(Math.round(P[c.k] * 100) / 100),
         onInput: (tx, el) => { const x = el.num(); if (isFinite(x)) { P[c.k] = Math.max(c.min, Math.min(c.max, x)); finFix(m); finRedraw(); } },
-        onChange: (tx, el) => { const x = el.num(); if (isFinite(x)) P[c.k] = Math.max(c.min, Math.min(c.max, x)); changed(false); } });
+        onChange: (tx, el) => { const x = el.num(); if (isFinite(x)) P[c.k] = Math.max(c.min, Math.min(c.max, x)); if (c.k === 'startYear') { finRelabel(m, P); finRefreshExtra(); } changed(false); } });
       row.append(lb, inp); ui.params.appendChild(row);
     } else if (c.t === 'range') {
       const wrap = finEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
@@ -303,6 +307,14 @@ function finRefreshExtra() {
   lr.appendChild(finBtn('Potenzen und Logarithmen (Algebra) →', go('alg'), 'Zur Umgebung Algebra'));
   lk.appendChild(lr); ui.links.appendChild(lk);
 }
+// Auswahllisten mit Jahreszahlen neu beschriften, wenn sich das Startjahr ändert – ohne das Panel neu zu bauen
+// (ein Neubau während der Eingabe würde den nächsten Klick verschlucken). Nur reine Zahlen, übersetzte Texte bleiben unberührt.
+function finRelabel(m, P) {
+  finControls(m, P).forEach(c => {
+    if (c.t !== 'select') return; const sel = document.getElementById('fin-c-' + c.k); if (!sel || sel.options.length !== c.o.length) return;
+    c.o.forEach((o, j) => { const t = String(o[1]); if (/^\d+$/.test(t) && sel.options[j].textContent !== t) sel.options[j].textContent = t; });
+  });
+}
 function finAddPay(sign) {
   const P = FIN.P.line; if (P.pay.length >= 12) return;
   const used = new Set(P.pay.map(z => z.t)); let t = 0; while (t < P.N && used.has(t)) t++;
@@ -362,7 +374,7 @@ function finAnimFrameM(ts) {
   finRedraw(); requestAnimationFrame(finAnimFrameM);
 }
 function finCtx(W, H, exp) {
-  const m = FIN.mode, P = FIN.P[m], C = { mode: m, P, hover: exp ? -1 : FIN.hover, hoverCal: exp ? null : FIN.hoverCal, calNext: FIN.calNext, fs: exp ? exp.fs : stSceneFs(W, H, 52) };
+  const m = FIN.mode, P = FIN.P[m], C = { mode: m, P, exp: !!exp, hover: exp ? -1 : FIN.hover, hoverCal: exp ? null : FIN.hoverCal, calNext: FIN.calNext, fs: exp ? exp.fs : stSceneFs(W, H, 52) };
   if (m === 'line' && C.hover >= 0 && P.pay[C.hover]) {
     const z = P.pay[C.hover], q = Fin.factor(P.p), k = P.T - z.t, a = (P.solve && P.xi === C.hover) ? null : z.a;
     if (a !== null) C.hoverInfo = '\\col{v}{' + finAmtR(a) + (k === 0 ? '' : '\\cdot' + Fin.rText(P.p) + '^{' + k + '}') + '=' + finRM(a * Math.pow(q, k)) + '\\text{ CHF}}';
@@ -377,12 +389,12 @@ function finCtx(W, H, exp) {
 // Rechenweg-Karte: die Zeile der Zahlung, auf die gezeigt wird, ist markiert (data-hid aus 53_fin_card.js)
 function finCardHov() {
   const bd = document.getElementById('dif-card-body'); if (!bd) return;
-  const want = finActive() && FIN.mode === 'line' && FIN.hover >= 0 ? 'fin' + FIN.hover : '';
+  const want = finActive() && FIN.hover >= 0 ? 'fin' + FIN.hover : '';
   bd.querySelectorAll('[data-hid]').forEach(el => { const on = el.getAttribute('data-hid') === want; if (el.classList.contains('sv-hov') !== on) el.classList.toggle('sv-hov', on); });
 }
 (function () {
   if (typeof document === 'undefined' || !document.addEventListener) return;
-  const over = e => { if (typeof finActive !== 'function' || !finActive() || FIN.mode !== 'line') return;
+  const over = e => { if (typeof finActive !== 'function' || !finActive()) return;
     const t = e.target && e.target.closest ? e.target.closest('#dif-card-body [data-hid^="fin"]') : null, i = t ? parseInt(t.getAttribute('data-hid').slice(3), 10) : -1;
     if (e.type === 'mouseout' && t && e.relatedTarget && t.contains(e.relatedTarget)) return;
     const v = e.type === 'mouseover' && i >= 0 ? i : -1; if (FIN.hover !== v && (v >= 0 || t)) { FIN.hover = v; finRedraw(); } };
@@ -426,7 +438,7 @@ function finPickDay(d, m) {
     if (!finActive()) return; e.stopImmediatePropagation(); if (e.cancelable && e.type !== 'wheel') e.preventDefault();
     if (e.type === 'mouseleave') { setHover(-1); setCal(null); return; }
     if (FIN.mode === 'march') { if (e.type === 'mousemove' || e.type === 'touchmove') { const p = pos(e), h = hit(p.x, p.y, 'cal'); setCal(h ? { d: (h.m === 2 && h.d >= 28) ? 30 : h.d, m: h.m } : null); cv.style.cursor = h ? 'pointer' : ''; } return; }
-    if (e.type === 'mousemove' || e.type === 'touchmove') { const p = pos(e), h = hit(p.x, p.y, 'pay') || (FIN.mode === 'line' && hit(p.x, p.y, 'payh')); setHover(h ? h.i : -1); cv.style.cursor = h || ((FIN.mode === 'line' || FIN.mode === 'mline') && hit(p.x, p.y, 'tick')) ? 'pointer' : ''; }
+    if (e.type === 'mousemove' || e.type === 'touchmove') { const p = pos(e), hp = hit(p.x, p.y, 'pay'), h = hp || hit(p.x, p.y, 'payh'), ed = FIN.mode === 'line' || FIN.mode === 'mline'; setHover(h ? h.i : -1); cv.style.cursor = ed && (hp || hit(p.x, p.y, 'tick')) ? 'pointer' : ''; }   // Zeiger nur, wo ein Klick etwas ändert
   };
   const click = e => {
     if (!finActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();

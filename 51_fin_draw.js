@@ -288,23 +288,26 @@ function finTimeline(S, r, o, C) {
   S.poly([[r.x + r.w - fs * 0.8 - fs * 0.6, ay - fs * 0.3], [r.x + r.w - fs * 0.8, ay], [r.x + r.w - fs * 0.8 - fs * 0.6, ay + fs * 0.3]], { col: 'L', lw: 1.6, fill: 'L', close: true });
   const per = (r.w - padL - padR) / N, skip = Math.max(1, Math.ceil(fs * (o.labW || 3.0) / per));
   const negAt = {}; o.pay.forEach(z => { if (z.a < 0) negAt[z.t] = true; });
+  const lastReg = Math.floor(N / skip) * skip;                   // letzte regelmässige Beschriftung: entfällt, wenn sie zu dicht vor dem Ende der Achse steht
   for (let t = 0; t <= N; t++) {
-    S.line(X(t), ay - 4, X(t), ay + 4, { col: 'L', lw: 1.4 });
-    if (t % skip === 0 || t === N) S.text(X(t), negAt[t] ? ay - fs * 1.0 : ay + fs * 1.05, o.lab(t), { size: fs * 0.88, col: 'M', al: 'c', bs: 'm' });
+    if (per >= 4 || t % skip === 0 || t === N) S.line(X(t), ay - 4, X(t), ay + 4, { col: 'L', lw: 1.4 });   // sehr viele Perioden: nur die beschrifteten Striche (sonst ein schwarzes Band)
+    if (t === N || (t % skip === 0 && !(t === lastReg && lastReg !== N && (N - lastReg) * per < fs * (o.labW || 3.0) * 0.8))) S.text(X(t), negAt[t] ? ay - fs * 1.0 : ay + fs * 1.05, o.lab(t), { size: fs * 0.88, col: 'M', al: 'c', bs: 'm' });
     if (o.tickHits) S.hit(X(t) - per / 2, ay - L - fs * 2, per, L * 2 + fs * 4, { kind: 'tick', t });
   }
-  if (o.unitLabel) S.text(r.x + r.w - fs * 0.8, ay - fs * (negAt[N] ? 2.1 : 1.1), o.unitLabel, { size: fs * 0.85, col: 'M', al: 'r', bs: 'm' });
+  const posAtN = o.pay.some((z, idx) => z.t === N && z.a >= 0 && idx < (o.maxArrows || 99));   // Pfeil am rechten Ende: die Einheit steht dann unter den Zahlen der Achse
+  if (o.unitLabel) S.text(r.x + r.w - fs * 0.8, posAtN && !negAt[N] ? ay + fs * 2.15 : ay - fs * (negAt[N] ? 2.1 : 1.1), o.unitLabel, { size: fs * 0.85, col: 'M', al: 'r', bs: 'm' });
   const maxArrows = o.maxArrows || 99;
   o.pay.forEach((z, idx) => {
     if (idx >= maxArrows) return;
     const x = X(z.t), up = z.a >= 0, hov = o.hover === z.i, c = z.col || (up ? ST_B : ST_O), lw = hov ? 3.4 : 2.2;
     const y0 = up ? ay - fs * 0.55 : ay + fs * 0.55, y1 = up ? ay - L : ay + L, hd = fs * 0.55;
-    if (hov) S.rect(x - fs * 1.6, Math.min(y0, y1) - fs * 1.4, fs * 3.2, Math.abs(y1 - y0) + fs * 2.4, { fill: ST_V, a: 0.12, r: 6 });
+    const hw = Math.min(fs * 1.3, Math.max(4, per / 2));          // halbe Breite des Trefferfelds: bei dichten Pfeilen nur bis zur Mitte zum Nachbarn
+    if (hov) S.rect(x - hw - fs * 0.3, Math.min(y0, y1) - fs * 1.4, 2 * hw + fs * 0.6, Math.abs(y1 - y0) + fs * 2.4, { fill: ST_V, a: 0.12, r: 6 });
     S.line(x, y0, x, y1, { col: c, lw });
     const tipY = up ? y0 : y1;                                 // Einzahlung: Spitze an der Achse; Auszahlung: Spitze am unteren Ende (beide zeigen nach unten)
     S.poly([[x - hd * 0.6, tipY - hd], [x, tipY + 1], [x + hd * 0.6, tipY - hd]], { col: c, lw: 1, fill: c, close: true });
     if (z.label !== undefined && z.label !== '') S.text(x, up ? y1 - fs * 0.5 : y1 + fs * 0.6, z.label, { size: fs * (z.big ? 1.0 : 0.88), col: z.lcol || c, al: 'c', bs: 'm', bold: !!z.bold });
-    if (z.i !== undefined) S.hit(x - fs * 1.3, Math.min(y0, y1) - fs * 1.2, fs * 2.6, Math.abs(y1 - y0) + fs * 2.2, { kind: 'pay', i: z.i });
+    if (z.i !== undefined) S.hit(x - hw, Math.min(y0, y1) - fs * 1.2, 2 * hw, Math.abs(y1 - y0) + fs * 2.2, { kind: 'pay', i: z.i });
   });
   if (o.pay.length > maxArrows) S.text(r.x + r.w - fs * 3, ay - L * 0.5, '…', { size: fs * 1.4, col: 'M', al: 'c', bs: 'm' });
   if (o.T !== undefined && o.T !== null) {
@@ -343,6 +346,32 @@ function finLanes(S, r, y0, step, pay, T, rr, fmtFactor, o, C) {
       }
     } else if (an && an.j > j && z.t !== T) S.text(x2 + (x2 > x1 ? 1 : -1) * fs * 0.5, y, finAmt(z.a * Math.pow(o.q, T - z.t)), { size: fs * 0.88, col: ST_V, al: x2 > x1 ? 'l' : 'r', bs: 'm', bold: true });
   });
+}
+
+// Summanden einer Rechnung mit Verlinkung: Jeder Summand ist ein Trefferfeld (kind 'payh', i = Nummer der Zahlung); der Summand der
+// Zahlung, auf die gezeigt wird, ist hinterlegt. Zu lange Zeilen werden vor einem Summanden umbrochen.
+//   terms: [{ op: '+' | '-' | '', s: Rich-Text, i }]   o: { x, y, w, fs, lead, maxLines, step, hover, dry }   → { y, n } (n = Anzahl Zeilen)
+function finTermLines(S, terms, o) {
+  const fs = o.fs, lines = []; let acc = o.lead || '', cur = [];
+  terms.forEach(t => {
+    const op = t.op || '', w = finRichSize(op + t.s, fs).w;
+    if (cur.length && finRichSize(acc, fs).w + w > o.w) { lines.push({ s: acc, at: cur }); acc = ''; cur = []; }
+    const x0 = acc + op ? finRichSize(acc + op, fs).w : 0;
+    acc += op + t.s; cur.push({ x: x0, w: finRichSize(acc, fs).w - x0, i: t.i });
+  });
+  if (acc) lines.push({ s: acc, at: cur });
+  if (o.dry) return { y: o.y, n: lines.length };
+  const eh = finRichSize('1.025^{4}', fs).h, step = o.step || fs * 1.9; let y = o.y;
+  lines.slice(0, o.maxLines || 4).forEach(ln => {
+    const yy = y + fs * 0.6;
+    ln.at.forEach(a => {
+      if (a.i === undefined || a.i === null) return;
+      if (o.hover === a.i) S.rect(o.x + a.x - fs * 0.15, yy - eh / 2 - fs * 0.2, a.w + fs * 0.3, eh + fs * 0.4, { fill: ST_V, a: 0.16, r: 5 });
+      S.hit(o.x + a.x, yy - eh / 2, a.w, eh, { kind: 'payh', i: a.i });
+    });
+    S.rich(o.x, yy, ln.s, { size: fs, col: 'T', al: 'l' }); y += step;
+  });
+  return { y, n: lines.length };
 }
 
 const FIN_SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '−': '⁻' };
@@ -398,16 +427,7 @@ function finSceneLine(S, W, H, C) {
     S.text(rx, y + fs * 0.4, kGt && !kLt ? 'einzeln abzinsen, am Schluss addieren.' : kLt && kGt ? 'einzeln auf- bzw. abzinsen, am Schluss addieren.' : 'einzeln aufzinsen, am Schluss addieren.', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' }); y += fs * 1.9;
     // Betrag in der Farbe des Pfeils (Einzahlung blau, Auszahlung orange), Exponent k violett wie in der Tabelle
     const termsR = tm.map((x, j) => (pay[j].x ? '\\col{g}{x}' : '\\col{' + (x.a < 0 ? 'o' : 'b') + '}{' + finAmtR(Math.abs(x.a)) + '}') + (x.k === 0 ? '' : '\\cdot' + (x.k === 1 ? rt : rt + '^{\\col{v}{' + x.k + '}}')));
-    const signs = tm.map(x => x.a < 0);
-    const parts = [], at = []; let acc = '', accW = 0;
-    termsR.forEach((t, j) => { const sg = j === 0 ? (signs[j] ? '-' : '') : (signs[j] ? '-' : '+'), piece = sg + t, w = finRichSize(piece, fs).w; if (acc && accW + w > rw2) { parts.push(acc); acc = ''; accW = 0; } const x0 = acc + sg ? finRichSize(acc + sg, fs).w : 0; acc += piece; accW = finRichSize(acc, fs).w; at.push({ li: parts.length, x: x0, w: accW - x0 }); });
-    if (acc) parts.push(acc);
-    const eh = finRichSize('1.025^{4}', fs).h;
-    parts.slice(0, 4).forEach((pt, li) => {
-      at.forEach((a, j) => { if (a.li !== li) return; const yy = y + fs * 0.6;
-        if (C.hover === pay[j].i) S.rect(rx + a.x - fs * 0.15, yy - eh / 2 - fs * 0.2, a.w + fs * 0.3, eh + fs * 0.4, { fill: ST_V, a: 0.16, r: 5 });
-        S.hit(rx + a.x, yy - eh / 2, a.w, eh, { kind: 'payh', i: pay[j].i }); });
-      S.rich(rx, y + fs * 0.6, pt, { size: fs, col: 'T', al: 'l' }); y += fs * 1.9; });
+    y = finTermLines(S, termsR.map((t, j) => ({ op: tm[j].a < 0 ? '-' : (j === 0 ? '' : '+'), s: t, i: pay[j].i })), { x: rx, y, w: rw2, fs, hover: C.hover }).y;
     if (P.solve && xval !== null) {
       S.rich(rx, y + fs * 0.6, '\\col{g}{x}=' + finRM(xval) + cm, { size: fs * 1.25, col: 'T', al: 'l', bold: true }); y += fs * 2.2;
       S.text(rx, y + fs * 0.5, 'Wert zum Zeitpunkt ' + (P.years ? P.startYear + T : T) + ' soll ' + Fin.money(P.target) + ' CHF sein', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' });
@@ -434,43 +454,47 @@ function finSumSetup(P) {
 function finSceneSum(S, W, H0, C) {
   const P = C.P, fs = C.fs, pad = FIN_LAYOUT_PAD(fs), su = finSumSetup(P), q = su.q, rt = Fin.rText(P.p), lim = su.lim;
   const cm = '\\text{ CHF}', ab = su.lim.kind === 'ab', sg = ab ? '-' : '';
+  const lab = t => (P.years ? String(P.startYear + t) : String(t));
+  // Farben wie im Summenzeichen: untere Grenze blau, obere rot, alle Exponenten dazwischen violett (Laufvariable k)
+  const kc = k => (k === lim.lo ? 'b' : k === lim.hi ? 'r' : 'v');
   const pay = []; for (let t = su.t1; t <= su.t2; t++) {
-    const k = ab ? t - su.T : su.T - t;
-    pay.push({ t, a: su.R, i: t - su.t1, k, label: (su.n <= 12 || t === su.t1 || t === su.t2) ? String(k) : '', col: t === su.t1 ? (ab ? ST_B : ST_R) : t === su.t2 ? (ab ? ST_R : ST_B) : ST_B, lcol: t === su.t1 ? (ab ? FIN_COL.b : FIN_COL.r) : t === su.t2 ? (ab ? FIN_COL.r : FIN_COL.b) : null, bold: t === su.t1 || t === su.t2 });
+    const k = ab ? t - su.T : su.T - t, end = t === su.t1 || t === su.t2;
+    pay.push({ t, a: su.R, i: t - su.t1, k, label: (su.n <= 12 || end) ? String(k) : '', col: kc(k) === 'r' ? ST_R : ST_B, lcol: FIN_COL[kc(k)], bold: end });
   }
-  pay.forEach(z => { if (!z.lcol) z.lcol = null; });
   const L = fs * 2.5, axisY = pad + L + fs * 2.4, rTop = { x: pad, y: 0, w: W - 2 * pad, h: axisY + fs * 3 };
-  const tl = finTimeline(S, rTop, { N: su.H, T: su.T, pay, lab: t => String(t), axisY, hover: C.hover, unitLabel: 'Jahre', maxArrows: 40 }, C);
+  const tl = finTimeline(S, rTop, { N: su.H, T: su.T, pay, lab, axisY, hover: C.hover, unitLabel: P.years ? '' : 'Jahre', maxArrows: 60 }, C);
   S.text(rTop.x + fs * 0.2, pad + fs * 0.3, 'Über jedem Pfeil: wie oft die Zahlung ' + (ab ? 'abgezinst' : 'verzinst') + ' wird (Exponent k)', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   const fx = Math.max(pad, rTop.x + fs * 0.2);
   let y = rTop.h + pad * 0.4;
+  S.hl = [{ id: 'pay', box: [pad, pad + fs * 0.9, W - pad, axisY + fs * 1.6] }, { id: 'T', c: [tl.X(su.T), axisY, fs * 1.2] }];
   // Summe in Farben wie im Dossier
   const cs = '\\col{v}{k}', clo = '\\col{b}{' + lim.lo + '}', chi = '\\col{r}{' + lim.hi + '}';
   const term = '\\col{g}{' + finAmtR(su.R) + '\\cdot' + rt + '^{' + sg + 'k}}';
-  const varName = lim.kind === 'mix' ? 't' : 'k';
-  const sumR = lim.kind === 'mix' ? '\\sum_{t=' + lim.lo + '}^{' + lim.hi + '}' + finAmtR(su.R) + '\\cdot' + rt + '^{' + su.T + '-t}' : '\\sum_{' + cs + '=' + clo + '}^{' + chi + '}' + term;
-  S.rich(fx, y + fs * 2.0, sumR + '\\approx ' + finRM(su.value) + cm, { size: fs * 1.45, col: 'T', al: 'l' });
+  const varName = 'k';
+  const sumR = '\\sum_{' + cs + '=' + clo + '}^{' + chi + '}' + term + '\\approx ' + finRM(su.value) + cm;
+  S.rich(fx, y + fs * 2.0, sumR, { size: fs * 1.45, col: 'T', al: 'l' });
+  S.hl.push({ id: 'sum', box: [fx - 6, y, Math.min(W - pad, fx + finRichSize(sumR, fs * 1.45).w + 8), y + fs * 4.2] });
   y += fs * 4.6;
-  // ausgeschrieben
-  const ks = []; for (let k = lim.lo; k <= lim.hi; k++) ks.push(k);
-  const tr = k => finAmtR(su.R) + '\\cdot' + finPow(rt, ab ? -k : k);
-  let ex;
-  if (ks.length <= 5) ex = ks.map(tr).join('+');
-  else ex = ks.slice(0, 3).map(tr).join('+') + '+\\dots+' + tr(ks[ks.length - 1]);
-  S.rich(fx, y + fs * 0.6, '=' + ex, { size: fs, col: 'T', al: 'l' }); y += fs * 2.1;
-  // Hover-Info
+  // ausgeschrieben: Jeder Summand gehört zu einem Pfeil (gleicher Exponent, gleiche Farbe). Zeigt man auf den einen, ist der andere markiert.
+  const byK = pay.slice().sort((a, b) => a.k - b.k);
+  const tr = z => ({ op: '+', s: finAmtR(su.R) + '\\cdot' + rt + '^{' + sg + '\\col{' + kc(z.k) + '}{' + z.k + '}}', i: z.i });   // Vorzeichen ausserhalb der Farbe (sonst mit Abstand gesetzt)
+  let terms = byK.map(tr); const tw = W - fx - pad, y0t = y;
+  if (finTermLines(S, terms, { x: fx, y, w: tw, fs, lead: '=', dry: true }).n > 3) terms = byK.slice(0, 3).map(tr).concat([{ op: '+', s: '\\dots' }, tr(byK[byK.length - 1])]);
+  terms[0].op = '';
+  y = finTermLines(S, terms, { x: fx, y, w: tw, fs, lead: '=', maxLines: 3, hover: C.hover }).y + fs * 0.2;
+  S.hl.push({ id: 'terms', box: [fx - 6, y0t - fs * 0.3, W - pad, y - fs * 0.3] });
+  // Summand der Zahlung, auf die gezeigt wird (mit seinem Wert)
   const hv = C.hover !== undefined && C.hover >= 0 && pay[C.hover] ? pay[C.hover] : null;
-  if (hv) { const v = su.R * Math.pow(q, ab ? -hv.k : hv.k); S.rich(fx, y + fs * 0.6, '\\col{v}{t=' + hv.t + '}:\\ k=' + hv.k + '\\ \\Rightarrow\\ ' + finAmtR(su.R) + '\\cdot' + finPow(rt, ab ? -hv.k : hv.k) + '=' + finRM(v) + cm, { size: fs * 0.95, col: 'T', al: 'l' }); }
-  else S.text(fx, y + fs * 0.6, 'Fahre mit der Maus über einen Pfeil, um den zugehörigen Summanden zu sehen.', { size: fs * 0.85, col: 'M', al: 'l', bs: 'm' });
+  if (hv) { const v = su.R * Math.pow(q, ab ? -hv.k : hv.k); S.rich(fx, y + fs * 0.6, '\\col{v}{' + (P.years ? lab(hv.t) : 't=' + hv.t) + '}:\\ k=' + hv.k + '\\ \\Rightarrow\\ ' + finAmtR(su.R) + '\\cdot' + rt + '^{' + sg + hv.k + '}' + (Math.abs(v - Math.round(v * 100) / 100) < 1e-9 ? '=' : '\\approx ') + finRM(v) + cm, { size: fs * 0.95, col: 'T', al: 'l' }); }
+  else if (!C.exp) S.text(fx, y + fs * 0.6, 'Zeige auf einen Pfeil oder auf einen Summanden: Beide gehören zusammen und sind dann markiert.', { size: fs * 0.85, col: 'M', al: 'l', bs: 'm' });
   y += fs * 2.2;
   // Erklärkarten
   const cw = (W - 2 * pad - pad) / 2, ch = H0 - y - pad;
   if (ch > fs * 6) {
-    const r1 = { x: pad, y, w: cw, h: ch }, r2 = { x: pad + cw + pad, y, w: cw, h: ch };
+    let r1 = { x: pad, y, w: cw, h: ch }, r2 = { x: pad + cw + pad, y, w: cw, h: ch };
     const L1 = [{ s: 'Summenzeichen mit vier Einträgen', bold: true }, null,
-      { s: '■ Anfang (untere Grenze): ' + lim.lo, col: FIN_COL.b }, { s: '■ Ende (obere Grenze): ' + lim.hi, col: FIN_COL.r }, { s: '■ Laufvariable: ' + varName, col: FIN_COL.v }, { s: '■ summierter Term: ' + finAmt(su.R) + '·' + rt + (lim.kind === 'mix' ? '^(' + su.T + '−t)' : (ab ? '^(−k)' : '^k')), col: FIN_COL.g }, null,
+      { s: '■ Anfang (untere Grenze): ' + lim.lo, col: FIN_COL.b }, { s: '■ Ende (obere Grenze): ' + lim.hi, col: FIN_COL.r }, { s: '■ Laufvariable: ' + varName, col: FIN_COL.v }, { s: '■ summierter Term: ' + finAmt(su.R) + '·' + rt + (ab ? '^(−k)' : '^k'), col: FIN_COL.g }, null,
       { s: 'Anzahl Summanden = Ende − Anfang + 1 = ' + lim.hi + ' − ' + lim.lo + ' + 1 = ' + su.n, col: 'M', size: 0.9 }];
-    stLines(S, r1.x + fs * 0.4, r1.y + fs * 0.2, L1, C, { fs: stFitLines(L1, { w: r1.w, h: r1.h }, C) });
     const L2 = [{ s: 'Regel für die Grenzen', bold: true }, null];
     if (lim.kind === 'auf') L2.push({ s: 'Aufzinsen: Die erste Zahlung bestimmt die obere, die letzte die untere Grenze.', col: 'T' }, { s: 'Die erste Zahlung wird ' + lim.hi + '-mal verzinst, die letzte ' + lim.lo + '-mal.', col: 'M', size: 0.92 });
     else if (lim.kind === 'ab') L2.push({ s: 'Abzinsen: Die erste Zahlung bestimmt die untere, die letzte die obere Grenze.', col: 'T' }, { s: 'Die erste Zahlung wird ' + lim.lo + '-mal abgezinst, die letzte ' + lim.hi + '-mal.', col: 'M', size: 0.92 });
@@ -478,6 +502,11 @@ function finSceneSum(S, W, H0, C) {
       { s: 'Wert = ' + Fin.money(su.R) + ' · ' + Fin.num(Math.pow(ab ? 1 / q : q, lim.lo), 6) + ' · ' + Fin.num((1 - Math.pow(ab ? 1 / q : q, su.n)) / (1 - (ab ? 1 / q : q)), 6) + ' = ' + Fin.money(su.value), col: ST_V, size: 0.92 },
       null, { s: 'Taschenrechner: TI-30X Pro: math 5 · TI-nspire: Menü → Analysis → Summe', col: 'M', size: 0.82 });
     if (P.solve) L2.push({ s: 'Rate gesucht: R = Zielbetrag / Summe = ' + Fin.money(P.target) + ' / ' + Fin.num(Fin.rateSeries(1, q, su.t1, su.t2, su.T).value, 6) + ' = ' + Fin.money(su.R), col: ST_V, size: 0.9 });
+    // nebeneinander oder untereinander: die Anordnung mit der grösseren Schrift (lange Sätze brauchen die ganze Breite)
+    const fit = (a, b) => Math.min(stFitLines(L1, a, C), stFitLines(L2, b, C));
+    const h1 = ch * 0.45, s1 = { x: pad, y, w: W - 2 * pad, h: h1 }, s2 = { x: pad, y: y + h1, w: W - 2 * pad, h: ch - h1 };
+    if (fit(s1, s2) > fit(r1, r2) + 0.5 || (cw < 260 && fit(s1, s2) >= fit(r1, r2))) { r1 = s1; r2 = s2; }   // schmales Fenster: nebeneinander ragte der rechte Block über den Rand
+    stLines(S, r1.x + fs * 0.4, r1.y + fs * 0.2, L1, C, { fs: stFitLines(L1, { w: r1.w, h: r1.h }, C) });
     stLines(S, r2.x + fs * 0.4, r2.y + fs * 0.2, L2, C, { fs: stFitLines(L2, { w: r2.w, h: r2.h }, C) });
   }
 }
@@ -508,7 +537,8 @@ function finSceneSave(S, W, H, C) {
   const P = C.P, fs = C.fs, pad = FIN_LAYOUT_PAD(fs), pp = finPer(P), q = pp.q, n = pp.n, cm = '\\text{ CHF}';
   const R = P.solve ? Fin.savingsRate(P.target, q, n, pp.due) : P.R, FV = Fin.savingsFV(R, q, n, pp.due), paid = R * n, rq = Fin.num(q, 6);
   const L = fs * 2.5, axisY = pad + L + fs * 2.2, rTop = { x: pad, y: 0, w: W - 2 * pad, h: axisY + fs * 2.5 };
-  finRateTimeline(S, rTop, pp, n, Fin.money(R, 0 + (Math.abs(R - Math.round(R)) < 1e-9 ? 0 : 2)), C, undefined, axisY);
+  const hv = C.hover >= 0 && C.hover < n ? C.hover : -1;              // Nummer der Rate, auf deren Pfeil gezeigt wird
+  finRateTimeline(S, rTop, pp, n, Fin.money(R, 0 + (Math.abs(R - Math.round(R)) < 1e-9 ? 0 : 2)), C, hv, axisY);
   S.text(rTop.x + fs * 0.2, pad + fs * 0.3, 'Sparplan: ' + n + ' Raten ' + (pp.due ? '(vorschüssig: erste Rate sofort)' : '(nachschüssig: erste Rate nach einer Periode)') + ', Endwert zum Zeitpunkt ' + n, { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   const y0 = rTop.h + pad * 0.3, hh = H - y0 - pad;
   const lw = W * 0.46, r1 = { x: pad, y: y0, w: lw, h: hh }, r2 = { x: pad + lw + pad, y: y0, w: W - lw - 3 * pad, h: hh };
@@ -516,7 +546,11 @@ function finSceneSave(S, W, H, C) {
   const lo = pp.due ? 1 : 0, hi = pp.due ? n : n - 1, lines = [];
   let y = r1.y;
   S.rich(r1.x + fs * 0.3, y + fs * 1.5, '\\col{g}{\\text{Endwert}}=\\sum_{\\col{v}{k}=\\col{b}{' + lo + '}}^{\\col{r}{' + hi + '}}' + finAmtR(R) + '\\cdot' + rq + '^{k}', { size: fs * 1.25, col: 'T', al: 'l' }); y += fs * 4.4;
-  S.rich(r1.x + fs * 0.3, y + fs * 0.7, '=' + finAmtR(R) + '\\cdot\\frac{' + rq + '^{' + n + '}-1}{' + rq + '-1}' + (pp.due ? '\\cdot' + rq : '') + '\\approx ' + finRM(FV) + cm, { size: fs * 1.15, col: ST_V, al: 'l', bold: true }); y += fs * 3.0;
+  S.rich(r1.x + fs * 0.3, y + fs * 0.7, '=' + finAmtR(R) + '\\cdot\\frac{' + rq + '^{' + n + '}-1}{' + rq + '-1}' + (pp.due ? '\\cdot' + rq : '') + '\\approx ' + finRM(FV) + cm, { size: fs * 1.15, col: ST_V, al: 'l', bold: true }); y += fs * 2.8;
+  // Summand der Rate, auf die gezeigt wird: Zeitpunkt t, Exponent k = n − t
+  if (hv >= 0) { const t = hv + (pp.due ? 0 : 1), k = n - t, v = R * Math.pow(q, k); S.rich(r1.x + fs * 0.3, y + fs * 0.5, '\\col{v}{t=' + t + '}:\\ k=' + k + '\\ \\Rightarrow\\ ' + finAmtR(R) + '\\cdot' + rq + '^{' + k + '}' + (Math.abs(v - Math.round(v * 100) / 100) < 1e-9 ? '=' : '\\approx ') + finRM(v) + cm, { size: fs * 0.95, col: 'T', al: 'l' }); }
+  else if (!C.exp) S.text(r1.x + fs * 0.3, y + fs * 0.5, 'Zeige auf einen Pfeil: Hier steht dann sein Summand, im Diagramm ist sein Jahr markiert.', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
+  y += fs * 1.8;
   const info = [
     { s: (P.solve ? 'Gesuchte Rate: ' + Fin.money(R) + ' CHF pro ' + finUnit(pp.m) : 'Rate: ' + Fin.money(R) + ' CHF pro ' + finUnit(pp.m)), bold: true }, null,
     { s: 'Eingezahlt: ' + n + ' · ' + Fin.money(R) + ' = ' + Fin.money(paid) + ' CHF' }, { s: 'Zinsen: ' + Fin.money(FV - paid) + ' CHF', col: ST_G }, { s: 'Endwert: ' + Fin.money(FV) + ' CHF', bold: true, col: ST_V },
@@ -526,7 +560,7 @@ function finSceneSave(S, W, H, C) {
   // Diagramm: Einzahlungen und Zinsen (gestapelt) am Ende jedes Jahres
   const ser = Fin.savingsSeries(R, q, n, pp.due), pts = [];
   for (let y2 = 1; y2 <= P.years; y2++) pts.push(ser[y2 * pp.m - 1]);
-  finStacked(S, r2, pts.map((s, j) => ({ label: String(j + 1), a: s.paid, b: s.interest })), { title: 'Kontostand am Ende jedes Jahres', na: 'Einzahlungen', nb: 'Zinsen' }, C);
+  finStacked(S, r2, pts.map((s, j) => ({ label: String(j + 1), a: s.paid, b: s.interest })), { title: 'Kontostand am Ende jedes Jahres', na: 'Einzahlungen', nb: 'Zinsen', hl: hv >= 0 ? Math.floor(hv / pp.m) : undefined }, C);
 }
 FIN_SCENES.save = finSceneSave;
 
@@ -546,7 +580,8 @@ function finStacked(S, r, bars, o, C) {
     const xc = px + slot * (i + 0.5), ha = b.a / ymax * ph, hb = Math.max(0, b.b) / ymax * ph;
     if (ha > 0) S.rect(xc - bw / 2, py + ph - ha, bw, ha, { fill: ST_B, a: 0.85 });
     if (hb > 0) S.rect(xc - bw / 2, py + ph - ha - hb, bw, hb, { fill: ST_G, a: 0.85 });
-    if (i % skip === 0 || i === nb - 1) S.text(xc, py + ph + fs * 0.9, b.label, { size: fs * 0.8, col: 'M', al: 'c', bs: 'm' });
+    if (o.hl === i) S.rect(xc - bw / 2 - 3, py + ph - ha - hb - 3, bw + 6, ha + hb + 3, { fill: ST_V, a: 0.14, stroke: ST_V, lw: 2, r: 3 });   // Jahr der Rate, auf die gezeigt wird
+    if (i % skip === 0 || i === nb - 1 || o.hl === i) S.text(xc, py + ph + fs * 0.9, b.label, { size: fs * 0.8, col: o.hl === i ? ST_V : 'M', al: 'c', bs: 'm', bold: o.hl === i });
   });
   S.line(px, py + ph, px + pw, py + ph, { col: 'L', lw: 1.4 });
   S.text(px + pw / 2, r.y + r.h - fs * 0.2, 'Jahre', { size: fs * 0.82, col: 'M', al: 'c', bs: 'b' });
@@ -559,7 +594,8 @@ function finSceneLoan(S, W, H, C) {
   const P = C.P, fs = C.fs, pad = FIN_LAYOUT_PAD(fs), pp = finPer(P), q = pp.q, n = pp.n, cm = '\\text{ CHF}', rq = Fin.num(q, 6);
   const K = P.K, sch = Fin.loanSchedule(K, q, n, pp.due), R = sch.R;
   const L = fs * 2.5, axisY = pad + L + fs * 2.2, rTop = { x: pad, y: 0, w: W - 2 * pad, h: axisY + fs * 2.5 };
-  finRateTimeline(S, rTop, pp, 0, Fin.money(R, 2), C, undefined, axisY);
+  const hv = C.hover >= 0 && C.hover < n ? C.hover : -1;              // Nummer der Rate, auf die gezeigt wird (Pfeil oder Zeile des Tilgungsplans)
+  finRateTimeline(S, rTop, pp, 0, Fin.money(R, 2), C, hv, axisY);
   S.text(rTop.x + fs * 0.2, pad + fs * 0.3, 'Kredit ' + Fin.money(K, 0) + ' CHF heute (Barwert), ' + n + ' Raten ' + (pp.due ? '(vorschüssig)' : '(nachschüssig)'), { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   const y0 = rTop.h + pad * 0.3, hh = H - y0 - pad, wide = W >= 820;
   const lw = wide ? W * 0.5 : W - 2 * pad, r1 = { x: pad, y: y0, w: lw, h: wide ? hh : hh * 0.55 }, r2 = wide ? { x: pad + lw + pad, y: y0, w: W - lw - 3 * pad, h: hh } : { x: pad, y: y0 + r1.h + pad, w: W - 2 * pad, h: hh - r1.h - pad };
@@ -567,21 +603,25 @@ function finSceneLoan(S, W, H, C) {
   let y = r1.y;
   S.rich(r1.x + fs * 0.3, y + fs * 1.5, '\\col{g}{' + finAmtR(K) + '}=R\\cdot\\sum_{\\col{v}{k}=\\col{b}{' + lo + '}}^{\\col{r}{' + hi + '}}' + rq + '^{-k}', { size: fs * 1.2, col: 'T', al: 'l' }); y += fs * 3.8;
   S.text(r1.x + fs * 0.3, y + fs * 0.6, 'Annuität:', { size: fs * 1.0, col: 'M', al: 'l', bs: 'm' });
-  S.rich(r1.x + fs * 0.3 + finMeasure('Annuität:', fs) + fs * 0.6, y + fs * 0.6, 'R\\approx ' + finRM(R) + cm, { size: fs * 1.2, col: ST_V, al: 'l', bold: true }); y += fs * 2.5;
+  S.rich(r1.x + fs * 0.3 + finMeasure('Annuität:', fs) + fs * 0.6, y + fs * 0.6, 'R\\approx ' + finRM(R) + cm, { size: fs * 1.2, col: ST_V, al: 'l', bold: true }); y += fs * 2.2;
+  // Summand der Rate, auf die gezeigt wird: ihr Barwert (k Perioden abgezinst)
+  if (hv >= 0) { const k = hv + lo; S.rich(r1.x + fs * 0.3, y + fs * 0.5, '\\col{v}{t=' + k + '}:\\ k=' + k + '\\ \\Rightarrow\\ ' + finRM(R) + '\\cdot' + rq + '^{-' + k + '}\\approx ' + finRM(Math.round(R * 100) / 100 * Math.pow(q, -k)) + cm, { size: fs * 0.95, col: 'T', al: 'l' }); }
+  else if (!C.exp) S.text(r1.x + fs * 0.3, y + fs * 0.5, 'Zeige auf einen Pfeil oder auf eine Zeile des Tilgungsplans: Die Rate ist dann überall markiert.', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
+  y += fs * 1.9;
   // Tilgungsplan
   const tot = sch.rows.reduce((s, x) => s + x.interest, 0);
   const cols = [{ h: 'Nr.', w: 3, al: 'l' }, { h: 'Restschuld', w: 6.8 }, { h: 'Zins', w: 5.6 }, { h: 'Tilgung', w: 6.4 }, { h: 'Rest danach', w: 6.8 }];
-  let rows = sch.rows.map(x => [String(x.k), Fin.money(x.begin), Fin.money(x.interest), Fin.money(x.repay), Fin.money(x.end)]);
+  let rows = sch.rows.map(x => [String(x.k), Fin.money(x.begin), Fin.money(x.interest), Fin.money(x.repay), Fin.money(x.end)]), idx = rows.map((x, j) => j);   // idx: Nummer der Rate je Tabellenzeile
   const maxRows = Math.max(4, Math.floor((r1.y + r1.h - y - fs * 3.2) / (fs * 1.75)) - 2);
-  if (rows.length + 1 > maxRows) { const keep = Math.max(3, maxRows - 3); rows = rows.slice(0, keep).concat([['…', '', '', '', '']], rows.slice(-2)); }
-  rows.push(['Σ', '', Fin.money(tot), Fin.money(K), '']);
+  if (rows.length + 1 > maxRows) { const keep = Math.max(3, maxRows - 3); idx = idx.slice(0, keep).concat([-1], idx.slice(-2)); rows = rows.slice(0, keep).concat([['…', '', '', '', '']], rows.slice(-2)); }
+  rows.push(['Σ', '', Fin.money(tot), Fin.money(K), '']); idx.push(-1);
   const tw0 = cols.reduce((a, c) => a + c.w, 0), tfs = Math.max(8, Math.min(fs, (r1.w - fs) / tw0, (r1.y + r1.h - y - fs * 0.5) / ((rows.length + 1) * 1.75)));
   S.text(r1.x + fs * 0.3, y + fs * 0.4, 'Tilgungsplan (CHF)', { size: fs * 0.92, col: 'T', al: 'l', bs: 'm', bold: true });
-  stTable(S, r1.x + fs * 0.3, y + fs * 1.1, cols, rows, { fs: tfs, sum: true }, C);
+  stTable(S, r1.x + fs * 0.3, y + fs * 1.1, cols, rows, { fs: tfs, sum: true, hl: hv >= 0 && idx.indexOf(hv) >= 0 ? idx.indexOf(hv) : undefined }, C);
+  idx.forEach((i, j) => { if (i >= 0) S.hit(r1.x + fs * 0.3, y + fs * 1.1 + tfs * 1.75 * (j + 1), tw0 * tfs, tfs * 1.75, { kind: 'payh', i }); });
   // Diagramm: Rate = Zins + Tilgung je Jahr
   const bars = []; for (let yr = 1; yr <= P.years; yr++) { let z = 0, t2 = 0; for (let k = (yr - 1) * pp.m; k < yr * pp.m; k++) { z += sch.rows[k].interest; t2 += sch.rows[k].repay; } bars.push({ label: String(yr), a: t2, b: z }); }
-  finStacked(S, r2, bars, { title: 'Jahresraten: Tilgung und Zins', na: 'Tilgung', nb: 'Zins' }, C);
-  S.hits.length = 0;
+  finStacked(S, r2, bars, { title: 'Jahresraten: Tilgung und Zins', na: 'Tilgung', nb: 'Zins', hl: hv >= 0 ? Math.floor(hv / pp.m) : undefined }, C);
 }
 FIN_SCENES.loan = finSceneLoan;
 
@@ -781,18 +821,16 @@ function finSceneMline(S, W, H, C) {
   const hl = rows.findIndex(r => isHov(r));
   const tb = stTable(S, pad + fs * 0.2, by, cols, trows, { fs: tfs, hl: hl >= 0 ? hl : undefined, sum: true }, C);
   S.hl.push({ id: 'tab', box: [pad, by - 4, pad + fs * 0.2 + tb.w + 4, by + tb.h + 4] });
+  rows.forEach((r, j) => S.hit(pad + fs * 0.2, by + tfs * 1.75 * (j + 1), tb.w, tfs * 1.75, { kind: 'payh', i: hid(r) }));   // nur Überfahren (Klick entfernt nichts)
   const rx = pad + tw + pad * 2, rw2 = W - rx - pad;
   if (rw2 > fs * 12) {
     let y = by; const actRows = rows.filter(r => !r.late);
     S.text(rx, y + fs * 0.5, 'Jede Zahlung liegt auf einem eigenen Konto:', { size: fs * 0.9, col: 'T', al: 'l', bs: 'm', bold: true }); y += fs * 1.5;
     S.text(rx, y + fs * 0.4, 'Zins einzeln bis zum Stichtag, am Schluss addieren.', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' }); y += fs * 2.0;
     S.rich(rx, y + fs * 0.7, 'z=\\frac{d}{360}\\cdot\\frac{p\\cdot K}{100}', { size: fs * 0.95, col: 'T', al: 'l' }); y += fs * 2.5;
-    // Summe der Zinsen, bei Bedarf umbrochen
-    const parts = []; let acc = 'z=', accW = finRichSize('z=', fs).w;
-    actRows.forEach((r, j) => { const piece = (j === 0 ? (r.z < 0 ? '-' : '') : (r.z < 0 ? '-' : '+')) + finRM(Math.abs(r.z)), w = finRichSize(piece, fs).w; if (j > 0 && accW + w > rw2) { parts.push(acc); acc = ''; accW = 0; } acc += piece; accW += w; });
-    if (!actRows.length) acc += '0';
-    parts.push(acc);
-    parts.slice(0, 3).forEach(pt => { S.rich(rx, y + fs * 0.6, pt, { size: fs, col: 'T', al: 'l' }); y += fs * 1.8; });
+    // Summe der Zinsen, bei Bedarf umbrochen; jeder Zins gehört zu einem Konto (Verlinkung wie bei Pfeil, Konto und Tabellenzeile)
+    if (actRows.length) y = finTermLines(S, actRows.map((r, j) => ({ op: r.z < 0 ? '-' : (j === 0 ? '' : '+'), s: '\\col{' + (r.a < 0 ? 'o' : 'b') + '}{' + finRM(Math.abs(r.z)) + '}', i: hid(r) })), { x: rx, y, w: rw2, fs, lead: 'z=', maxLines: 3, step: fs * 1.8, hover: C.hover }).y;
+    else { S.rich(rx, y + fs * 0.6, 'z=0', { size: fs, col: 'T', al: 'l' }); y += fs * 1.8; }
     S.rich(rx, y + fs * 0.6, '=\\col{v}{' + finRM(R.zins) + cm + '}', { size: fs * 1.1, col: 'T', al: 'l', bold: true }); y += fs * 2.2;
     S.text(rx, y + fs * 0.4, 'Saldo am ' + sT + ' mit Zins:', { size: fs * 0.9, col: 'T', al: 'l', bs: 'm', bold: true }); y += fs * 1.6;
     S.rich(rx, y + fs * 0.7, finAmtR(R.cap) + (R.zins < 0 ? '-' : '+') + finRM(Math.abs(R.zins)) + '=\\col{v}{' + finRM(R.cap + R.zins) + cm + '}', { size: fs * 1.2, col: 'T', al: 'l', bold: true }); y += fs * 2.3;

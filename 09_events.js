@@ -852,7 +852,9 @@ function captureState() {
     setx: typeof setCapture === 'function' ? setCapture() : undefined,
     prx: typeof probCapture === 'function' ? probCapture() : undefined,
     env: typeof ENV !== 'undefined' ? ENV.cur : undefined,
-    ext: typeof envCaptureExt === 'function' ? envCaptureExt() : undefined
+    ext: typeof envCaptureExt === 'function' ? envCaptureExt() : undefined,
+    // Interdisziplinarität (siehe 131_idz.js): welche Anwendung gerade offen ist – fehlt in älteren Zuständen, dann keine
+    idz: typeof idzCapture === 'function' ? idzCapture() : undefined
   }));
 }
 
@@ -894,6 +896,7 @@ function applyState(s) {
   if (typeof setApply === 'function') setApply(sc.setx);
   if (typeof probApply === 'function') probApply(sc.prx);
   if (typeof envApplyExt === 'function') envApplyExt(sc.ext);
+  if (typeof idzApply === 'function') idzApply(sc.idz);
   if (typeof clearLoEvalCache === 'function') clearLoEvalCache();
   if (typeof renderLoConstraints === 'function') renderLoConstraints();
   const loInp = document.getElementById('lo-obj-input');

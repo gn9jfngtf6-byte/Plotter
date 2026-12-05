@@ -20,7 +20,7 @@ const QUIZ_ENVS = {
   stat: ['dice', 'dice2', 'galton', 'pi', 'buffon', 'monty', 'birthday', 'walk', 'clt', 'ci', 'urn', 'bayes'],
   prob: ['data', 'tree', 'bin', 'poi', 'ev', 'norm', 'lim', 'test'],
   fin: ['line', 'sum', 'save', 'loan', 'value', 'march', 'mline', 'conform'], lo: ['ung1', 'half', 'poly', 'opt'],
-  diff: ['lim', 'tan', 'gr', 'rg', 'kd', 'ext', 'stb'], int: ['sum', 'hs', 'rg', 'pi', 'sub', 'ar', 'rot']
+  diff: ['lim', 'tan', 'gr', 'rg', 'kd', 'ext', 'stb'], int: ['sum', 'hs', 'rg', 'pi', 'sub', 'ar', 'rot', 'horn']
 };
 // Die Fragen gibt es nur auf Deutsch (die Oberfläche des Quiz ist übersetzt); in anderen Sprachen steht dazu ein Hinweis.
 const QUIZ_LEVEL = ['', 'Grundwissen', 'Verständnis', 'Knacknuss'];

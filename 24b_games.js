@@ -5,7 +5,8 @@
 // unten das Spiel jeder anderen Kachel wählen. Rein optional, ohne Ton, kein Eingriff in Berechnungen, Speichern oder Export;
 // der Schalter «Spiele anzeigen» in den Einstellungen schaltet alles ab.
 //
-// Jedes Spiel ist ein Eintrag in GAMES[Kachel] mit name, sub (Anleitung), kind und make(level) → Zustand st:
+// Jedes Spiel ist ein Eintrag in GAMES[Kachel] mit name und einem oder mehreren Aufgabentypen (modes; tr79), die von Level zu Level
+// wechseln. Jeder Aufgabentyp hat sub (Anleitung), kind und make(Schwierigkeit) → Zustand st:
 //   fit    Schieber so stellen, dass alle Sterne getroffen sind        st.pars [{k, vals}], st.v, st.sol, st.f(x, v) + st.stars oder st.hits(v), st.eq(v), st.win
 //   choose eine von mehreren Antworten wählen                          st.opts, st.ok
 //   est    einen Wert schätzen (Schieber, dann «Prüfen»)               st.truth, st.min, st.max, st.step, st.tol (relativ) oder st.abs
@@ -57,9 +58,9 @@
         if (noLab) return;
         const kx = Math.max(1, Math.ceil(30 / (X(sx) - X(0)))), ky = Math.max(1, Math.ceil(18 / (Y(0) - Y(sy))));
         cx.fillStyle = P.muted; cx.font = 11 + FONT; cx.textAlign = 'center'; cx.textBaseline = 'top';
-        for (let i = Math.ceil(x0 / sx); i * sx <= x1 - sx * 0.3; i++) if (i && i % kx === 0 && i * sx >= x0 + sx * 0.3) cx.fillText(fmt(i * sx), X(i * sx), Math.min(ax + 4, H - 14));
+        for (let i = Math.ceil(x0 / sx); i * sx <= x1 - sx * 0.3; i++) if (i && i % kx === 0 && i * sx >= x0 + sx * 0.3) { const t = fmt(i * sx), ty = Math.min(ax + 4, H - 14), hw = cx.measureText(t).width / 2; cx.fillText(t, X(i * sx), ty); o.boxes.push([X(i * sx) - hw, ty, X(i * sx) + hw, ty + 11]); }          // Zahlen an den Achsen: Beschriftungen von Punkten weichen ihnen aus (lab)
         cx.textAlign = 'right'; cx.textBaseline = 'middle';
-        for (let i = Math.ceil(y0 / sy); i * sy <= y1 - sy * 0.3; i++) if (i && i % ky === 0 && i * sy >= y0 + sy * 0.3) cx.fillText(fmt(i * sy), Math.max(ay - 5, 22), Y(i * sy));
+        for (let i = Math.ceil(y0 / sy); i * sy <= y1 - sy * 0.3; i++) if (i && i % ky === 0 && i * sy >= y0 + sy * 0.3) { const t = fmt(i * sy), tx = Math.max(ay - 5, 22); cx.fillText(t, tx, Y(i * sy)); o.boxes.push([tx - cx.measureText(t).width, Y(i * sy) - 6, tx, Y(i * sy) + 6]); }
       },
       curve(g, col, dash, lw, xa, xb) {
         cx.strokeStyle = col || P.blue; cx.lineWidth = lw || 2.6; cx.setLineDash(dash || []); cx.beginPath();
@@ -219,7 +220,8 @@
     if (!noGrid) pl.grid(1);
     if (st.reveal) pl.curve(x => st.f(x, st.sol), pl.P.gold, [6, 5], 2);
     pl.curve(x => st.f(x, st.v), pl.P.blue, [], 2.6);
-    st.stars.forEach(s => { const hit = Math.abs(st.f(s.x, st.v) - s.y) <= st.tol; pl.star(s.x, s.y, hit); pl.lab(ptTxt(s.x, s.y), s.x, s.y, pl.P.txt); });
+    st.stars.forEach(s => { pl.star(s.x, s.y, Math.abs(st.f(s.x, st.v) - s.y) <= st.tol); pl.boxes.push([pl.X(s.x) - 7, pl.Y(s.y) - 7, pl.X(s.x) + 7, pl.Y(s.y) + 7]); });          // zuerst alle Sterne, dann die Beschriftungen: keine liegt auf einem anderen Stern
+    st.stars.forEach(s => pl.lab(ptTxt(s.x, s.y), s.x, s.y, pl.P.txt));
   }
   const fitHits = (spec, st) => (spec.hits ? spec.hits(st, st.v) : st.stars.map(s => Math.abs(st.f(s.x, st.v) - s.y) <= st.tol));
 
@@ -388,7 +390,7 @@
       q.grid(1); q.poly(pts, P.fill, null); q.curve(st.f, P.blue, [], 2.6, Math.max(-1, st.a - 1.5), Math.min(9.5, st.b + 1.5)); q.seg(st.a, 0, st.a, st.f(st.a), P.blue, 1.6); q.seg(st.b, 0, st.b, st.f(st.b), P.blue, 1.6);
     } };
 
-  GAMES.grow = { name: 'Verdopplungszeit', kind: 'est',
+  GAMES.grow = { name: 'Wachstum einschätzen', kind: 'est',
     sub: st => (st.down ? 'Ein Bestand nimmt jedes Jahr um ' + st.p + ' % ab. Nach wie vielen Jahren ist nur noch die Hälfte da?' : 'Ein Bestand wächst jedes Jahr um ' + st.p + ' %. Nach wie vielen Jahren hat er sich verdoppelt?'),
     make(n) {
       const down = n >= 4 && RND() < 0.4, p = pick(n <= 2 ? [2, 5, 10, 20] : down ? [2, 3, 5, 8, 10, 15, 20, 30] : [1, 2, 3, 4, 5, 7, 10, 14, 20, 25, 35, 50]);
@@ -437,7 +439,7 @@
 
   // ───────────────────────── Punkte anklicken ─────────────────────────
   // Differentialrechnung: alle Hoch- und Tiefpunkte
-  GAMES.diff = { name: 'Extrema-Jagd', kind: 'click', sub: 'Klicke auf alle Hoch- und Tiefpunkte des Graphen.',
+  GAMES.diff = { name: 'Kurven-Jagd', kind: 'click', sub: 'Klicke auf alle Hoch- und Tiefpunkte des Graphen.',
     make(n) {
       for (let t = 0; t < 300; t++) {
         const k = n <= 2 ? 2 : n <= 5 ? 3 : 4, r = shuffle(range(-4.5, 4.5, 0.5)).slice(0, k).sort((a, b) => a - b);
@@ -472,13 +474,48 @@
     } };
 
   // Lineare Optimierung: optimale Ecke des Planungsvielecks
+  // Das Vieleck entsteht aus einem Rechteck [a, A] × [b, B], dem Ecken schräg abgeschnitten werden – jede Schräge ist eine Bedingung
+  // wie 2x + 3y ≤ 18 (oben rechts, auch zwei hintereinander), x + y ≥ 3 (unten links) oder y ≤ x + 2 (oben links). a, b > 0 sind
+  // Mindestmengen. So entstehen Dreiecke, Vierecke, Fünf- und Sechsecke mit verschiedenen Steigungen; alle Ecken sind Gitterpunkte.
+  function loPoly(n) {
+    const lv = n <= 2 ? 0 : n <= 4 ? 1 : 2, chance = p => RND() < p;
+    const a = lv && chance(0.15) ? ri(1, 2) : 0, b = lv && chance(0.15) ? 1 : 0, A = ri(a + 3, 9), B = ri(b + 3, 6), w = A - a, h = B - b;
+    // Schnitt an einer Ecke: [u, v] = abgeschnittene Längen auf der waagrechten und der senkrechten Seite
+    const tr = chance(0.93) ? [ri(1, w), ri(1, h)] : null;
+    const tl = lv && chance(lv === 1 ? 0.25 : 0.4) ? [ri(1, Math.max(1, w - 1)), ri(1, Math.max(1, h - 1))] : null;
+    const br = lv && chance(lv === 1 ? 0.25 : 0.4) ? [ri(1, Math.max(1, w - 1)), ri(1, Math.max(1, h - 1))] : null;
+    const bl = lv && !a && !b && chance(lv === 1 ? 0.15 : 0.28) ? [ri(1, Math.max(1, w - 2)), ri(1, Math.max(1, h - 2))] : null;
+    if ((tr ? tr[0] : 0) + (tl ? tl[0] : 0) > w || (br ? br[0] : 0) + (bl ? bl[0] : 0) > w || (tr ? tr[1] : 0) + (br ? br[1] : 0) > h || (tl ? tl[1] : 0) + (bl ? bl[1] : 0) > h) return null;
+    let C = [];
+    if (bl) C.push([a + bl[0], b]); else C.push([a, b]);
+    if (br) C.push([A - br[0], b], [A, b + br[1]]); else C.push([A, b]);
+    if (tr) { C.push([A, B - tr[1]]);
+      if (lv && chance(lv === 1 ? 0.35 : 0.5) && tr[0] >= 2 && tr[1] >= 2) C.push([A - ri(1, tr[0] - 1), B - ri(1, tr[1] - 1)]);   // zwei Schrägen hintereinander
+      C.push([A - tr[0], B]); } else C.push([A, B]);
+    if (tl) C.push([a + tl[0], B], [a, B - tl[1]]); else C.push([a, B]);
+    if (bl) C.push([a, b + bl[1]]);
+    // doppelte Punkte und Punkte auf einer Geraden entfernen, dann prüfen: echt konvex, 3 bis 6 Ecken, nicht zu klein, Ecken gut zu treffen
+    C = C.filter((p, i) => { const q = C[(i + C.length - 1) % C.length]; return p[0] !== q[0] || p[1] !== q[1]; });
+    const cr = (o, p, q) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+    C = C.filter((p, i) => cr(C[(i + C.length - 1) % C.length], p, C[(i + 1) % C.length]) !== 0);
+    const m = C.length; if (m < 3 || m > 6 || (lv === 0 && m > 5) || (lv === 2 && m < 4)) return null;
+    for (let i = 0; i < m; i++) if (cr(C[i], C[(i + 1) % m], C[(i + 2) % m]) <= 0) return null;
+    for (let i = 0; i < m; i++) for (let k = i + 1; k < m; k++) if (Math.hypot(C[i][0] - C[k][0], C[i][1] - C[k][1]) < 1.4) return null;
+    let ar = 0; C.forEach((p, i) => { const q = C[(i + 1) % m]; ar += p[0] * q[1] - q[0] * p[1]; });
+    if (!C.some((p, i) => { const q = C[(i + 1) % m]; return p[0] !== q[0] && p[1] !== q[1]; })) return null;      // ein blosses Rechteck wäre keine Aufgabe
+    return ar / 2 >= 10 ? C : null;
+  }
   GAMES.lo = { name: 'Bester Eckpunkt', kind: 'click', sub: 'Das blaue Vieleck zeigt alle erlaubten Punkte. Klicke auf den Eckpunkt, an dem z am grössten ist.',
     make(n) {
-      for (let t = 0; t < 300; t++) {
-        const A = ri(4, 8), B = ri(3, 6), S = ri(Math.max(A, B) + 1, A + B - 1), C = [[0, 0], [A, 0], [A, S - A], [S - B, B], [0, B]];
-        const c1 = ri(1, n <= 2 ? 3 : 6), c2 = ri(1, n <= 2 ? 3 : 6), z = p => c1 * p[0] + c2 * p[1], Z = C.map(z), mx = Math.max.apply(null, Z);
-        if (Z.filter(v => v === mx).length !== 1 || c1 === c2) continue;
-        const k = Z.indexOf(mx); if (n >= 3 && k !== 2 && k !== 3 && t < 200) continue;
+      for (let t = 0; t < 600; t++) {
+        const C = loPoly(n); if (!C) continue;
+        const cm = n <= 2 ? 3 : 6; let c1 = ri(1, cm), c2 = ri(1, cm);
+        if (n >= 5 && RND() < 0.3) { if (RND() < 0.5) c1 = -ri(1, 3); else c2 = -ri(1, 3); }     // ein Anteil zählt negativ (Kosten): Die beste Ecke liegt dann nicht mehr oben rechts
+        const z = p => c1 * p[0] + c2 * p[1], Z = C.map(z), mx = Math.max.apply(null, Z);
+        if (Z.filter(v => v === mx).length !== 1) continue;
+        // ab Level 3: Die beste Ecke soll nicht die einzige ganz rechts oder ganz oben sein (sonst genügt ein Blick)
+        const k = Z.indexOf(mx), X1 = Math.max.apply(null, C.map(p => p[0])), Y1 = Math.max.apply(null, C.map(p => p[1])), uniq = (v, i) => C.filter(p => p[i] === v).length === 1;
+        if (n >= 3 && t < 400 && c1 > 0 && c2 > 0 && ((C[k][0] === X1 && uniq(X1, 0)) || (C[k][1] === Y1 && uniq(Y1, 1)))) continue;
         return { n, C, c1, c2, win: [-1, 9.5, -1, 7.2], targets: [{ x: C[k][0], y: C[k][1] }], miss: [], single: true, corners: true };
       }
       return null;
@@ -488,7 +525,7 @@
       const q = plot(pl.cx.canvas, st.win), P = q.P, T = st.targets[0]; q.grid(1); q.poly(st.C, P.fill, P.blue, 2.2);
       if (st.reveal || T.found) { const zz = st.reveal && !T.found ? 0 : st.c1 * T.x + st.c2 * T.y; q.curve(x => (zz - st.c1 * x) / st.c2, P.gold, [6, 5], 2); }
       st.C.forEach(p => q.dot(p[0], p[1], P.blue, 5)); clickMarks(q, st);
-      q.text('z = ' + linTxt(st.c1, 0) + ' + ' + linTxt(st.c2, 0, 'y') + '  →  max', q.W - 12, 18, P.txt, 'right', 14, true);
+      q.text('z = ' + linTxt(st.c1, 0) + (st.c2 < 0 ? ' ' + MINUS + ' ' : ' + ') + linTxt(Math.abs(st.c2), 0, 'y') + '  →  max', q.W - 12, 18, P.txt, 'right', 14, true);
     } };
 
   function clickMarks(pl, st) {
@@ -613,15 +650,477 @@
       ctl.appendChild(g);
     } };
 
+  // ═════════════════════════ Mehrere Aufgabentypen je Spiel (tr79) ═════════════════════════
+  // GAMES[Kachel] = { name, modes: [Aufgabentyp, …] }: Die Aufgabentypen wechseln von Level zu Level der Reihe nach.
+  // Ein Aufgabentyp hat dieselben Felder wie bisher ein Spiel (kind, sub, make, draw, eq, after, tipText …).
+  const modesOf = g => (g && g.modes ? g.modes : g ? [g] : []);
+  function addModes(env, list) { const g = GAMES[env]; GAMES[env] = { name: g.name, modes: [g].concat(list) }; }
+  const WIN = [-6, 6, -4.5, 4.5], inWin = (x, y, w, m) => isFinite(y) && x > w[0] + (m || 0.4) && x < w[1] - (m || 0.4) && y > w[2] + (m || 0.4) && y < w[3] - (m || 0.4);
+  const quadTxt = (a, b, c) => { let s = (near(a, 1) ? '' : near(a, -1) ? MINUS : fmt(a)) + 'x²'; if (!near(b, 0)) s += (b < 0 ? ' ' + MINUS + ' ' : ' + ') + (near(Math.abs(b), 1) ? '' : fmt(Math.abs(b))) + 'x'; if (!near(c, 0)) s += sgn(c); return 'y = ' + s; };
+  const vtxTxt = (a, d, e) => 'y = ' + (near(a, 1) ? '' : near(a, -1) ? MINUS : fmt(a) + ' · ') + (near(d, 0) ? 'x²' : '(' + linTxt(1, -d) + ')²') + (near(e, 0) ? '' : sgn(e));
+  const ratTxt = v => 'y = ' + fmt(v.a) + ' / ' + (near(v.p, 0) ? 'x' : '(' + linTxt(1, -v.p) + ')') + (near(v.q, 0) ? '' : sgn(v.q));
+  const numD = (f, x) => (f(x + 1e-4) - f(x - 1e-4)) / 2e-4;
+
+  // «Welcher Graph?»: Kandidaten als Kurven A, B, C … im selben Bild (cand[0] ist der richtige); extra.base: grau gezeichnete Ausgangskurve
+  const LET = ['A', 'B', 'C', 'D'];
+  function curveChoice(n, cand, win, extra) {
+    const xs = range(win[0] + 0.25, win[1] - 0.25, 0.25), vis = f => xs.filter(x => inWin(x, f(x), win, 0.3)).length;
+    if (cand.some(f => vis(f) < xs.length * 0.22)) return null;                                           // jede Kurve ist ein gutes Stück weit zu sehen
+    for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {                    // und je zwei unterscheiden sich deutlich
+      const d = xs.filter(x => { const a = cand[i](x), b = cand[j](x), va = inWin(x, a, win, 0), vb = inWin(x, b, win, 0); return va && vb ? Math.abs(a - b) > 0.45 : va !== vb; });
+      if (d.length < xs.length * 0.3) return null; }
+    const ord = shuffle(cand.map((f, i) => i));
+    return Object.assign({ n, win, curves: ord.map(i => cand[i]), opts: LET.slice(0, cand.length), ok: ord.indexOf(0) }, extra || {});
+  }
+  function curveChoiceDraw(pl, st) {
+    const P = pl.P, cx = pl.cx, cols = [P.blue, P.orange, P.green, P.violet], w = st.win, all = st.curves.concat(st.base ? [st.base] : []); pl.grid(1);
+    if (st.diag) pl.curve(x => x, P.muted, [5, 4], 1.2);
+    if (st.base) pl.curve(st.base, P.muted, [], 3.2);
+    st.curves.forEach((f, i) => pl.curve(f, cols[i], [], st.solved && i === st.ok ? 3.6 : 2.3));
+    // Buchstabe dort auf die Kurve, wo sie am weitesten von den anderen Kurven und den schon gesetzten Buchstaben entfernt ist
+    const xs = range(w[0] + 0.5, w[1] - 0.5, 0.25), put = [];
+    st.curves.forEach((f, i) => { let bx = null, bd = -1;
+      xs.forEach(x => { const y = f(x); if (!inWin(x, y, w, 0.6)) return; let d = 9; all.forEach(g => { if (g === f) return; const v = g(x); if (isFinite(v)) d = Math.min(d, Math.abs(v - y)); });
+        put.forEach(q => { d = Math.min(d, Math.hypot(q[0] - x, q[1] - y) * 0.8); }); if (d > bd) { bd = d; bx = x; } });
+      if (bx === null) return; put.push([bx, f(bx)]); const px = pl.X(bx), py = pl.Y(f(bx));
+      cx.beginPath(); cx.arc(px, py, 11, 0, 7); cx.fillStyle = cols[i]; cx.fill(); cx.lineWidth = 1.5; cx.strokeStyle = P.bg; cx.stroke();
+      cx.font = '600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#ffffff'; cx.fillText(LET[i], px, py + 0.5); });
+  }
+  // offene Kurve aus Punkten (für Kurven, die keine Funktionsgraphen sind)
+  function pathDraw(pl, pts, col, lw) { const cx = pl.cx; cx.strokeStyle = col; cx.lineWidth = lw || 2.6; cx.beginPath(); pts.forEach((q, i) => (i ? cx.lineTo(pl.X(q[0]), pl.Y(q[1])) : cx.moveTo(pl.X(q[0]), pl.Y(q[1])))); cx.stroke(); }
+
+  // ── Funktionen: Einführung ──
+  const SHAPES = [                                       // [Funktion?, Kurve als Punkte(t), t-Bereich, Stelle für die senkrechte Probe-Gerade]
+    [true, t => [t, 0.5 * t + 1], [-6, 6], 2], [true, t => [t, 0.3 * t * t - 3], [-6, 6], 1], [true, t => [t, Math.abs(t) - 2], [-6, 6], -2], [true, t => [t, 2 * Math.sin(t)], [-6, 6], 1.5],
+    [true, t => [t, 0.1 * t * t * t - t], [-6, 6], 2], [true, t => [t, t < -4 ? NaN : 1.5 * Math.sqrt(t + 4) - 2], [-4, 6], 0],
+    [false, t => [3 * Math.cos(t), 3 * Math.sin(t)], [0, 6.2832], 1.5], [false, t => [0.5 * t * t - 3, t], [-4.2, 4.2], 1], [false, t => [2, t], [-4.5, 4.5], 2], [false, t => [4.5 * Math.cos(t), 2.5 * Math.sin(t)], [0, 6.2832], -2],
+    [false, t => [0.5 * t * t * t - 2 * t, t], [-2.6, 2.6], 0.5], [false, t => [Math.abs(t) - 3, t], [-4.2, 4.2], 0]];
+  addModes('intro', [
+    { kind: 'click', sub: st => 'Klicke auf den Punkt des Graphen an der Stelle x = ' + fmt(st.x0) + '.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const kind = pick(n <= 2 ? ['lin', 'par'] : ['lin', 'par', 'cub', 'abs']), d = ri(-2, 2), e = ri(-3, 2); let f;
+          if (kind === 'lin') { const m = pick([-1, -0.5, 0.5, 1, 2]); f = x => m * x + e; } else if (kind === 'par') { const a = pick([0.5, -0.5, 0.25]); f = x => a * (x - d) * (x - d) + e; }
+          else if (kind === 'cub') { const a = pick([0.1, -0.1]); f = x => a * x * x * x - 10 * a * x + e * 0.5; } else f = x => Math.abs(x - d) + e;
+          const x0 = n <= 4 ? ri(-5, 5) : pick(range(-5, 5, 0.5)), y0 = f(x0); if (!inWin(x0, y0, WIN, 0.5)) continue;
+          return { n, f, x0, win: WIN, targets: [{ x: x0, y: y0 }], miss: [], single: true };
+        }
+        return null;
+      },
+      draw(pl, st) { const T = st.targets[0]; pl.grid(1); pl.curve(st.f, pl.P.blue, [], 2.6); if (st.reveal || T.found) pl.seg(st.x0, 0, st.x0, T.y, pl.P.gold, 1.8, [6, 5]); clickMarks(pl, st); if (T.found) pl.lab(ptTxt(T.x, T.y), T.x, T.y, pl.P.txt); } },
+    { kind: 'choose', sub: 'Ist die Kurve der Graph einer Funktion? Zu jedem x darf es höchstens ein y geben.', tipText: 'Tipp: Schneidet eine senkrechte Gerade die Kurve mehr als einmal?',
+      make(n) { const i = ri(0, n <= 2 ? 3 : 5), j = 6 + ri(0, n <= 2 ? 2 : 5), k = RND() < 0.5 ? i : j, s = SHAPES[k]; return { n, k, isF: s[0], opts: ['Ja', 'Nein'], ok: s[0] ? 0 : 1, tr: true, win: WIN }; },
+      after: st => (st.isF ? 'Jede senkrechte Gerade trifft die Kurve höchstens einmal.' : 'Eine senkrechte Gerade trifft die Kurve an mehreren Stellen.'),
+      draw(pl, st) { const s = SHAPES[st.k], pts = []; for (let i = 0; i <= 240; i++) { const q = s[1](s[2][0] + (s[2][1] - s[2][0]) * i / 240); if (isFinite(q[1])) pts.push(q); } pl.grid(1); if (st.reveal || st.solved) pl.seg(s[3], WIN[2], s[3], WIN[3], pl.P.gold, 1.8, [6, 5]); pathDraw(pl, pts, pl.P.blue); } }
+  ]);
+
+  // ── Funktionen: Werkzeug (ersetzt die «Nullstellen-Jagd» aus 24_eggs.js) ──
+  const FAM = [                                          // Funktionstypen für «Welcher Graph?»: [Text, Funktion]
+    () => { const m = pick([0.5, 1, 2, -1]), q = ri(-2, 2); return [linTxt(m, q), x => m * x + q]; }, () => { const c = ri(-3, 0), a = pick([1, 0.5, -0.5]); return [quadTxt(a, 0, a < 0 ? -c : c).slice(4), x => a * x * x + (a < 0 ? -c : c)]; },
+    () => { const a = pick([0.25, -0.25, 0.1]); return [fmt(a) + 'x³', x => a * x * x * x]; }, () => { const k = pick([1, 2]); return [(k === 1 ? '' : '2 · ') + '√x', x => (x < 0 ? NaN : k * Math.sqrt(x))]; },
+    () => { const a = pick([1, 2, -2]); return [fmt(a) + ' / x', x => (near(x, 0, 1e-6) ? NaN : a / x)]; }, () => { const c = ri(-3, 0); return ['2ˣ' + (c ? sgn(c) : ''), x => Math.pow(2, x) + c]; },
+    () => { const c = ri(-3, 0); return ['|x|' + (c ? sgn(c) : ''), x => Math.abs(x) + c]; }, () => { const a = pick([1, 2, 3]); return [(a === 1 ? '' : a + ' · ') + 'sin(x)', x => a * Math.sin(x)]; }];
+  GAMES.func = { name: 'Graphen-Jagd', modes: [
+    { kind: 'click', sub: 'Klicke auf alle Nullstellen des Graphen.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const k = n <= 2 ? 2 : n <= 4 ? 3 : 4, R = shuffle(range(-4.5, 4.5, 0.5)).slice(0, k).sort((a, b) => a - b); if (R.some((v, i) => i && v - R[i - 1] < 1)) continue;
+          const dbl = n >= 5 && RND() < 0.4 ? ri(0, k - 1) : -1, raw = x => R.reduce((p, r, i) => p * (x - r) * (i === dbl ? (x - r) : 1), 1);           // ab Level 5 manchmal eine doppelte Nullstelle (Graph berührt die Achse)
+          let mx = 0; for (let i = 0; i <= 200; i++) mx = Math.max(mx, Math.abs(raw(R[0] - 0.6 + (R[k - 1] - R[0] + 1.2) * i / 200))); if (!(mx > 0)) continue;
+          const a = pick([-1, 1]) * 3.4 / mx, f = x => a * raw(x); if (R.some((r, i) => i !== dbl && Math.abs(numD(f, r)) < 0.5)) continue;
+          return { n, f, R, win: WIN, targets: R.map(x => ({ x, y: 0 })), miss: [] };
+        }
+        return null;
+      },
+      draw(pl, st) { pl.grid(1); pl.curve(st.f, pl.P.blue, [], 2.6); clickMarks(pl, st); } },
+    { kind: 'click', sub: 'Klicke auf alle Schnittpunkte der beiden Graphen.',
+      make(n) {
+        for (let t = 0; t < 400; t++) {
+          const k = n <= 3 ? 2 : pick([2, 3]), R = shuffle(range(-4, 4, 1)).slice(0, k).sort((a, b) => a - b), m = pick([-1, -0.5, 0, 0.5, 1]), q = ri(-2, 2), L = x => m * x + q;
+          const a = pick([-1, 1]) * (k === 2 ? pick([0.25, 0.5, 1]) : pick([0.1, 0.2, 0.25])), g = x => L(x) + a * R.reduce((p, r) => p * (x - r), 1);
+          if (R.some(r => !inWin(r, L(r), WIN, 0.6))) continue; const xs = range(-5.75, 5.75, 0.25); if (xs.filter(x => inWin(x, g(x), WIN, 0.1)).length < 14) continue;
+          if (R.some((r, i) => i && Math.hypot(r - R[i - 1], L(r) - L(R[i - 1])) < 1.5) || R.some(r => Math.abs(numD(g, r) - m) < 0.4)) continue;
+          return { n, f: L, g, win: WIN, targets: R.map(x => ({ x, y: L(x) })), miss: [] };
+        }
+        return null;
+      },
+      draw(pl, st) { pl.grid(1); pl.curve(st.f, pl.P.orange, [], 2.4); pl.curve(st.g, pl.P.blue, [], 2.6); clickMarks(pl, st); } },
+    { kind: 'choose', sub: 'Welcher Graph gehört zur angegebenen Gleichung?',
+      make(n) { for (let t = 0; t < 300; t++) { const F = shuffle(FAM).slice(0, n <= 2 ? 3 : 4).map(g => g()), s = curveChoice(n, F.map(q => q[1]), WIN, { capt: 'y = ' + F[0][0] }); if (s) return s; } return null; },
+      eq: st => st.capt, draw: curveChoiceDraw }
+  ] };
+
+  // ── Lineare Funktionen ──
+  addModes('lin', [
+    { kind: 'click', sub: 'Die Gerade g ist gezeichnet, von der Geraden h steht nur die Gleichung da. Klicke auf den Gitterpunkt, in dem sich g und h schneiden.',
+      make(n) {
+        for (let t = 0; t < 400; t++) {
+          const S = [ri(-4, 4), ri(-3, 3)], ms = n <= 2 ? [-2, -1, 1, 2] : [-3, -2, -1, -0.5, 0.5, 1, 2, 3], m1 = pick(ms), m2 = pick(ms); if (m1 === m2) continue;
+          const q1 = S[1] - m1 * S[0], q2 = S[1] - m2 * S[0]; if (Math.abs(q1) > 4 || Math.abs(q2) > 6 || !near(q2 * 2, Math.round(q2 * 2))) continue;
+          return { n, m1, q1, m2, q2, win: WIN, targets: [{ x: S[0], y: S[1] }], miss: [], snap: true, single: true };
+        }
+        return null;
+      },
+      eq: st => 'h:  y = ' + linTxt(st.m2, st.q2),
+      draw(pl, st) { const P = pl.P, T = st.targets[0]; pl.grid(1); if (st.reveal || T.found) pl.curve(x => st.m2 * x + st.q2, P.gold, [6, 5], 2); pl.curve(x => st.m1 * x + st.q1, P.blue, [], 2.6); let gx = st.m1 > 0 ? 5.4 : -5.4; while (Math.abs(st.m1 * gx + st.q1) > 3.7 && Math.abs(gx) > 0.3) gx -= Math.sign(gx) * 0.1;          // «g» dort an die Gerade, wo sie nahe am Rand noch im Bild ist
+        pl.text('g', pl.X(gx) + (st.m1 > 0 ? -12 : 12), pl.Y(st.m1 * gx + st.q1) - 12, P.blue, 'center', 14, true); clickMarks(pl, st); } },
+    { kind: 'choose', sub: 'Welche Gleichung hat die gezeichnete Gerade?',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const m = pick(n <= 2 ? [-2, -1, 1, 2, 3] : [-3, -2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2, 3]), q = pick([-3, -2, -1, 1, 2, 3]);
+          const cand = [[-m, q], [m, -q], [-m, -q], [near(Math.abs(m), 1) ? 2 * m : 1 / m, q], [q, m], [m, q + (q > 0 ? -1 : 1) * 2]].filter(c => !(near(c[0], m) && near(c[1], q)) && near(c[0] * 4, Math.round(c[0] * 4))).map(c => 'y = ' + linTxt(c[0], c[1]));
+          if (new Set(cand).size < 3) continue; return Object.assign({ n, m, q, win: WIN }, options('y = ' + linTxt(m, q), cand));
+        }
+        return null;
+      },
+      draw(pl, st) { pl.grid(1); pl.curve(x => st.m * x + st.q, pl.P.blue, [], 2.6); } },
+    { kind: 'est', sub: 'Welche Steigung hat die Gerade durch P und Q? Stelle sie mit dem Schieber ein.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const dx = pick(n <= 2 ? [1, 2] : [1, 2, 4]), dy = ri(-6, 6), m = dy / dx; if (!dy || Math.abs(m) > 4) continue;
+          const P = [ri(-5, 5 - dx), ri(-4, 4)], Q = [P[0] + dx, P[1] + dy]; if (Math.abs(Q[1]) > 4) continue;
+          return estStart({ n, P, Q, truth: m, min: -4, max: 4, step: 0.25, val: 0, abs: 0.05, dec: 2, win: WIN });
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P, a = st.P, b = st.Q; pl.grid(1);
+        if (st.checked) { pl.curve(x => a[1] + st.truth * (x - a[0]), P.green, [], 2.2); pl.seg(a[0], a[1], b[0], a[1], P.muted, 1.4, [4, 4]); pl.seg(b[0], a[1], b[0], b[1], P.muted, 1.4, [4, 4]); }
+        pl.curve(x => a[1] + st.val * (x - a[0]), P.violet, st.checked ? [5, 4] : [], 2);
+        pl.dot(a[0], a[1], P.blue, 6); pl.dot(b[0], b[1], P.blue, 6); pl.lab('P ' + ptTxt(a[0], a[1]), a[0], a[1], P.blue, -10, 14, 'right'); pl.lab('Q ' + ptTxt(b[0], b[1]), b[0], b[1], P.blue, 10, -12); } }
+  ]);
+
+  // ── Quadratische Funktionen (ersetzt das «Parabelschiessen» aus 24_eggs.js) ──
+  GAMES.quad = { name: 'Parabelschiessen', modes: [
+    { kind: 'fit', sub: 'Stelle a, b und c so ein, dass die Parabel y = a · x² + b · x + c durch alle drei Sterne läuft.',
+      make: fitGame({ n: 3, f: (x, v) => v.a * x * x + v.b * x + v.c, win: () => WIN, xs: n => range(n <= 2 ? -3 : n <= 5 ? -4 : -5, n <= 2 ? 3 : n <= 5 ? 4 : 5, 1),
+        pars: n => [{ k: 'a', vals: n <= 2 ? [-1, -0.5, 0.5, 1] : (n <= 5 ? range(-1.5, 1.5, 0.25) : range(-2, 2, 0.25)).filter(v => v !== 0), start: 1 }, { k: 'b', vals: n <= 2 ? range(-2, 2, 1) : n <= 5 ? range(-3, 3, 0.5) : range(-4, 4, 0.25), start: 0 }, { k: 'c', vals: n <= 2 ? range(-2, 2, 1) : n <= 5 ? range(-3, 3, 0.5) : range(-4, 4, 0.25), start: 0 }] }),
+      eq: v => quadTxt(v.a, v.b, v.c) },
+    { kind: 'click', sub: 'Klicke auf den Scheitelpunkt und auf beide Nullstellen der Parabel.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const w = pick(n <= 2 ? [1, 2] : [1, 1.5, 2, 3]), a = pick(n <= 2 ? [-1, 1] : [-1, -0.5, 0.5, 1, 2, -2, 0.25, -0.25]), d = pick(range(-3, 3, n <= 3 ? 1 : 0.5)), e = -a * w * w;
+          if (Math.abs(e) > 4 || Math.abs(e) < 1 || Math.abs(d) + w > 5.4) continue;
+          return { n, f: x => a * (x - d) * (x - d) + e, win: WIN, targets: [{ x: d, y: e }, { x: d - w, y: 0 }, { x: d + w, y: 0 }], miss: [] };
+        }
+        return null;
+      },
+      draw(pl, st) { pl.grid(1); pl.curve(st.f, pl.P.blue, [], 2.6); clickMarks(pl, st); } },
+    { kind: 'fit', sub: 'Stelle a, d und e so ein, dass die Parabel y = a · (x − d)² + e durch alle drei Sterne läuft. Der Punkt (d | e) ist ihr Scheitelpunkt.',
+      make: fitGame({ n: 3, f: (x, v) => v.a * (x - v.d) * (x - v.d) + v.e, win: () => WIN, xs: (n, s) => [s.d - 2, s.d - 1, s.d, s.d + 1, s.d + 2].filter(x => Math.abs(x) <= 5.5),
+        pars: n => [{ k: 'a', vals: n <= 2 ? [-1, -0.5, 0.5, 1] : range(-2, 2, n <= 5 ? 0.5 : 0.25).filter(v => v !== 0), start: 1 }, { k: 'd', vals: range(-4, 4, n <= 4 ? 1 : 0.5), start: 0 }, { k: 'e', vals: range(-4, 4, n <= 4 ? 1 : 0.5), start: 0 }] }),
+      eq: v => vtxTxt(v.a, v.d, v.e) },
+    { kind: 'choose', sub: 'Welche Gleichung hat die gezeichnete Parabel?',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const a = pick(n <= 2 ? [1, -1] : [1, -1, 0.5, -0.5, 2]), d = pick([-3, -2, -1, 1, 2, 3]), e = pick([-3, -2, -1, 1, 2, 3]); if (Math.abs(e) > 3.5) continue;
+          const cand = [[a, -d, e], [a, d, -e], [-a, d, e], [a, e, d], [a, -d, -e]].filter(c => !(c[0] === a && c[1] === d && c[2] === e)).map(c => vtxTxt(c[0], c[1], c[2]));
+          if (new Set(cand).size < 3) continue; return Object.assign({ n, f: x => a * (x - d) * (x - d) + e, win: WIN }, options(vtxTxt(a, d, e), cand));
+        }
+        return null;
+      },
+      draw(pl, st) { pl.grid(1); pl.curve(st.f, pl.P.blue, [], 2.6); } }
+  ] };
+
+  // ── Potenz- und Wurzelfunktionen ──
+  const POWF = [['x²', x => x * x], ['x³', x => x * x * x], ['√x', x => (x < 0 ? NaN : Math.sqrt(x))], ['1 / x', x => (near(x, 0, 1e-6) ? NaN : 1 / x)], ['1 / x²', x => (near(x, 0, 1e-6) ? NaN : 1 / (x * x))], ['x⁴', x => x * x * x * x]];
+  addModes('pow', [
+    { kind: 'choose', sub: 'Welcher Graph gehört zur angegebenen Gleichung?',
+      make(n) { for (let t = 0; t < 300; t++) { const a = n <= 2 ? 1 : pick([1, 1, -1, 0.5, 2]), F = shuffle(POWF).slice(0, n <= 2 ? 3 : 4), w = [-4, 4, -3, 3], s = curveChoice(n, F.map(q => x => a * q[1](x)), w, { capt: 'y = ' + (a === 1 ? '' : a === -1 ? MINUS : fmt(a) + ' · ') + F[0][0] }); if (s) return s; } return null; },
+      eq: st => st.capt, draw: curveChoiceDraw },
+    { kind: 'click', sub: st => 'Der Graph ist nicht gezeichnet. Klicke auf den Gitterpunkt, durch den er an der Stelle x = ' + fmt(st.x0) + ' geht.',
+      make(n) {
+        for (let t = 0; t < 400; t++) {
+          const e = pick(n <= 2 ? [2, 3] : [2, 3, 0.5, -1, -2]), a = pick(n <= 2 ? [1, -1] : [1, -1, 2, 0.5, -0.5, -2, 4]), x0 = pick(e === 0.5 ? [1, 4] : [-4, -3, -2, -1, 1, 2, 3, 4]), y0 = a * Math.pow(x0, e);
+          if (!near(y0, Math.round(y0)) || Math.abs(y0) > 4 || (near(x0, 1) && RND() < 0.7)) continue;
+          return { n, f: x => (e === 0.5 ? (x < 0 ? NaN : a * Math.sqrt(x)) : near(x, 0, 1e-6) && e < 0 ? NaN : a * Math.pow(x, e)), a, e, x0, win: WIN, targets: [{ x: x0, y: Math.round(y0) }], miss: [], snap: true, single: true };
+        }
+        return null;
+      },
+      eq: st => powTxt(st.a, st.e),
+      draw(pl, st) { const T = st.targets[0]; pl.grid(1); if (st.reveal || T.found) pl.curve(st.f, pl.P.gold, [6, 5], 2); pl.seg(st.x0, WIN[2], st.x0, WIN[3], pl.P.muted, 1.2, [3, 4]); clickMarks(pl, st); } }
+  ]);
+
+  // ── Exponential- und Logarithmusfunktionen ──
+  addModes('exp', [
+    { kind: 'choose', sub: 'Welcher Graph gehört zur angegebenen Gleichung?',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const a = pick(n <= 2 ? [1, 2] : [1, 2, 3, 0.5]), b = pick(n <= 2 ? [2, 0.5] : [2, 0.5, 1.5, 3, 0.75]), a2 = pick([1, 2, 3, 4].filter(v => v !== a)), b2 = pick([2, 3, 1.5, 0.5].filter(v => v !== b && v !== 1 / b));
+          const C = [x => a * Math.pow(b, x), x => a * Math.pow(1 / b, x), x => a2 * Math.pow(b, x)]; if (n >= 3) C.push(x => a * Math.pow(b2, x));
+          const s = curveChoice(n, C, [-3.5, 4.5, -1, 9], { capt: 'y = ' + (a === 1 ? '' : fmt(a) + ' · ') + fmt(b) + 'ˣ' }); if (s) return s;
+        }
+        return null;
+      },
+      eq: st => st.capt, draw: curveChoiceDraw },
+    { kind: 'est', sub: st => 'Für welches x ist ' + fmt(st.b) + 'ˣ = ' + fmt(st.c) + '? Schätze mit dem Schieber.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const b = pick(n <= 2 ? [2, 3] : [2, 3, 1.5, 10, 5]), c = pick(n <= 2 ? [5, 6, 10, 12, 20, 30] : [3, 5, 7, 12, 20, 30, 50, 75, 100, 200, 500]), truth = Math.log(c) / Math.log(b);
+          if (truth < 0.8 || truth > 6.6 || near(truth, Math.round(truth), 0.08)) continue;
+          return estStart({ n, b, c, truth, min: 0, max: 7, step: 0.1, val: 0, abs: n <= 3 ? 0.2 : 0.12, dec: 1, hide: n >= 5, win: [-0.6, 7.4, -c * 0.12, c * 1.35] });
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P, g = x => Math.pow(st.b, x); pl.grid(1, Math.pow(10, Math.floor(Math.log10(st.c))) * (st.c / Math.pow(10, Math.floor(Math.log10(st.c))) < 3 ? 0.5 : 1));
+        pl.seg(-0.6, st.c, 7.4, st.c, P.gold, 1.8, [6, 5]); if (!st.hide || st.checked) pl.curve(g, P.blue, [], 2.6, -0.6, 7.4);
+        pl.seg(st.val, 0, st.val, st.c, P.violet, 2.2, st.checked ? [4, 4] : []); pl.dot(st.val, 0, P.violet, 6); if (st.checked) { pl.seg(st.truth, 0, st.truth, st.c, P.green, 2); pl.dot(st.truth, st.c, P.green, 5.5); } } },
+    { kind: 'choose', noCanvas: true,
+      sub: st => (st.two ? 'Ein Preis steigt zuerst um ' + st.p + ' % und sinkt danach um ' + st.p2 + ' %. Mit welchem Faktor wird er insgesamt multipliziert?' : st.down ? 'Ein Wert nimmt jedes Jahr um ' + st.p + ' % ab. Mit welchem Faktor wird er jedes Jahr multipliziert?' : 'Ein Wert wächst jedes Jahr um ' + st.p + ' %. Mit welchem Faktor wird er jedes Jahr multipliziert?'),
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const two = n >= 5 && RND() < 0.5, down = !two && n >= 2 && RND() < 0.5, p = pick(n <= 2 ? [5, 10, 20, 25, 50] : [2, 3.5, 8, 12, 15, 30, 40, 75]), p2 = pick([10, 20, 25, 50]);
+          const f = two ? (1 + p / 100) * (1 - p2 / 100) : 1 + (down ? -p : p) / 100, r = v => Math.round(v * 10000) / 10000;
+          const cand = (two ? [1 + (p - p2) / 100, (1 + p / 100) * (1 + p2 / 100), 1, (p - p2) / 100, 1 - (p + p2) / 100] : [1 + (down ? p : -p) / 100, p / 100, 1 + p / 10, 1 - p / 1000, 1 + p / 1000, 100 + (down ? -p : p)]).map(r).filter(v => v > 0 && !near(v, r(f)));
+          if (new Set(cand).size < 3) continue; const o = options(r(f), cand); return { n, two, down, p, p2: two ? p2 : 0, opts: o.opts.map(v => fmt(v, 4)), ok: o.ok };
+        }
+        return null;
+      } }
+  ]);
+
+  // ── Trigonometrische Funktionen ──
+  const ANG = [[30, 'π/6'], [45, 'π/4'], [60, 'π/3'], [90, 'π/2'], [120, '2π/3'], [135, '3π/4'], [150, '5π/6'], [180, 'π'], [210, '7π/6'], [225, '5π/4'], [240, '4π/3'], [270, '3π/2'], [300, '5π/3'], [315, '7π/4'], [330, '11π/6']];
+  const TRV = [[0, '0'], [0.5, '½'], [-0.5, MINUS + '½'], [Math.SQRT1_2, '√2 / 2'], [-Math.SQRT1_2, MINUS + '√2 / 2'], [Math.sqrt(3) / 2, '√3 / 2'], [-Math.sqrt(3) / 2, MINUS + '√3 / 2'], [1, '1'], [-1, MINUS + '1']];
+  const UC = [-2.4, 2.4, -1.5, 1.5];
+  function circDraw(pl, st, withPts) {
+    const P = pl.P, cx = pl.cx, a = st.deg * Math.PI / 180; pl.seg(UC[0], 0, UC[1], 0, P.axis, 1.4); pl.seg(0, UC[2], 0, UC[3], P.axis, 1.4);
+    cx.strokeStyle = P.blue; cx.lineWidth = 2.2; cx.beginPath(); cx.ellipse(pl.X(0), pl.Y(0), pl.X(1) - pl.X(0), pl.Y(0) - pl.Y(1), 0, 0, 7); cx.stroke();
+    pl.text('1', pl.X(1) + 9, pl.Y(0) + 11, P.muted, 'center', 11); pl.text('1', pl.X(0) - 9, pl.Y(1) - 8, P.muted, 'center', 11);
+    if (withPts) ANG.concat([[0, '0']]).forEach(q => pl.dot(Math.cos(q[0] * Math.PI / 180), Math.sin(q[0] * Math.PI / 180), P.muted, 3.2));
+    return a;
+  }
+  addModes('trig', [
+    { kind: 'click', sub: 'Klicke auf den Punkt des Einheitskreises, der zum angegebenen Winkel gehört. Der Winkel wird von der positiven x-Achse aus gegen den Uhrzeigersinn gemessen.', eq: st => 'α = ' + st.lab,          // Winkel in der Formelzeile: ein Text für alle Winkel (Übersetzung)
+      make(n) { const q = pick(n <= 2 ? ANG.filter(a => a[0] % 90 === 0 || a[0] < 90) : ANG), rad = n >= 4 && RND() < 0.6, a = q[0] * Math.PI / 180; return { n, deg: q[0], lab: rad ? q[1] : q[0] + '°', win: UC, targets: [{ x: Math.cos(a), y: Math.sin(a) }], miss: [], single: true }; },
+      draw(pl, st) { const T = st.targets[0], a = circDraw(pl, st, true); if (st.reveal || T.found) { pl.seg(0, 0, T.x, T.y, pl.P.gold, 1.8, [6, 5]); const cx = pl.cx; cx.strokeStyle = pl.P.gold; cx.lineWidth = 1.6; cx.beginPath(); cx.ellipse(pl.X(0), pl.Y(0), (pl.X(1) - pl.X(0)) * 0.28, (pl.Y(0) - pl.Y(1)) * 0.28, 0, 0, -a, true); cx.stroke(); } clickMarks(pl, st); } },
+    { kind: 'choose', sub: 'Wie gross ist der angegebene Wert? Im Bild ist er als farbige Strecke eingezeichnet.', eq: st => st.fn + '(' + st.lab + ')',
+      make(n) {
+        for (let t = 0; t < 200; t++) {
+          const q = pick(n <= 2 ? ANG.filter(a => a[0] <= 180) : ANG), fn = RND() < 0.5 ? 'sin' : 'cos', a = q[0] * Math.PI / 180, v = fn === 'sin' ? Math.sin(a) : Math.cos(a), ok = TRV.find(w => near(w[0], v, 1e-9)); if (!ok) continue;
+          const cand = TRV.filter(w => w !== ok && (near(Math.abs(w[0]), Math.abs(v), 1e-9) || RND() < 0.6)).map(w => w[1]); if (cand.length < 3) continue;
+          return Object.assign({ n, deg: q[0], fn, v, lab: n >= 4 && RND() < 0.5 ? q[1] : q[0] + '°', win: UC }, options(ok[1], cand));
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P, a = circDraw(pl, st, false), x = Math.cos(a), y = Math.sin(a); pl.seg(0, 0, x, y, P.txt, 1.8); pl.seg(x, y, st.fn === 'sin' ? x : 0, st.fn === 'sin' ? 0 : y, P.muted, 1.2, [4, 4]);
+        if (st.fn === 'sin') pl.seg(x, 0, x, y, P.orange, 4); else pl.seg(0, y, x, y, P.orange, 4); pl.dot(x, y, P.blue, 5.5); } },
+    { kind: 'est', sub: 'Wie lang ist eine Periode der Welle? Schiebe die violette Marke so, dass die Strecke von 0 bis zur Marke genau eine Periode lang ist.',
+      make(n) { const b = pick(n <= 2 ? [1, 2, Math.PI / 2] : [0.5, 1, 2, 3, Math.PI / 2, Math.PI, Math.PI / 4, 1.5]), a = pick([1, 2, 3]), d = n <= 3 ? 0 : ri(-1, 1), cos = n >= 4 && RND() < 0.4, truth = 2 * Math.PI / b;
+        return estStart({ n, f: x => a * (cos ? Math.cos(b * x) : Math.sin(b * x)) + d, truth, min: 0.5, max: 13.5, step: 0.1, val: 1, abs: n <= 3 ? 0.3 : 0.2, dec: 1, win: [-1, 14, -5, 5] }); },
+      draw(pl, st) { const P = pl.P; pl.grid(1); pl.curve(st.f, P.blue, [], 2.6); const br = (x, col, y) => { pl.seg(0, y, x, y, col, 3); pl.seg(0, y - 0.25, 0, y + 0.25, col, 3); pl.seg(x, y - 0.25, x, y + 0.25, col, 3); pl.seg(x, st.win[2], x, st.win[3], col, 1.2, [4, 4]); };
+        br(st.val, P.violet, -4.3); if (st.checked) br(st.truth, P.green, -3.6); } }
+  ]);
+
+  // ── Umkehrfunktionen ──
+  const EQW = [-7.2, 7.2, -4.5, 4.5];                    // gleicher Massstab auf beiden Achsen (Spiegelung an y = x)
+  addModes('inv', [
+    { kind: 'click', sub: 'Der Punkt P liegt auf dem Graphen von f. Klicke auf den Gitterpunkt, der deshalb auf dem Graphen der Umkehrfunktion liegt.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const P = [ri(-4, 4), ri(-4, 4)], m = pick([-2, -1, -0.5, 0.5, 1, 2, 3]); if (Math.abs(P[0] - P[1]) < 2 || (n <= 2 && (P[0] < 0 || P[1] < 0))) continue;
+          return { n, P, f: x => P[1] + m * (x - P[0]), win: EQW, targets: [{ x: P[1], y: P[0] }], miss: [], snap: true, single: true };
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P, T = st.targets[0]; pl.grid(1); if (st.reveal || T.found) { pl.curve(x => x, P.gold, [6, 5], 1.8); pl.seg(st.P[0], st.P[1], T.x, T.y, P.muted, 1.2, [4, 4]); }
+        pl.curve(st.f, P.muted, [], 2.4); pl.dot(st.P[0], st.P[1], P.blue, 6); pl.lab('P ' + ptTxt(st.P[0], st.P[1]), st.P[0], st.P[1], P.blue, 10, -12); clickMarks(pl, st); } },
+    { kind: 'choose', sub: 'Die graue Kurve ist f. Welche der farbigen Kurven ist die Umkehrfunktion von f? Die gestrichelte Gerade ist y = x.',
+      make(n) {
+        const cb = x => Math.sign(x) * Math.pow(Math.abs(x), 1 / 3);
+        const F = [[x => 2 * x + 1, x => (x - 1) / 2], [x => 0.5 * x - 2, x => 2 * x + 4], [x => x * x * x / 4, x => cb(4 * x)], [x => Math.exp(x) - 2, x => (x <= -2 ? NaN : Math.log(x + 2))], [x => (x < 0 ? NaN : Math.sqrt(x) + 1), x => (x < 1 ? NaN : (x - 1) * (x - 1))], [x => Math.pow(2, x), x => (x <= 0 ? NaN : Math.log(x) / Math.LN2)], [x => -x + 3, x => 3.0001 - x]];
+        for (let t = 0; t < 300; t++) {
+          const q = pick(n <= 2 ? F.slice(0, 3) : F), f = q[0], C = [q[1], x => -f(x), x => f(-x)]; if (n >= 3) C.push(x => { const v = f(x); return near(v, 0, 1e-6) ? NaN : 1 / v; });
+          const s = curveChoice(n, C, EQW, { base: f, diag: true }); if (s) return s;
+        }
+        return null;
+      },
+      draw: curveChoiceDraw }
+  ]);
+
+  // ── Gebrochenrationale Funktionen ──
+  addModes('rat', [
+    { kind: 'click', sub: 'Klicke auf den Gitterpunkt, in dem sich die beiden Asymptoten der Hyperbel schneiden.',
+      make(n) { const a = pick(n <= 2 ? [1, 2, -1, -2] : [1, 2, 3, -1, -2, -3, 0.5, -0.5]), p = ri(-3, 3), q = ri(-2, 2); return { n, a, p, q, f: x => (near(x, p, 1e-6) ? NaN : a / (x - p) + q), win: WIN, targets: [{ x: p, y: q }], miss: [], snap: true, single: true }; },
+      draw(pl, st) { const P = pl.P, T = st.targets[0]; pl.grid(1); if (st.reveal || T.found) { pl.seg(st.p, WIN[2], st.p, WIN[3], P.gold, 1.6, [6, 5]); pl.seg(WIN[0], st.q, WIN[1], st.q, P.gold, 1.6, [6, 5]); } pl.curve(st.f, P.blue, [], 2.6); clickMarks(pl, st); } },
+    { kind: 'choose', sub: 'Welche Gleichung hat die gezeichnete Hyperbel? Die gestrichelten Geraden sind ihre Asymptoten.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const a = pick(n <= 2 ? [1, 2] : [1, 2, 3, -1, -2]), p = pick([-3, -2, -1, 1, 2, 3]), q = pick([-3, -2, -1, 1, 2, 3]); if (p === q || p === -q) continue;
+          const cand = [{ a, p: -p, q }, { a, p, q: -q }, { a: -a, p, q }, { a, p: q, q: p }, { a, p: -p, q: -q }].map(ratTxt);
+          return Object.assign({ n, a, p, q, f: x => (near(x, p, 1e-6) ? NaN : a / (x - p) + q), win: WIN }, options(ratTxt({ a, p, q }), cand));
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P; pl.grid(1); pl.seg(st.p, WIN[2], st.p, WIN[3], P.muted, 1.2, [5, 4]); pl.seg(WIN[0], st.q, WIN[1], st.q, P.muted, 1.2, [5, 4]); pl.curve(st.f, P.blue, [], 2.6); } },
+    { kind: 'choose', noCanvas: true, sub: st => (st.zero ? 'An welcher Stelle hat die Funktion eine Nullstelle?' : 'An welchen Stellen hat die Funktion eine Polstelle?'),
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const z = ri(-5, 5), R = shuffle(range(-5, 5, 1).filter(v => v !== z && v !== -z)).slice(0, 2).sort((a, b) => a - b), zero = n >= 3 && RND() < 0.4; if (!z || R.some(v => !v) || R[0] === -R[1]) continue;
+          const two = (a, b) => 'x₁ = ' + fmt(a) + ',  x₂ = ' + fmt(b), one = a => 'x = ' + fmt(a), ok = zero ? one(z) : two(R[0], R[1]);
+          const cand = zero ? [one(-z), two(R[0], R[1]), two(-R[1], -R[0]), one(R[0])] : [two(-R[1], -R[0]), one(z), one(-z), two(Math.min(z, R[0]), Math.max(z, R[0]))];
+          if (new Set(cand.concat([ok])).size < 4) continue;
+          return Object.assign({ n, zero, capt: 'f(x) = (' + linTxt(1, -z) + ') / ((' + linTxt(1, -R[0]) + ') · (' + linTxt(1, -R[1]) + '))' }, options(ok, cand));
+        }
+        return null;
+      },
+      eq: st => st.capt }
+  ]);
+
+  // ── Wachstumsmodelle ──
+  const GROW = [['linear', 'Gleiche Zunahme in jedem Schritt.'], ['exponentiell', 'Gleicher Faktor in jedem Schritt.'], ['beschränkt', 'Die Zunahme wird immer kleiner, der Bestand nähert sich einer Schranke.'], ['logistisch', 'Zuerst immer schneller, dann immer langsamer: eine S-Kurve mit Schranke.']];
+  addModes('grow', [
+    { kind: 'choose', sub: 'Die Punkte zeigen einen Bestand zu den Zeiten 0, 1, 2 … Nach welchem Modell wächst er?',
+      make(n) {
+        const k = ri(0, n <= 2 ? 1 : 3), S = pick([60, 80, 100]), N = 9, D = [];
+        for (let t = 0; t < N; t++) D.push(k === 0 ? 10 + t * (S - 15) / 8 : k === 1 ? S * 0.06 * Math.pow(Math.pow(1 / 0.06, 1 / 8.3), t) : k === 2 ? S - (S - 8) * Math.pow(0.66, t) : S / (1 + 24 * Math.exp(-0.85 * t)));
+        return { n, k, D, S, opts: GROW.map(g => g[0]), ok: k, tr: true, win: [-0.8, N - 0.2, -S * 0.1, S * 1.15] };
+      },
+      after: st => GROW[st.k][1],
+      draw(pl, st) { pl.grid(1, 20); st.D.forEach((v, t) => { if (t) pl.seg(t - 1, st.D[t - 1], t, v, pl.P.muted, 1, [3, 3]); }); st.D.forEach((v, t) => pl.dot(t, v, pl.P.blue, 5.5)); } },
+    { kind: 'est', sub: st => (st.fall ? 'Der Bestand nimmt ab, aber immer langsamer.' : 'Der Bestand wächst beschränkt: Die Zunahme wird immer kleiner.') + ' Welcher Schranke nähert er sich? Schiebe die violette Linie dorthin.',
+      make(n) { const fall = n >= 4 && RND() < 0.4, S = fall ? pick(range(20, 60, 5)) : pick(n <= 2 ? [40, 50, 60, 80] : range(30, 90, 5)), k = pick(n <= 2 ? [0.55, 0.6, 0.65] : [0.6, 0.65, 0.7]), B0 = fall ? S + pick([25, 30, 35, 40]) : pick([5, 10, 15]), N = 12, D = [];
+        for (let t = 0; t < N; t++) D.push(S - (S - B0) * Math.pow(k, t));                                     // zwölf Punkte: Der letzte liegt so nahe an der Schranke, dass das Bild zum Ablesen genügt
+        return estStart({ n, D, fall, truth: S, min: 0, max: 100, step: 1, val: fall ? 100 : 0, abs: n <= 3 ? 5 : 3, dec: 0, win: [-0.8, 12.2, -10, 108] }); },
+      draw(pl, st) { const P = pl.P; pl.grid(1, 20); pl.seg(-0.8, st.val, 12.2, st.val, P.violet, 2.2, st.checked ? [5, 4] : []); if (st.checked) pl.seg(-0.8, st.truth, 12.2, st.truth, P.green, 2);
+        st.D.forEach((v, t) => pl.dot(t, v, P.blue, 5.5)); } }
+  ]);
+
+  // ── Differentialrechnung ──
+  addModes('diff', [
+    { kind: 'click', sub: 'Klicke auf alle Wendepunkte des Graphen. Dort wechselt er von einer Linkskurve in eine Rechtskurve oder umgekehrt.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const two = n >= 3 && RND() < 0.6, W = two ? shuffle(range(-3.5, 3.5, 0.5)).slice(0, 2).sort((a, b) => a - b) : [pick(range(-3, 3, 0.5))]; if (two && W[1] - W[0] < 2) continue;
+          const b = pick([-1, -0.5, 0.5]), raw = two ? x => x * x * x * x / 12 - (W[0] + W[1]) * x * x * x / 6 + W[0] * W[1] * x * x / 2 + b * x : x => Math.pow(x - W[0], 3) / 3 + b * 3 * (x - W[0]);
+          let lo = Infinity, hi = -Infinity; for (let x = -5; x <= 5; x += 0.25) { const v = raw(x); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+          const sc = pick([-1, 1]) * 7.6 / (hi - lo), sh = -(hi + lo) / 2 * sc, f = x => raw(x) * sc + sh; if (W.some(w => !inWin(w, f(w), WIN, 0.5))) continue;
+          return { n, f, W, win: WIN, targets: W.map(x => ({ x, y: f(x) })), miss: [] };
+        }
+        return null;
+      },
+      draw(pl, st) { pl.grid(1); pl.curve(st.f, pl.P.blue, [], 2.6); clickMarks(pl, st); } },
+    { kind: 'est', sub: 'Wie gross ist die Steigung des Graphen im Punkt P? Drehe die violette Gerade mit dem Schieber, bis sie den Graphen in P berührt.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const r = shuffle(range(-4, 4, 0.5)).slice(0, 2).sort((a, b) => a - b), a = pick([0.1, 0.15, 0.2, -0.1, -0.15]), c = ri(-1, 1); if (r[1] - r[0] < 2.5) continue;
+          const f = n <= 2 ? x => a * 2 * (x - r[0]) * (x - r[0]) + c - 2 * Math.sign(a) : x => a * (x * x * x / 3 - (r[0] + r[1]) * x * x / 2 + r[0] * r[1] * x) + c, x0 = pick(range(-4, 4, 0.5)), y0 = f(x0), m = numD(f, x0);
+          if (!inWin(x0, y0, WIN, 0.8) || Math.abs(m) > 3.6 || Math.abs(m) < 0.3 || range(-5.5, 5.5, 0.5).filter(x => inWin(x, f(x), WIN, 0)).length < 12) continue;
+          return estStart({ n, f, x0, y0, truth: m, min: -4, max: 4, step: 0.1, val: 0, abs: n <= 3 ? 0.35 : 0.25, dec: 1, win: WIN });
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P; pl.grid(1); pl.curve(st.f, P.blue, [], 2.6); if (st.checked) pl.curve(x => st.y0 + st.truth * (x - st.x0), P.green, [], 2);
+        pl.curve(x => st.y0 + st.val * (x - st.x0), P.violet, st.checked ? [5, 4] : [], 2.2); pl.dot(st.x0, st.y0, P.orange, 6); pl.lab('P', st.x0, st.y0, P.orange, 10, -12); } },
+    { kind: 'choose', sub: 'Die graue Kurve ist f. Welche der farbigen Kurven ist die Ableitung f′?',
+      make(n) {
+        for (let t = 0; t < 400; t++) {
+          const r = shuffle(range(-3, 3, 0.5)).slice(0, 2).sort((a, b) => a - b), a = pick([0.3, 0.4, 0.5, -0.3, -0.4, -0.5]); if (r[1] - r[0] < 2) continue;
+          const d = x => a * (x - r[0]) * (x - r[1]), F = x => a * (x * x * x / 3 - (r[0] + r[1]) * x * x / 2 + r[0] * r[1] * x), c = -(F(r[0]) + F(r[1])) / 2, f = x => F(x) + c, s0 = pick([-1.5, 1.5]);
+          const C = [d, x => -d(x), x => d(x - s0)]; if (n >= 4) C.push(x => 2 * a * (x - (r[0] + r[1]) / 2));
+          const s = curveChoice(n, C, WIN, { base: f }); if (s && range(-5.5, 5.5, 0.25).filter(x => inWin(x, f(x), WIN, 0.2)).length > 14) return s;
+        }
+        return null;
+      },
+      draw: curveChoiceDraw }
+  ]);
+
+  // ── Integralrechnung ──
+  const SGN = ['positiv', 'negativ', 'null'];
+  addModes('int', [
+    { kind: 'choose', sub: 'Flächen über der x-Achse zählen positiv, Flächen darunter negativ. Ist das Integral über den gefärbten Bereich positiv, negativ oder null?',
+      make(n) {
+        for (let t = 0; t < 400; t++) {
+          const zero = n >= 3 && RND() < 0.25, c = ri(2, 6); let f, a, b;
+          if (zero) { const w = pick([1.5, 2, 2.5]), k = pick([-1, 1]), kind = pick(['lin', 'cub', 'sin']); a = c - w; b = c + w; f = kind === 'lin' ? x => k * (x - c) : kind === 'cub' ? x => k * 0.4 * Math.pow(x - c, 3) : x => k * 2.5 * Math.sin(Math.PI * (x - c) / w); }
+          else { const r = pick(range(2, 6, 0.5)), k = pick([-1, 1]) * pick([0.5, 0.75, 1]), q = n <= 2 ? 0 : pick([0, 0, 0.15, -0.15]); f = x => k * (x - r) + q * (x - r) * (x - r) * (x - r); a = pick(range(0, r - 0.5, 0.5)); b = pick(range(r + 0.5, 8.5, 0.5)); }
+          if (a < -0.5 || b > 9 || range(a, b, 0.25).some(x => Math.abs(f(x)) > 3.8)) continue;
+          const I = simpson(f, a, b); if (!zero && (Math.abs(I) < (n <= 3 ? 1.5 : 0.7) || Math.abs(I) > 12)) continue;
+          return { n, f, a, b, I: zero ? 0 : I, opts: SGN.slice(), ok: zero ? 2 : I > 0 ? 0 : 1, tr: true, win: [-1, 9.5, -4.3, 4.3] };
+        }
+        return null;
+      },
+      after: st => ['Wert des Integrals:', { raw: fmt(st.I, 1) + '.' }],
+      draw(pl, st) { const P = pl.P, N = 160, up = [[st.a, 0]], dn = [[st.a, 0]]; for (let i = 0; i <= N; i++) { const x = st.a + (st.b - st.a) * i / N, y = st.f(x); up.push([x, Math.max(0, y)]); dn.push([x, Math.min(0, y)]); } up.push([st.b, 0]); dn.push([st.b, 0]);
+        pl.grid(1); pl.poly(up, P.dk ? 'rgba(52,211,153,.3)' : 'rgba(5,150,105,.22)', null); pl.poly(dn, P.dk ? 'rgba(251,146,60,.32)' : 'rgba(234,88,12,.22)', null);
+        pl.curve(st.f, P.blue, [], 2.6, Math.max(-1, st.a - 1), Math.min(9.5, st.b + 1)); pl.seg(st.a, 0, st.a, st.f(st.a), P.blue, 1.6); pl.seg(st.b, 0, st.b, st.f(st.b), P.blue, 1.6); } },
+    { kind: 'est', sub: st => 'Schiebe die rechte Grenze so, dass die gefärbte Fläche ' + fmt(st.A, 1) + ' Flächeneinheiten gross ist. Ein Häuschen ist eine Flächeneinheit.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const kind = pick(n <= 2 ? ['const', 'lin'] : ['const', 'lin', 'par']), a = ri(0, 2), q = ri(1, 4), m = pick([-0.25, 0.25, 0.5]), p = ri(3, 5), h = ri(3, 5);
+          const f = kind === 'const' ? () => q : kind === 'lin' ? x => m * x + q : x => h - 0.25 * (x - p) * (x - p), bs = pick(range(a + 2, 8, 0.5));
+          if (range(a, 9, 0.25).some(x => !(f(x) >= 0.4 && f(x) <= 6.4))) continue;
+          const A = Math.round(simpson(f, a, bs) * 2) / 2; if (A < 3) continue;
+          let lo = a, hi = 9; for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; if (simpson(f, a, mid) < A) lo = mid; else hi = mid; }          // die Grenze, die genau A ergibt
+          const truth = (lo + hi) / 2; if (truth > 8.7) continue;
+          return estStart({ n, f, a, A, truth, min: a, max: 9, step: 0.1, val: a, abs: n <= 3 ? 0.3 : 0.2, dec: 1, win: [-1, 9.5, -1, 7.2] });
+        }
+        return null;
+      },
+      draw(pl, st) { const P = pl.P, sh = (b, fill) => { const pts = [[st.a, 0]]; for (let i = 0; i <= 80; i++) { const x = st.a + (b - st.a) * i / 80; pts.push([x, st.f(x)]); } pts.push([b, 0]); pl.poly(pts, fill, null); };
+        pl.grid(1); sh(st.val, P.fill); pl.curve(st.f, P.blue, [], 2.6); pl.seg(st.a, 0, st.a, st.f(st.a), P.blue, 1.6); pl.seg(st.val, 0, st.val, st.f(st.val), P.violet, 2.4); pl.dot(st.val, 0, P.violet, 6);
+        if (st.checked) { pl.seg(st.truth, 0, st.truth, st.f(st.truth), P.green, 2.4); pl.dot(st.truth, 0, P.green, 5.5); } } },
+    { kind: 'choose', sub: 'Die graue Kurve ist f. Welche der farbigen Kurven ist eine Stammfunktion F von f? Für sie gilt F′ = f.',
+      make(n) {
+        for (let t = 0; t < 400; t++) {
+          const r = shuffle(range(-3, 3, 0.5)).slice(0, 2).sort((a, b) => a - b), a = pick([0.3, 0.4, 0.5, -0.3, -0.4, -0.5]); if (r[1] - r[0] < 2) continue;
+          const f = x => a * (x - r[0]) * (x - r[1]), F0 = x => a * (x * x * x / 3 - (r[0] + r[1]) * x * x / 2 + r[0] * r[1] * x), c = -(F0(r[0]) + F0(r[1])) / 2, F = x => F0(x) + c;
+          const C = [F, x => -F(x), x => 2 * a * (x - (r[0] + r[1]) / 2)]; if (n >= 4) C.push(x => F(x - pick([-1.5, 1.5])));
+          const s = curveChoice(n, C, WIN, { base: f }); if (s && range(-5.5, 5.5, 0.25).filter(x => inWin(x, f(x), WIN, 0.2)).length > 10) return s;
+        }
+        return null;
+      },
+      draw: curveChoiceDraw }
+  ]);
+
+  // ── Folgen und Reihen ──
+  function seqDraw(T, q0) { return (pl, st) => { const V = T(st), P = pl.P, lo = Math.min.apply(null, V.concat([0])), hi = Math.max.apply(null, V.concat([0])), pad = (hi - lo || 1) * 0.25;
+    const q = plot(pl.cx.canvas, [0, V.length + (q0 ? 2 : 1), lo - pad, hi + pad * 2.2]); q.grid(1, Math.pow(10, Math.ceil(Math.log10((hi - lo || 1) / 4))), true);
+    V.forEach((v, i) => { q.dot(i + 1, v, P.blue, 6); q.lab(fmt(v), i + 1, v, P.txt, 0, -16, 'center'); }); q.text(st.head, q.W / 2, 24, P.txt, 'center', Math.min(22, q.W / 20), true); }; }
+  addModes('seq', [
+    { kind: 'choose', sub: 'Die ersten fünf Glieder der Folge sind gegeben (n = 1, 2, 3 …). Welche Formel beschreibt sie?',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const d = pick([2, 3, 4, 5, -2, -3]), c = ri(-4, 6), q = pick([2, 3]), k = pick([1, 2, 3, 5]), sg = (v) => (v ? sgn(v) : '');
+          const R = [[linTxt(d, c, 'n'), i => d * i + c], [linTxt(c || 2, d, 'n'), i => (c || 2) * i + d], ['n²' + sg(c), i => i * i + c], [(k === 1 ? '' : k + ' · ') + q + 'ⁿ', i => k * Math.pow(q, i)], [q + 'ⁿ' + sg(c), i => Math.pow(q, i) + c], ['n · (n + 1)', i => i * (i + 1)], [linTxt(d, c + d, 'n'), i => d * i + c + d]];
+          const pool = n <= 2 ? [R[0], R[1], R[2], R[6]] : R, ok = pick(pool), T = [1, 2, 3, 4, 5].map(ok[1]), wrong = pool.filter(r => r !== ok && [1, 2, 3, 4, 5].some(i => r[1](i) !== ok[1](i))).map(r => 'aₙ = ' + r[0]);
+          if (new Set(wrong).size < 3 || new Set(wrong).has('aₙ = ' + ok[0]) || pool.some(r => r !== ok && [1, 2, 3, 4, 5].every(i => r[1](i) === ok[1](i))) || T.some(v => Math.abs(v) > 999)) continue;
+          return Object.assign({ n, T, head: T.map(v => fmt(v)).join('   ') + '   …' }, options('aₙ = ' + ok[0], wrong));
+        }
+        return null;
+      },
+      draw: seqDraw(st => st.T) },
+    { kind: 'choose', noCanvas: true, sub: 'Wie gross ist die Summe? Die Summanden haben immer denselben Abstand.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const a = ri(1, 9), d = pick(n <= 2 ? [1, 2, 5, 10] : [2, 3, 4, 5, 7]), N = ri(n <= 2 ? 5 : 6, n <= 2 ? 8 : n <= 5 ? 12 : 20), l = a + (N - 1) * d, S = N * (a + l) / 2;
+          const cand = [S + d, S - d, S + l, S - a, N * l, (a + l) * N, S + N, (N - 1) * (a + l) / 2, S + 10, S - 10].filter(v => v !== S && v > 0 && near(v, Math.round(v))); if (new Set(cand).size < 3) continue;
+          const o = options(S, cand); return { n, capt: a + ' + ' + (a + d) + ' + ' + (a + 2 * d) + ' + … + ' + l, opts: o.opts.map(v => fmt(v)), ok: o.ok, N };
+        }
+        return null;
+      },
+      eq: st => st.capt, after: st => ['Anzahl Summanden:', { raw: st.N + '.' }] },
+    { kind: 'est', sub: 'Die Folge nähert sich einem Grenzwert. Bestimme ihn aus der Formel oder aus dem Bild und schiebe die violette Linie auf diesen Wert.',
+      make(n) {
+        for (let t = 0; t < 300; t++) {
+          const g = pick(n <= 2 ? [2, 3, 4, 5] : range(1, 6, 0.5)), k = pick([-4, -3, -2, 2, 3, 4]), kind = pick(n <= 2 ? ['inv'] : ['inv', 'frac', 'geo', 'alt']), s = ri(1, 4), N = 12, T = [];
+          for (let i = 1; i <= N; i++) T.push(kind === 'inv' ? g + k / i : kind === 'frac' ? (g * i + k) / (i + s) : kind === 'geo' ? g + k * Math.pow(0.7, i) : g + k * Math.pow(-0.7, i));
+          if (T.some(v => v < 0.2 || v > 9.6) || Math.abs(T[N - 1] - g) < (kind === 'geo' || kind === 'alt' ? 0 : 0.12)) continue;
+          const kk = fmt(Math.abs(k)), capt = 'aₙ = ' + (kind === 'frac' ? '(' + fmt(g) + 'n' + sgn(k) + ') / (n + ' + s + ')' : fmt(g) + (k < 0 ? ' ' + MINUS + ' ' : ' + ') + kk + (kind === 'inv' ? ' / n' : kind === 'geo' ? ' · 0,7ⁿ' : ' · (' + MINUS + '0,7)ⁿ'));
+          return estStart({ n, T, capt, truth: g, min: 0, max: 10, step: 0.1, val: 0, abs: n <= 3 ? 0.3 : 0.2, dec: 1, win: [0, 13.4, -0.8, 10.6] });
+        }
+        return null;
+      },
+      eq: st => st.capt,
+      draw(pl, st) { const P = pl.P; pl.grid(1); pl.seg(0, st.val, 13.4, st.val, P.violet, 2.2, st.checked ? [5, 4] : []); if (st.checked) pl.seg(0, st.truth, 13.4, st.truth, P.green, 2); st.T.forEach((v, i) => pl.dot(i + 1, v, P.blue, 5)); } }
+  ]);
+
   // ───────────────────────── Fenster und Ablauf ─────────────────────────
   const TILE = { intro: 'Funktionen: Einführung', func: 'Funktionen: Werkzeug', lin: 'Lineare Funktionen', quad: 'Quadratische Funktionen', pow: 'Potenz- und Wurzelfunktionen', exp: 'Exponential- und Logarithmusfunktionen',
     trig: 'Trigonometrische Funktionen', inv: 'Umkehrfunktionen', rat: 'Gebrochenrationale Funktionen', grow: 'Wachstumsmodelle', diff: 'Differentialrechnung', int: 'Integralrechnung', seq: 'Folgen und Reihen', set: 'Mengen und Intervalle',
     alg: 'Algebra', cx: 'Komplexe Zahlen', logic: 'Aussagenlogik', geo: 'Geometrie (2D)', sim: 'Ähnlichkeit', '3d': '3D-Raum', vec2: 'Vektoren in der Ebene', stat: 'Wahrscheinlichkeit & Statistik', prob: 'Statistik und Stochastik rechnen',
     reg: 'Regression und Korrelation', fin: 'Finanzmathematik', invest: 'Investitionsrechnung', lo: 'Lineare Optimierung' };
-  const OLD = { quad: ['parabel', 'Parabelschiessen'], func: ['zeros', 'Nullstellen-Jagd'] };          // die beiden Spiele aus 24_eggs.js
   const ORDER = ['intro', 'func', 'lin', 'quad', 'pow', 'exp', 'trig', 'inv', 'rat', 'grow', 'diff', 'int', 'seq', 'set', 'alg', 'cx', 'logic', 'geo', 'sim', '3d', 'vec2', 'stat', 'prob', 'reg', 'fin', 'invest', 'lo'];
-  const nameOf = e => (OLD[e] ? OLD[e][1] : GAMES[e] ? GAMES[e].name : '');
-  let ov = null, cv = null, cur = '', spec = null, st = null, openedAt = 0;
+  const nameOf = e => (GAMES[e] ? GAMES[e].name : '');
+  let ov = null, cv = null, cur = '', spec = null, st = null, openedAt = 0;      // spec: der Aufgabentyp des laufenden Levels
   let LV = {}; try { LV = JSON.parse(lsGet(LS_LV) || '{}') || {}; } catch (e) { LV = {}; }
   const $ = id => ov.querySelector('#' + id);
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -635,6 +1134,7 @@
 .egg-more{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border,#d6dae1);font-size:12.5px;color:var(--text-muted,#6b7280);}
 .egg-more select{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--border,#d6dae1);border-radius:8px;background:var(--bg-input,#fff);color:var(--text,#1f2937);font-size:12.5px;}
 .egg-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0 4px;}
+.egg-opts.wide{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
 .egg-opts button,.egg-cards button{border:1px solid var(--border,#d6dae1);background:var(--bg-input,#fff);color:var(--text,#1f2937);padding:9px 10px;border-radius:10px;cursor:pointer;font:600 16px/1.25 'KaTeX_Main','Cambria Math',Georgia,serif;}
 .egg-opts button:hover:not(:disabled),.egg-cards button:hover:not(:disabled){border-color:#378ADD;}
 .egg-opts button:disabled{opacity:.35;cursor:default;text-decoration:line-through;}
@@ -676,19 +1176,20 @@
   function curEnv() { try { return typeof ENV !== 'undefined' && ENV.cur ? ENV.cur : 'quad'; } catch (e) { return 'quad'; } }
   function open(env) {
     const E = eggs(); if (!E || !E.enabled()) return;
-    env = env || curEnv(); if (!GAMES[env] && !OLD[env]) env = 'quad';
-    if (OLD[env]) { close(); E.openGame(OLD[env][0]); const g = document.getElementById('egg-game'); if (g) { let m = g.querySelector('.egg-more'); if (m) m.remove(); g.querySelector('.egg-card').appendChild(moreRow(env)); } return; }
+    env = env || curEnv(); if (!GAMES[env]) env = 'quad';
     if (!ov) build(); E.closeGame();
-    cur = env; spec = GAMES[env]; if (!ov.classList.contains('open')) openedAt = Date.now(); ov.classList.add('open');
+    cur = env; if (!ov.classList.contains('open')) openedAt = Date.now(); ov.classList.add('open');
     const m = $('g2-more'); m.innerHTML = ''; m.appendChild(moreRow(env));
     start();
   }
   const api = { el, msg, update: () => update(), rebuild: () => { ctl(); update(); } };
   function start() {
-    const n = Math.max(1, LV[cur] || 1); st = null;
-    for (let t = 0; t < 5 && !st; t++) st = spec.make(n); if (!st) st = spec.make(1); if (!st) { close(); return; }
-    st.n = n; st.hints = 0; st.solved = false; st.checked = false; st.reveal = false;
-    $('g2-ttl').textContent = spec.name; $('g2-lvl').textContent = 'Level ' + n;
+    // Aufgabentyp: der Reihe nach, von Level zu Level ein anderer. Schwierigkeit d: wächst bei mehreren Typen langsamer als das Level,
+    // damit jeder Typ zuerst leicht vorkommt (bei 4 Typen: Level 1–2 → 1, 3–4 → 2, 5–6 → 3 …).
+    const n = Math.max(1, LV[cur] || 1), M = modesOf(GAMES[cur]), d = M.length <= 2 ? n : 1 + Math.floor((n - 1) * 2 / M.length); st = null; spec = M[(n - 1) % M.length];
+    for (let t = 0; t < 5 && !st; t++) st = spec.make(d); if (!st) st = spec.make(1); if (!st) { close(); return; }
+    st.n = n; st.d = d; st.hints = 0; st.solved = false; st.checked = false; st.reveal = false;
+    $('g2-ttl').textContent = GAMES[cur].name; $('g2-lvl').textContent = 'Level ' + n;
     $('g2-sub').textContent = typeof spec.sub === 'function' ? spec.sub(st) : spec.sub;
     cv.style.display = spec.noCanvas ? 'none' : ''; cv.style.cursor = spec.kind === 'click' || spec.click ? 'pointer' : '';
     $('g2-chk').style.display = spec.kind === 'est' || spec.manual || spec.check ? '' : 'none'; $('g2-chk').disabled = false;
@@ -709,13 +1210,13 @@
       });
       c.appendChild(g);
     } else if (spec.kind === 'choose') {
-      const g = el('div', 'egg-opts'); g.setAttribute('translate', 'no');
+      const g = el('div', 'egg-opts' + (st.opts.some(t => String(t).length > 13) ? ' wide' : '')); if (!st.tr) g.setAttribute('translate', 'no');          // st.tr: Antworten sind Wörter (werden übersetzt), sonst Formeln und Zahlen
       st.opts.forEach((t, i) => { const b = el('button', st.solved && i === st.ok ? 'ok' : '', t); b.type = 'button'; b.disabled = !!(st.off && st.off[i]) || (st.solved && i !== st.ok);
         b.onclick = () => { if (st.solved) return; if (i === st.ok) win(); else { (st.off || (st.off = {}))[i] = true; msg('Noch nicht.'); ctl(); } }; g.appendChild(b); });
       c.appendChild(g);
     } else if (spec.kind === 'est') {
       const g = el('div', 'egg-est'), r = el('input'), v = el('span', 'egg-v', fmt(st.val, st.dec)); v.setAttribute('translate', 'no');
-      r.type = 'range'; r.min = st.min; r.max = st.max; r.step = st.step; r.value = st.val; r.setAttribute('aria-label', spec.name);
+      r.type = 'range'; r.min = st.min; r.max = st.max; r.step = st.step; r.value = st.val; r.setAttribute('aria-label', GAMES[cur].name);
       r.addEventListener('input', () => { if (st.checked) { r.value = st.val; return; } st.val = +r.value; v.textContent = fmt(st.val, st.dec); update(); });
       g.appendChild(r); g.appendChild(v); c.appendChild(g);
     } else if (spec.ui) spec.ui(c, st, api);
@@ -748,9 +1249,13 @@
   function hint() {
     if (!st || st.solved) return; st.hints++;
     if (spec.kind === 'fit') { const p = st.pars[0]; if (st.hints === 1 && st.pars.length > 1) msg('Tipp:', { raw: p.k + ' = ' + fmt(st.sol[p.k]) }); else { st.reveal = true; msg('Die gestrichelte Linie zeigt eine mögliche Lösung.'); $('g2-hint').disabled = true; } update(); }
-    else if (spec.kind === 'choose') { const w = st.opts.map((o, i) => i).filter(i => i !== st.ok && !(st.off && st.off[i])); if (w.length > 1) { (st.off || (st.off = {}))[pick(w)] = true; msg('Tipp: Eine falsche Antwort ist gestrichen.'); ctl(); } if (w.length <= 2) $('g2-hint').disabled = true; }
-    else if (spec.kind === 'est') { const r = v => Math.round(v / (st.step * 5)) * st.step * 5; msg('Tipp: Der Wert liegt zwischen ' + fmt(Math.max(st.min, r(st.truth * 0.75)), st.dec) + ' und ' + fmt(Math.min(st.max, r(st.truth * 1.3 + st.step * 5)), st.dec) + '.'); $('g2-hint').disabled = true; }
-    else if (spec.kind === 'click') { if (st.single) { st.reveal = true; msg('Tipp: Die gestrichelte Linie hilft dir.'); } else msg('Tipp: Es sind ' + st.targets.length + ' Punkte.'); $('g2-hint').disabled = true; update(); }
+    else if (spec.kind === 'choose') { const w = st.opts.map((o, i) => i).filter(i => i !== st.ok && !(st.off && st.off[i]));
+      if (spec.tipText && (st.hints === 1 || w.length <= 1)) { st.reveal = true; msg(spec.tipText); update(); if (w.length <= 1) $('g2-hint').disabled = true; }          // eigener Tipp zuerst (bei nur zwei Antworten der einzige)
+      else { if (w.length > 1) { (st.off || (st.off = {}))[pick(w)] = true; msg('Tipp: Eine falsche Antwort ist gestrichen.'); ctl(); } if (w.length <= 2) $('g2-hint').disabled = true; } }
+    else if (spec.kind === 'est') {            // Bereich um den richtigen Wert, zufällig verschoben (stimmt auch für negative Werte)
+      const g = st.step * 5, w = Math.max(st.abs * 3, g), o = (RND() - 0.5) * w, lo = Math.max(st.min, Math.floor((st.truth - w + o) / g) * g), hi = Math.min(st.max, Math.ceil((st.truth + w + o) / g) * g);
+      msg('Tipp: Der Wert liegt zwischen ' + fmt(lo, st.dec) + ' und ' + fmt(hi, st.dec) + '.'); $('g2-hint').disabled = true; }
+    else if (spec.kind === 'click') { if (st.single) { st.reveal = true; msg(spec.tipText || 'Tipp: Die gestrichelte Linie hilft dir.'); } else msg('Tipp: Es sind ' + st.targets.length + ' Punkte.'); $('g2-hint').disabled = true; update(); }
     else if (spec.tip) { const t = spec.tip(st, api); if (t) msg(t); update(); }
   }
   function onClick(e) {
@@ -784,7 +1289,7 @@
     if (!b) { b = el('button', '', 'Spiel'); b.id = 'egame-btn'; b.type = 'button'; b.title = 'Ein kleines Spiel zu diesem Thema'; b.addEventListener('click', () => open());
       const c = document.createElement('style'); c.textContent = '#egame-btn{font-weight:600;color:var(--accent);padding-left:12px;padding-right:12px}'; document.head.appendChild(c); }
     const q = document.getElementById('quiz-btn'); if (q && q.parentNode === g) { if (q.nextSibling !== b) g.insertBefore(b, q.nextSibling); } else if (b.parentNode !== g) g.appendChild(b);
-    const E = eggs(), e = curEnv(); b.style.display = E && E.enabled() && (GAMES[e] || OLD[e]) ? '' : 'none';
+    const E = eggs(), e = curEnv(); b.style.display = E && E.enabled() && GAMES[e] ? '' : 'none';
   }
   function hooks() {
     try {
@@ -798,5 +1303,5 @@
   const init = () => { hooks(); if (typeof setTimeout === 'function') setTimeout(hooks, 1500); };          // zweimal: 24_eggs.js und 116_quiz.js hängen sich beim Start ebenfalls ein
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init(); }
 
-  window.EGAMES = { open, close, GAMES, ORDER, TILE, nameOf, isOpen, _solve: solve, _st: () => st, _cur: () => cur, _rnd: f => { RND = f || Math.random; }, _fitHits: fitHits, _lv: () => LV, _setLv: (e, n) => { LV[e] = n; } };
+  window.EGAMES = { open, close, GAMES, ORDER, TILE, nameOf, modesOf, isOpen, _mode: () => spec, _shape: k => SHAPES[k], _solve: solve, _st: () => st, _cur: () => cur, _rnd: f => { RND = f || Math.random; }, _fitHits: fitHits, _lv: () => LV, _setLv: (e, n) => { LV[e] = n; } };
 })();

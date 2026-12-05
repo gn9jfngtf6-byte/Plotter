@@ -3,11 +3,11 @@
 //
 // Rechenkern: 70_int.js, 70b_int_docs.js (Int). Bilder: 71_int_draw.js (Szenen). Wie die
 // Differentialrechnung (62_dif_ui.js, von der Hilfsfunktionen und die Karte #dif-card übernommen werden).
-// Zustand ITG: Ansicht, Funktionen f (und g), Grenzen a und b, Streifenzahl n, Stelle x, Ausschnitt, Optionen.
+// Zustand ITG: Ansicht, Funktionen f (und g), Grenzen a und b, Streifenzahl n, Stelle x, Ausschnitt, Optionen; hb = Ende von Gabriels Horn.
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «int»).
 // ═══════════════════════════════════════════════════════════════════
 
-const ITG_VIEWS = [['sum', 'Ober-/Untersumme → Integral'], ['hs', 'Integralfunktion und Hauptsatz'], ['rg', 'Stammfunktion mit Regeln'], ['pi', 'Partielle Integration (Bild)'], ['sub', 'Substitution (Bild)'], ['ar', 'Flächen zwischen Kurven'], ['rot', 'Rotationskörper']];
+const ITG_VIEWS = [['sum', 'Ober-/Untersumme → Integral'], ['hs', 'Integralfunktion und Hauptsatz'], ['rg', 'Stammfunktion mit Regeln'], ['pi', 'Partielle Integration (Bild)'], ['sub', 'Substitution (Bild)'], ['ar', 'Flächen zwischen Kurven'], ['rot', 'Rotationskörper'], ['horn', 'Gabriels Horn (uneigentliches Integral)']];
 const ITG_DESC = {
   sum: ['Erhöhe die Anzahl n der Streifen (oder starte die Animation): {{Untersumme|lo}} und {{Obersumme|up}} nähern sich demselben Wert – dem Integral von {{f|f}} zwischen {{a|a}} und {{b|b}}. Ziehe a und b, um die Grenzen zu ändern.', 'Zwischen f und der x-Achse liegen von a bis b n gleich breite Rechtecke. Die Untersumme (grün) nimmt den kleinsten, die Obersumme (blau) den grössten Funktionswert jedes Streifens.'],
   hs: ['Ziehe den {{Punkt x|x}} oder klicke ins Bild: Unten zeigt die {{Integralfunktion Fa|Fa}}, wie viel Fläche unter {{f|f}} von {{a|a}} bis x gesammelt ist. Ihre {{Steigung|tan}} ist an jeder Stelle f(x) – das ist der Hauptsatz.', 'Oben der Graph von f mit der gefärbten Fläche von a bis x, unten die Integralfunktion Fa(x) = ∫ f. Ziehe den Punkt x: Der untere Punkt zeigt, wie viel Fläche bis dahin gesammelt wurde.'],
@@ -15,6 +15,7 @@ const ITG_DESC = {
   ar: ['Ziehe {{a|a}} und {{b|b}} (oder wähle «zwischen f und g»): Die Fläche zwischen {{f|f}} und der x-Achse bzw. {{g|g}} wird an den Schnittstellen geteilt – Stücke darüber sind grün, darunter orange. Flächen zählen immer positiv.', 'Die Fläche zwischen f und der x-Achse (oder zwischen f und g) von a bis b wird an den Schnittstellen in Stücke geteilt. Stücke über der Achse (bzw. über g) sind grün, darunter orange.'],
   pi: ['Ziehe {{a|pa}}, {{b|pb}} und {{x|t}} auf der {{Kurve (u(x) | v(x))|cur}}: Die {{blaue Fläche|udv}} ∫ u dv und die {{grüne Fläche|vdu}} ∫ v du ergeben zusammen das grosse Rechteck u(b)·v(b) ohne das {{kleine graue|rect}} – das ist die partielle Integration.', 'Partielle Integration: ∫ u·v′ dx = [u·v] − ∫ u′·v dx. Im Bild läuft der Punkt (u(x) | v(x)) für x von a bis b. Die blaue Fläche links der Kurve ist ∫ u dv = ∫ u·v′ dx, die grüne Fläche unter der Kurve ist ∫ v du = ∫ v·u′ dx.'],
   sub: ['Ziehe den {{violetten Punkt|st}} oder die Grenzen {{a|sa}} und {{b|sb}}, oder starte die Verformung: Jeder Streifen unter {{f(g(x))·g′(x)|h}} wird über {{u = g(x)|g}} zu einem Streifen unter {{f(u)|fu}} – g′(x)-mal so breit, g′(x)-mal so niedrig, gleiche Fläche.', 'Substitution: ∫ f(g(x)) · g′(x) dx = ∫ f(u) du mit u = g(x). Links ist die Fläche von a bis b in gleich breite, farbige Streifen geteilt. In der Mitte bildet u = g(x) jede Streifengrenze auf die u-Achse ab, rechts liegen dieselben Streifen unter f(u).'],
+  horn: ['Verlängere das {{Horn|horn}}: Ziehe {{b|hb}}, bewege den Schieber oder starte «▶ Horn verlängern». Das {{Volumen V(b)|V}} nähert sich dem {{Grenzwert π|pi}}, die {{Mantelfläche M(b)|M}} wächst über jede Grenze. Der unendlich lange Körper hat ein endliches Volumen und eine unendlich grosse Oberfläche.', 'Gabriels Horn entsteht, wenn sich der Graph von f(x) = 1/x von 1 bis b um die x-Achse dreht. Oben siehst du das Horn, unten Volumen und Mantelfläche in Abhängigkeit von b. Für b → ∞ wird das Volumen ein uneigentliches Integral mit dem Wert π.'],
   rot: ['Ziehe {{a|a}} und {{b|b}} und erhöhe die Zahl der {{Scheiben|disc}} (oder starte «▶ Graph drehen, dann Scheiben»): Der {{Graph von f|f}} dreht sich um die x-Achse, jede Scheibe hat das Volumen π·f(x)²·Δx, und ihre Summe nähert sich V = π ∫ f(x)² dx.', 'Dreht man den Graphen von f zwischen a und b um die x-Achse, entsteht ein Körper aus lauter dünnen Kreisscheiben. Jede Scheibe hat das Volumen π · f(x)² · Δx.']
 };
 // Beispiele: [Funktion, Anzeige, a, b]
@@ -40,12 +41,18 @@ const ITG_SUB_EX = [
 ];
 const itgUtoX = r => String(r || '').replace(/(?<![A-Za-z])u(?![A-Za-z])/g, 'x');       // f wird mit u eingegeben, intern in x gerechnet
 const itgXtoU = r => String(r || '').replace(/(?<![A-Za-z])x(?![A-Za-z])/g, 'u');
+// Gabriels Horn: Ende b des Horns (Beispiele, erlaubter Bereich; der Schieber läuft logarithmisch von 1.5 bis 1000)
+const ITG_HORN_EX = [2, 5, 10, 50, 100, 1000], ITG_HORN_MIN = 1.01, ITG_HORN_MAX = 10000;
+const itgHornFix = v => { v = Number(v); if (!isFinite(v)) return 10; v = Math.max(ITG_HORN_MIN, Math.min(ITG_HORN_MAX, v)); return Math.round(v * 100) / 100; };
+// Schieber 0 … 100 ↔ b: logarithmisch, auf zwei geltende Ziffern gerundet (1.5, 2.4, 10, 15, 240, 1000)
+const itgHornOfS = t => { const v = 1.5 * Math.pow(1000 / 1.5, Math.max(0, Math.min(100, t)) / 100), e = Math.pow(10, Math.floor(Math.log10(v)) - 1); return itgHornFix(Math.round(v / e) * e); };
+const itgHornToS = b => Math.max(0, Math.min(100, Math.round(100 * Math.log(Math.max(1.5, b) / 1.5) / Math.log(1000 / 1.5))));
 // Beispiele für f und g: [f, g, a, b]
 const ITG_PAIRS = [['x^2', 'x+2', -1, 2], ['x^2', '2*x', 0, 2], ['x^3', 'x', -1, 1], ['-x^2+4', 'x^2-4', -2, 2], ['sin(x)', 'cos(x)', 0.7854, 3.927]];
 const ITG_WIN0 = { x0: null, x1: null, y0: null, y1: null };
 const ITG_SHOW0 = { lower: true, upper: true, shade: true, tangent: true, fill: true, anti: true, family: false, card: true };
 
-function itgDefaults() { return { view: 'sum', raw: 'x^2', rawG: 'x+2', sym: '', symG: '', par: {}, mode: 'axis', a: 0, b: 2, n: 6, x: 1.5, rotN: 12, pu: 'x', pv: 'exp(x)', pa: 0.5, pb: 1.5, pt: 1, pex: 0, sf: 'cos(x)', sg: 'x^2', sa: 0, sb: 1.5, sn: 6, st: 0.8, sm: 0, win: Object.assign({}, ITG_WIN0), show: Object.assign({}, ITG_SHOW0) }; }
+function itgDefaults() { return { view: 'sum', raw: 'x^2', rawG: 'x+2', sym: '', symG: '', par: {}, mode: 'axis', a: 0, b: 2, n: 6, x: 1.5, rotN: 12, hb: 10, pu: 'x', pv: 'exp(x)', pa: 0.5, pb: 1.5, pt: 1, pex: 0, sf: 'cos(x)', sg: 'x^2', sa: 0, sb: 1.5, sn: 6, st: 0.8, sm: 0, win: Object.assign({}, ITG_WIN0), show: Object.assign({}, ITG_SHOW0) }; }
 const ITG = Object.assign(itgDefaults(), { F: null, G: null, U: null, V: null, SF: null, SG: null, ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
 
 function itgActive() { return typeof ENV !== 'undefined' && ENV.cur === 'int'; }
@@ -89,7 +96,7 @@ function itgSetSub(rawF, rawG) {
 }
 function itgSubOk() { return !!(ITG.SF && ITG.SG); }
 // Hat die aktuelle Ansicht, was sie zum Zeichnen braucht?
-function itgViewOk() { return ITG.view === 'pi' ? itgPiOk() : ITG.view === 'sub' ? itgSubOk() : !!ITG.F; }
+function itgViewOk() { return ITG.view === 'horn' ? true : ITG.view === 'pi' ? itgPiOk() : ITG.view === 'sub' ? itgSubOk() : !!ITG.F; }   // Gabriels Horn braucht keine eingegebene Funktion
 function itgSetG(raw, sym) { const G = Dif.makeFn(raw); ITG.symG = sym || ''; ITG.G = G; ITG.cardKey = ''; if (G) ITG.rawG = G.raw; return !!G; }
 // Parameter in f und g (63_par.js): gemeinsame Schieber, gerechnet wird mit den eingesetzten Werten
 const itgParOn = () => typeof Par !== 'undefined';
@@ -165,7 +172,7 @@ function itgSetupFields() {
 // ── Rechenweg-Karte (teilt sich das Element #dif-card mit der Differentialrechnung) ──
 function itgCardDoc() {
   const r = itgCardDoc0(), v = ITG.view;
-  if (!r || !r.d || v === 'pi' || v === 'sub' || !itgParOn() || !(ITG.sym || (v === 'ar' && ITG.mode === 'g' && ITG.symG))) return r;
+  if (!r || !r.d || v === 'pi' || v === 'sub' || v === 'horn' || !itgParOn() || !(ITG.sym || (v === 'ar' && ITG.mode === 'g' && ITG.symG))) return r;
   const d = Dif.DOC(), tx = F => { try { return Dif.tex(F.ast); } catch (e) { return F.raw; } };          // zuerst die eingesetzten Werte nennen
   d.b = [];
   if (ITG.sym && ITG.F) d.b.push(Par.note(ITG.sym, tx(ITG.F), ITG.par));
@@ -173,6 +180,7 @@ function itgCardDoc() {
   d.b = d.b.concat(r.d.b); return Object.assign({}, r, { d });
 }
 function itgCardDoc0() {
+  if (ITG.view === 'horn') { try { return { t: 'Rechenweg: Gabriels Horn', d: Int.hornDoc(ITG.hb) }; } catch (e) { return { t: 'Rechenweg', d: null, err: e }; } }
   const F = ITG.F; if (!F) return null;
   const lo = Math.min(ITG.a, ITG.b), hi = Math.max(ITG.a, ITG.b);
   try {
@@ -188,7 +196,7 @@ function itgCardDoc0() {
   } catch (e) { return { t: 'Rechenweg', d: null, err: e }; }
   return null;
 }
-function itgCardKey() { const v = ITG.view; if (v === 'pi') return ['pi', ITG.pu, ITG.pv, ITG.pa, ITG.pb].join('|'); if (v === 'sub') return ['sub', ITG.sf, ITG.sg, ITG.sa, ITG.sb].join('|'); return [v, ITG.raw, v === 'ar' && ITG.mode === 'g' ? ITG.rawG : '', v === 'ar' ? ITG.mode : '', v === 'rg' || v === 'sum' || v === 'ar' || v === 'rot' ? ITG.a + ',' + ITG.b : '', v === 'hs' ? ITG.a + ',' + ITG.x : ''].join('|'); }
+function itgCardKey() { const v = ITG.view; if (v === 'horn') return 'horn|' + ITG.hb; if (v === 'pi') return ['pi', ITG.pu, ITG.pv, ITG.pa, ITG.pb].join('|'); if (v === 'sub') return ['sub', ITG.sf, ITG.sg, ITG.sa, ITG.sb].join('|'); return [v, ITG.raw, v === 'ar' && ITG.mode === 'g' ? ITG.rawG : '', v === 'ar' ? ITG.mode : '', v === 'rg' || v === 'sum' || v === 'ar' || v === 'rot' ? ITG.a + ',' + ITG.b : '', v === 'hs' ? ITG.a + ',' + ITG.x : ''].join('|'); }
 function itgCardSoon() { clearTimeout(ITG.cardT); ITG.cardT = setTimeout(itgCardRender, 40); }
 function itgCardRender() {
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
@@ -206,7 +214,7 @@ function itgCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function itgCapture() { return difCopy({ view: ITG.view, raw: ITG.raw, rawG: ITG.rawG, sym: ITG.sym, symG: ITG.symG, par: ITG.par, mode: ITG.mode, a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, pu: ITG.pu, pv: ITG.pv, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, sf: ITG.sf, sg: ITG.sg, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, win: ITG.win, show: ITG.show }); }
+function itgCapture() { return difCopy({ view: ITG.view, raw: ITG.raw, rawG: ITG.rawG, sym: ITG.sym, symG: ITG.symG, par: ITG.par, mode: ITG.mode, a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, hb: ITG.hb, pu: ITG.pu, pv: ITG.pv, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, sf: ITG.sf, sg: ITG.sg, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, win: ITG.win, show: ITG.show }); }
 function itgApply(s) {
   const d = itgDefaults();
   if (s && typeof s === 'object') {
@@ -222,6 +230,7 @@ function itgApply(s) {
     if (typeof s.pu === 'string' && s.pu.length < 400) d.pu = s.pu;
     if (typeof s.pv === 'string' && s.pv.length < 400) d.pv = s.pv;
     ['n', 'rotN'].forEach(k => { const v = Math.round(Number(s[k])); if (isFinite(v) && v >= 1 && v <= 5000) d[k] = v; });
+    if ((typeof s.hb === 'number' || (typeof s.hb === 'string' && s.hb.trim() !== '')) && isFinite(Number(s.hb))) d.hb = itgHornFix(s.hb);
     if (s.win && typeof s.win === 'object') {
       const w = s.win, ok = v => (v === null || v === undefined ? null : (isFinite(Number(v)) ? Number(v) : null));
       const a = ok(w.x0), b = ok(w.x1); if (a !== null && b !== null && b > a) { d.win.x0 = a; d.win.x1 = b; }
@@ -231,7 +240,7 @@ function itgApply(s) {
     if (s.show && typeof s.show === 'object') Object.keys(ITG_SHOW0).forEach(k => { if (k in s.show) d.show[k] = !!s.show[k]; });
   }
   ITG.anim = null; ITG.drag = null;
-  ITG.view = d.view; ITG.a = d.a; ITG.b = d.b; ITG.n = d.n; ITG.x = d.x; ITG.rotN = d.rotN; ITG.win = d.win; ITG.show = d.show; ITG.mode = d.mode;
+  ITG.view = d.view; ITG.a = d.a; ITG.b = d.b; ITG.n = d.n; ITG.x = d.x; ITG.rotN = d.rotN; ITG.hb = d.hb; ITG.win = d.win; ITG.show = d.show; ITG.mode = d.mode;
   ITG.par = itgParOn() ? Par.clean(s && s.par) : {};
   const okS = k => (s && typeof s[k] === 'string' && s[k].length < 400 && itgParOn() && Par.names(s[k]).length ? s[k] : '');
   const sF = okS('sym'), sG = okS('symG'); ITG.sym = sF; ITG.symG = sG;                  // beide zuerst: die Schieber gehören zu f und g
@@ -244,12 +253,12 @@ function itgApply(s) {
 
 // ── Zeichnen ──
 function itgCtx(W, H, exp) {
-  return { view: ITG.view, F: ITG.F, G: ITG.G, mode: ITG.mode, win: ITG.win, smart: itgSmart(), a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, show: ITG.show, exp: !!exp, rotAng: ITG.anim && ITG.anim.rot && ITG.anim.ang < 2 * Math.PI && !exp ? ITG.anim.ang : null,
+  return { view: ITG.view, F: ITG.F, G: ITG.G, mode: ITG.mode, win: ITG.win, smart: itgSmart(), a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, hb: ITG.hb, hornX1: ITG.drag && ITG.drag.type === 'hb' && !exp ? ITG.drag.x1 : null, show: ITG.show, exp: !!exp, rotAng: ITG.anim && ITG.anim.rot && ITG.anim.ang < 2 * Math.PI && !exp ? ITG.anim.ang : null,
     U: ITG.U, V: ITG.V, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, SF: ITG.SF, SG: ITG.SG, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm,
     fs: exp ? exp.fs : stSceneFs(W, H, 46) };
 }
-const itgDock = w => (ITG.show.card && ITG.F && stCardSide(w) ? stCardW(w, 0.36) : 0);
-const itgDockH = (w, h) => (ITG.show.card && ITG.F && !stCardSide(w) ? Math.round(h * 0.5) : 0);
+const itgDock = w => (ITG.show.card && itgViewOk() && stCardSide(w) ? stCardW(w, 0.36) : 0);
+const itgDockH = (w, h) => (ITG.show.card && itgViewOk() && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function itgLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = itgDock(w), dh = itgDockH(w, h);
@@ -275,7 +284,7 @@ function itgDraw(w, h) {
 
 // ── LaTeX ──
 function itgLatex() {
-  const view = ITG.view, W = 760, H = view === 'hs' ? 620 : view === 'sum' || view === 'pi' || view === 'sub' ? 520 : 460;
+  const view = ITG.view, W = 760, H = view === 'hs' || view === 'horn' ? 620 : view === 'sum' || view === 'pi' || view === 'sub' ? 520 : 460;
   if (!itgViewOk()) return '% Zuerst eine Funktion eingeben.';
   const S = itgBuildScene(W, H, itgCtx(W, H, { fs: 11 }));
   return stSceneTex(S, W, H, (ITG_VIEWS.find(q => q[0] === view) || [0, ''])[1], 11);
@@ -325,6 +334,7 @@ function itgBuildUI() {
   ui.ex = $dif('itg-ex');
   ui.ex.addEventListener('change', () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return;
+    if (ITG.view === 'horn') { ITG.anim = null; ITG.hb = itgHornFix(ITG_HORN_EX[+i]); ITG.cardKey = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); return; }
     if (ITG.view === 'sub') { const e = ITG_SUB_EX[+i]; if (itgSetSub(itgUtoX(e[1]), e[2])) { ITG.sa = e[3]; ITG.sb = e[4]; ITG.st = e[3] + (e[4] - e[3]) * 0.55; ITG.win = Object.assign({}, ITG_WIN0); itgSyncFields(); const er = $dif('itg-err'); if (er) er.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); } return; }
     if (ITG.view === 'pi') { const e = ITG_PI_EX[+i]; if (itgSetPi(e[1], e[2])) { ITG.pa = e[3]; ITG.pb = e[4]; ITG.pt = (e[3] + e[4]) / 2; ITG.win = Object.assign({}, ITG_WIN0); itgSyncFields(); const er = $dif('itg-err'); if (er) er.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); } return; }
     const e = ITG_EX[+i];
@@ -352,17 +362,19 @@ function itgRefreshUI() {
   ui.sel.value = v;
   const d = ITG_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('int', d[0], () => ITG.S);   // Hinweis als Überschrift über dem Bild
   const grow = $dif('itg-g-row'); if (grow) grow.style.display = (v === 'ar' && ITG.mode === 'g') || v === 'pi' || v === 'sub' ? '' : 'none';
+  { const horn = v === 'horn', fi = $dif('itg-fn-input'), fr = fi && fi.parentElement, hd = $dif('itg-f-head'), er0 = $dif('itg-err');       // Gabriels Horn: f(x) = 1/x ist fest, kein Funktionsfeld
+    if (fr && fr.id !== 'itg-panel') fr.style.display = horn ? 'none' : ''; if (hd) hd.style.display = horn ? 'none' : ''; if (er0) er0.style.display = horn ? 'none' : ''; }
   { let pb = $dif('itg-par'); const er = $dif('itg-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'itg-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }   // Schieber für Parameter (63_par.js)
-    if (pb && itgParOn()) Par.ui(pb, ITG.par, v === 'pi' || v === 'sub' ? [] : Par.names(ITG.sym || '').concat(v === 'ar' && ITG.mode === 'g' && ITG.symG ? Par.names(ITG.symG) : []).filter((n, i, a) => a.indexOf(n) === i).sort(), () => itgParMove(false), () => itgParMove(true)); }
+    if (pb && itgParOn()) Par.ui(pb, ITG.par, v === 'pi' || v === 'sub' || v === 'horn' ? [] : Par.names(ITG.sym || '').concat(v === 'ar' && ITG.mode === 'g' && ITG.symG ? Par.names(ITG.symG) : []).filter((n, i, a) => a.indexOf(n) === i).sort(), () => itgParMove(false), () => itgParMove(true)); }
   { const fl = $dif('itg-f-lab'), gl = $dif('itg-g-lab'), fh = $dif('itg-f-head');
     if (fl) fl.textContent = v === 'pi' ? 'u(x) =' : v === 'sub' ? 'f(u) =' : 'f(x) ='; if (gl) gl.textContent = v === 'pi' ? 'v(x) =' : 'g(x) =';
     if (fh) fh.textContent = v === 'pi' ? 'Funktionen u und v (gesucht ∫ u · v′ dx)' : v === 'sub' ? 'Äussere Funktion f und innere Funktion g (gesucht ∫ f(g(x)) · g′(x) dx)' : 'Funktion'; }
   // Beispiele: je nach Ansicht
-  const exKind = v === 'pi' || v === 'sub' ? v : 'f';
+  const exKind = v === 'pi' || v === 'sub' || v === 'horn' ? v : 'f';
   if (ui.exFor !== exKind) {
     ui.exFor = exKind;
     ui.ex.replaceChildren(Object.assign(difEl('option', null, 'Beispiel wählen …'), { value: '' }));
-    (v === 'pi' ? ITG_PI_EX.map(e => e[0]) : v === 'sub' ? ITG_SUB_EX.map(e => e[0]) : ITG_EX.map(e => e[1])).forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
+    (v === 'horn' ? ITG_HORN_EX.map(e => 'b = ' + e) : v === 'pi' ? ITG_PI_EX.map(e => e[0]) : v === 'sub' ? ITG_SUB_EX.map(e => e[0]) : ITG_EX.map(e => e[1])).forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
   }
   ui.params.replaceChildren(); ui.params._sync = [];   // Regler, die denselben Wert wie ein Zahlfeld zeigen, gleichen sich hier ab
   const P = ui.params;
@@ -471,6 +483,18 @@ function itgRefreshUI() {
       wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1); }
     const ab = difEl('div'); ab.style.cssText = 'display:grid;grid-template-columns:1fr;gap:5px;';
     ab.append(difBtn(ITG.anim ? '⏸ Pause' : ITG.sm >= 1 ? '◀ zurück in die x-Welt' : '▶ Streifen in die u-Welt verformen', itgAnimToggle)); P.appendChild(ab);
+  } else if (v === 'horn') {
+    group('Ende b des Horns');
+    const row = difEl('div', 'settings-row'); row.style.gap = '6px';
+    const inp = j10Field({ num: true, width: '90px', label: 'b', value: difFmtIn(ITG.hb), onChange: () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { ITG.anim = null; ITG.hb = itgHornFix(x); ITG.cardKey = ''; sl.value = itgHornToS(ITG.hb); difRedraw(); itgCardSoon(); difCommit(); } inp.setPlain(difFmtIn(ITG.hb)); } });
+    const lb = difEl('label', null, 'b ='); lb.setAttribute('translate', 'no');
+    row.append(lb, inp); P.appendChild(row);
+    const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = 100; sl.step = 1; sl.value = itgHornToS(ITG.hb); sl.style.width = '100%'; sl.setAttribute('aria-label', 'b');
+    sl.addEventListener('input', () => { ITG.anim = null; ITG.hb = itgHornOfS(parseInt(sl.value, 10)); ITG.cardKey = ''; inp.setPlain(difFmtIn(ITG.hb)); difRedraw(); itgCardSoon(); });
+    sl.addEventListener('change', () => { itgRefreshUI(); difCommit(); });
+    const r1 = difEl('div', 'settings-row'); r1.appendChild(sl); P.appendChild(r1);
+    ui.hornSl = sl; ui.hornInp = inp;
+    const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; ab.append(difBtn(ITG.anim ? '⏸ Pause' : '▶ Horn verlängern', itgAnimToggle)); P.appendChild(ab);
   } else if (v === 'rot') {
     group('Grenzen');
     limits();
@@ -486,6 +510,7 @@ function itgRefreshUI() {
     ITG.ui.rotSl = sl; ITG.ui.rotVal = val;
     const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; ab.append(difBtn(ITG.anim ? '⏸ Pause' : '▶ Graph drehen, dann Scheiben', itgAnimToggle)); P.appendChild(ab);
   }
+  if (v === 'horn') { group('Rechenweg'); check('Rechenweg als Karte anzeigen', () => sh.card, x => { sh.card = x; }); return; }   // der Ausschnitt richtet sich hier nach b
   group('Ausschnitt und Rechenweg');
   const zr = difEl('div'); zr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;';
   zr.append(difBtn('＋', () => { itgZoom(0.7); redo(); }, 'Hineinzoomen'), difBtn('－', () => { itgZoom(1 / 0.7); redo(); }, 'Herauszoomen'), difBtn('⟲ Ausschnitt', itgResetWin, 'Ausschnitt zurücksetzen'));
@@ -521,6 +546,7 @@ function itgAnimToggle() {
   if (ITG.view === 'sum') { if (ITG.n >= 1000) ITG.n = 2; ITG.anim = { last: 0, f: ITG.n }; }
   else if (ITG.view === 'sub') ITG.anim = { last: 0, dir: ITG.sm >= 1 ? -1 : 1 };
   else if (ITG.view === 'rot') ITG.anim = { last: 0, rot: true, ang: 0, f: 1, wait: 0 };
+  else if (ITG.view === 'horn') { if (ITG.hb >= 1000) ITG.hb = 1.5; ITG.anim = { last: 0, horn: true, f: ITG.hb }; }
   else {
     // Integralfunktion: knapp vor dem rechten Rand anhalten — der schlaue Ausschnitt nimmt x sonst mit und liefe dem Punkt davon
     const w = itgResolvedWin(), to = ITG.view === 'hs' ? w.x1 - 0.07 * (w.x1 - w.x0) : w.x1;
@@ -536,6 +562,14 @@ function itgAnimFrame(ts) {
     a.f = Math.max(a.f + dt * 2, a.f * Math.pow(10, dt * 0.45));
     if (a.f >= 1000) { ITG.n = 1000; ITG.anim = null; itgRefreshUI(); difRedraw(); difCommit(); return; }
     ITG.n = Math.round(a.f);
+  } else if (a.horn) {
+    // Gabriels Horn: b wächst gleichmässig auf einer logarithmischen Skala (eine Zehnerpotenz in rund drei Sekunden) bis 1000
+    a.f = a.f * Math.pow(10, dt * 0.33);
+    const done = a.f >= 1000, e = Math.pow(10, Math.floor(Math.log10(a.f)) - 1);
+    ITG.hb = done ? 1000 : itgHornFix(Math.round(a.f / e) * e); ITG.cardKey = '';
+    const u = ITG.ui; if (u && u.hornSl) { u.hornSl.value = itgHornToS(ITG.hb); u.hornInp.setPlain(difFmtIn(ITG.hb)); }
+    if (done) { ITG.anim = null; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); return; }
+    itgCardSoon();
   } else if (a.rot) {
     // 1. der Graph dreht sich einmal um die x-Achse; 2. der Körper wird in immer mehr Scheiben geschnitten
     if (a.ang < 2 * Math.PI) { a.ang = Math.min(2 * Math.PI, a.ang + dt * 2 * Math.PI / 5); if (a.ang >= 2 * Math.PI) { a.wait = 0.8; ITG.rotN = 1; } }
@@ -588,6 +622,11 @@ function itgAnimFrame(ts) {
   const down = e => {
     if (!itgActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
     const S = ITG.S; if (!S || !itgViewOk()) return;
+    if (ITG.view === 'horn') {                                              // Gabriels Horn: nur der Punkt b lässt sich ziehen (kein Verschieben, kein Zoomen)
+      const p = pos(e), q = near(p); if (ITG.anim) { ITG.anim = null; itgRefreshUI(); }
+      if (q && q.id === 'hb' && S.maps.main) { ITG.drag = { type: 'hb', x1: S.maps.main.win.x1 }; cv.style.cursor = 'pointer'; }
+      return;
+    }
     if (ITG.view === 'hs' && e.touches && e.touches.length === 2) {
       const c = pinchOf(e), m = inMap(S.maps.sub, c) ? S.maps.sub : S.maps.main; if (!m || !inMap(m, c)) { ITG.drag = null; return; }
       ITG.anim = null; ITG.drag = { type: 'pinch', sub: m === S.maps.sub, c, w: itgResolvedWin(true), wx: m.IX(c.x), wy: m.IY(c.y), mw: (m.win.x1 - m.win.x0) / (m.R - m.L), mh: (m.win.y1 - m.win.y0) / (m.B - m.T) }; return;
@@ -617,6 +656,14 @@ function itgAnimFrame(ts) {
       ITG.win = n; difRedraw(); return;
     }
     const p = pos(e);
+    if (ITG.view === 'horn') {
+      if (!d) { cv.style.cursor = near(p) ? 'pointer' : ''; return; }
+      if (d.type !== 'hb' || !S.maps.main) return;
+      const mm = S.maps.main, st = e.shiftKey ? 0.01 : Stat.niceStep(mm.win.x1, 40);
+      ITG.hb = itgHornFix(Math.max(1 + st, Math.min(mm.win.x1 * 0.985, Math.round(mm.IX(p.x) / st) * st))); ITG.cardKey = '';
+      const u = ITG.ui; if (u && u.hornSl) { u.hornSl.value = itgHornToS(ITG.hb); u.hornInp.setPlain(difFmtIn(ITG.hb)); }
+      difRedraw(); itgCardSoon(); return;
+    }
     if (!d) { cv.style.cursor = near(p) ? 'pointer' : onLine(p) ? 'ew-resize' : (inMap(S.maps.main, p) || inMap(S.maps.sub, p) ? (ITG.view === 'hs' ? 'grab' : 'crosshair') : ''); return; }
     const m = S.maps.main;
     if (ITG.view === 'sub' && (d.type === 'sa' || d.type === 'sb' || d.type === 'st')) { const st = e.shiftKey ? 1e-4 : Stat.niceStep(m.win.x1 - m.win.x0, 40); ITG[d.type] = Math.round(m.IX(p.x) / st) * st + 0; ITG.cardKey = ''; if (ITG.ui && ITG.ui.xinp && d.type === 'st') ITG.ui.xinp.setPlain(difFmtIn(ITG.st)); }
@@ -650,13 +697,13 @@ function itgAnimFrame(ts) {
   };
   const wheel = e => {
     if (!itgActive()) return; e.stopImmediatePropagation(); e.preventDefault();
-    const S = ITG.S; if (!S) return; const p = pos(e), m = S.maps.main, sub = S.maps.sub; if (!inMap(m, p) && !inMap(sub, p)) return;
+    const S = ITG.S; if (!S || ITG.view === 'horn') return; const p = pos(e), m = S.maps.main, sub = S.maps.sub; if (!inMap(m, p) && !inMap(sub, p)) return;
     const f = stWheelF(e), mm = inMap(m, p) ? m : sub;
     if (ITG.view === 'hs') itgZoom(f, mm.IX(p.x), mm.IY(p.y), mm === sub); else itgZoom(f, mm.IX(p.x), inMap(m, p) ? m.IY(p.y) : undefined);
     difRedraw();
     clearTimeout(ITG._wt); ITG._wt = setTimeout(() => { itgRefreshUI(); difCommit(); }, 400);
   };
-  const dbl = e => { if (!itgActive()) return; e.stopImmediatePropagation(); e.preventDefault(); itgResetWin(); };
+  const dbl = e => { if (!itgActive()) return; e.stopImmediatePropagation(); e.preventDefault(); if (ITG.view !== 'horn') itgResetWin(); };
   const stop = e => { if (itgActive()) { e.stopImmediatePropagation(); if (e.cancelable && e.type !== 'wheel') e.preventDefault(); } };
   ['mousedown', 'touchstart'].forEach(ev => cv.addEventListener(ev, down, { capture: true, passive: false }));
   ['mousemove', 'touchmove'].forEach(ev => cv.addEventListener(ev, move, { capture: true, passive: false }));

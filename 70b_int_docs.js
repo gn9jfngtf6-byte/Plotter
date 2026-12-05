@@ -7,6 +7,7 @@
 //   Int.hsDoc(F, a, x)         Integralfunktion F_a(x) und Hauptsatz
 //   Int.areaDoc(F, G, a, b)    Fläche zwischen f und g (G = null: x-Achse) mit Schnittstellen
 //   Int.rotDoc(F, a, b)        Rotationsvolumen um die x-Achse
+//   Int.hornDoc(b)             Gabriels Horn: Volumen π·(1 − 1/b) → π, Mantelfläche > 2π·ln b → ∞
 //
 // Ergebnis ist jeweils ein SV.Doc (Blöcke h/p/e/res/note/sub/tab), dargestellt mit ST.renderDoc und für den
 // LaTeX-Export mit Dif.docTex in Text umgewandelt.
@@ -398,5 +399,37 @@
     return d;
   }
 
-  Object.assign(Int, { sumDoc, defDoc, antiDoc, hsDoc, areaDoc, rotDoc, piDoc, piNums, subDoc, subFn, INT_RULES: RULES });
+  // ───────────────────── Gabriels Horn (uneigentliches Integral) ─────────────────────
+  // b als Zahl für Formeln: ganze Zahl oder höchstens zwei Stellen
+  const hornB = b => { const r = Math.round(b * 100) / 100; return Number.isInteger(r) ? String(r) : fmtT(r, 2); };
+  function hornDoc(b) {
+    b = Int.hornClamp(b); const d = DOC(), B = hornB(b), bv = parseFloat(B), V = Int.hornV(bv), M = Int.hornM(bv), lo = Int.hornLow(bv);
+    d.h('Das Horn');
+    d.p('Der Graph von $f(x)=\\dfrac{1}{x}$ dreht sich zwischen $1$ und $b$ um die $x$-Achse. Der Körper heisst Gabriels Horn oder Torricellis Trompete. Hier ist $b=' + B + '$.');
+    d.h('Volumen bis $b$');
+    d.p('Eine dünne Scheibe an der Stelle $x$ hat den Radius $\\dfrac{1}{x}$ und das Volumen $\\pi\\cdot\\dfrac{1}{x^{2}}\\,dx$. Eine Stammfunktion von $\\dfrac{1}{x^{2}}$ ist $-\\dfrac{1}{x}$.');
+    d.e('V(b)=\\pi\\int_{1}^{b}\\frac{1}{x^{2}}\\,dx');
+    d.e('V(b)=\\pi\\cdot\\Big[-\\frac{1}{x}\\Big]_{1}^{b}=\\pi\\cdot\\left(1-\\frac{1}{b}\\right)');
+    d.e('\\pi\\cdot\\left(1-\\frac{1}{' + B + '}\\right)\\approx ' + nv(V));
+    d.h('Volumen des unendlich langen Horns');
+    d.p('Wächst $b$ über jede Grenze, so geht $\\dfrac{1}{b}$ gegen $0$. Das Volumen nähert sich einem festen Wert:');
+    d.e('V=\\lim_{b\\to\\infty}\\pi\\cdot\\left(1-\\frac{1}{b}\\right)=\\pi');
+    d.e('\\pi\\approx ' + nv(Math.PI));
+    d.p('Ein Integral mit der Grenze $\\infty$ heisst uneigentliches Integral. Es hat einen Wert, wenn dieser Grenzwert existiert.');
+    d.h('Mantelfläche bis $b$');
+    d.p('Ein schmales Band an der Stelle $x$ hat den Umfang $2\\pi\\cdot f(x)$. Seine Breite ist das Stück des Graphen über $dx$, also $\\sqrt{1+f\'(x)^{2}}\\,dx$. Hier ist $f\'(x)=-\\dfrac{1}{x^{2}}$.');
+    d.e('M(b)=2\\pi\\int_{1}^{b}\\frac{1}{x}\\cdot\\sqrt{1+\\frac{1}{x^{4}}}\\,dx');
+    d.p('Die Wurzel ist überall grösser als $1$. Lässt man sie weg, wird das Integral kleiner und lässt sich berechnen, denn $\\ln(x)$ ist eine Stammfunktion von $\\dfrac{1}{x}$:');
+    d.e('M(b)>2\\pi\\int_{1}^{b}\\frac{1}{x}\\,dx=2\\pi\\cdot\\ln(b)');
+    d.e('2\\pi\\cdot\\ln(' + B + ')\\approx ' + nv(lo));
+    d.p('Der Wert der Mantelfläche selbst wird hier numerisch berechnet. Er liegt darüber:');
+    d.e('M(' + B + ')\\approx ' + nv(M));
+    d.h('Mantelfläche des unendlich langen Horns');
+    d.p('$\\ln(b)$ wächst mit $b$ über jede Grenze, langsam, aber ohne Ende. Dann wächst auch $M(b)$ über jede Grenze: Die Mantelfläche ist unendlich gross.');
+    d.res('Volumen $\\pi\\approx ' + nv(Math.PI) + '$ (endlich), Mantelfläche unendlich gross');
+    d.note('Das Horn fasst nur $\\pi$ Volumeneinheiten Farbe, und doch reicht keine Farbmenge, um seine Fläche mit einer Schicht fester Dicke zu streichen. Ein Widerspruch ist das nicht: Das Horn wird beliebig eng, eine Schicht fester Dicke hat darin irgendwann keinen Platz mehr.');
+    return d;
+  }
+
+  Object.assign(Int, { sumDoc, defDoc, antiDoc, hsDoc, areaDoc, rotDoc, piDoc, piNums, subDoc, subFn, hornDoc, hornB, INT_RULES: RULES });
 })();
