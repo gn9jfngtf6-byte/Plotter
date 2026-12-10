@@ -1784,6 +1784,7 @@ function draw() {
 }
 function drawFrame() {
   const { w, h } = setupCanvas();
+  { const pa = typeof PrfHost !== 'undefined' ? PrfHost.cur() : null; if (document.body) document.body.classList.toggle('prf-on', !!pa); if (pa) { PrfHost.draw(w, h); return; } }   // Beweis im Bild als Ansicht eines Themas (132b_beweise.js): der Gastgeber zeichnet
   if (typeof td3dActive === 'function' && td3dActive()) { td3dDraw(w, h); return; } // 3D-Raum (30_3d_ui.js)
   if (typeof algActive === 'function' && algActive()) { if (typeof lblEnd === 'function') lblEnd(); algDraw(w, h); return; } // Algebra (34_alg_ui.js): setzt Formeln aus Einzelteilen und ordnet die Felder selbst, daher ohne Aufsicht über die Beschriftungen
   if (typeof statActive === 'function' && statActive()) { statDraw(w, h); return; } // Wahrscheinlichkeit und Statistik (42_stat_ui.js)

@@ -803,7 +803,7 @@ DIF_SCENES.stb = difSceneStb;
 
 function difBuildScene(W, H, C) {
   const S = difScene(), fn = DIF_SCENES[C.view];
-  if (fn && C.F) fn(S, W, H, C);
+  if (fn && (C.F || C.view === 'prod')) fn(S, W, H, C);
   return S;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { difBuildScene, DIF_SCENES, difAutoY, difClip, difCurve, difFrame, difScene };

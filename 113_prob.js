@@ -689,7 +689,7 @@ const PB_SCENES = { data: pbSceneData, tree: pbSceneTree, bin: pbSceneBin, ev: p
 function pbBuildScene(W, H, C) { const S = linScene(), fn = PB_SCENES[C.view]; if (fn) fn(S, W, H, C); return S; }
 
 // ═════════════ Oberfläche ═════════════
-const PB_VIEWS = [['data', 'Datenanalyse: Kennwerte und Diagramme'], ['tree', 'Baumdiagramm und Pfadregeln'], ['bin', 'Binomialverteilung'], ['poi', 'Poissonverteilung'], ['ev', 'Erwartungswert und faire Spiele'], ['norm', 'Normalverteilung: Grenzen, σ und Prozent'], ['lim', 'Grenzwerte: Binomial → Poisson und → Normal'], ['test', 'Hypothesentest']];
+const PB_VIEWS = [['data', 'Datenanalyse: Kennwerte und Diagramme'], ['tree', 'Baumdiagramm und Pfadregeln'], ['bby', 'Beweis des Satzes von Bayes'], ['bin', 'Binomialverteilung'], ['poi', 'Poissonverteilung'], ['ev', 'Erwartungswert und faire Spiele'], ['norm', 'Normalverteilung: Grenzen, σ und Prozent'], ['lim', 'Grenzwerte: Binomial → Poisson und → Normal'], ['test', 'Hypothesentest']];
 const PB_DESC = {
   data: ['Ziehe die {{Datenpunkte|d}} oder tippe links eine Liste ein: {{Mittelwert|mean}} und {{Median|med}} wandern mit, der {{Boxplot|box}} zeigt die {{Quartile|q}}. Wie stark zieht ein Ausreisser den Mittelwert, wie wenig den Median?', 'Lagemasse: Mittelwert (Summe durch Anzahl), Median (Wert in der Mitte der geordneten Liste), Modus (häufigster Wert). Streumasse: Spannweite, Quartilsabstand Q₃ − Q₁ und Standardabweichung. Diagramme: Punkt-, Säulen-, Kreisdiagramm, Histogramm (Klassen) und Boxplot.'],
   tree: ['Stelle links die Kugeln in der Urne, die Anzahl Züge und das Ereignis ein: Die {{Pfade des Ereignisses|ev}} werden grün. Längs eines {{Pfades|path}} wird multipliziert, die grünen Pfade werden addiert («▶ Pfade nacheinander zeigen» macht das Schritt für Schritt).', 'Mehrstufige Zufallsexperimente zeichnet man als Baumdiagramm. 1. Pfadregel: Wahrscheinlichkeiten entlang eines Pfades multiplizieren. 2. Pfadregel: Wahrscheinlichkeiten aller Pfade eines Ereignisses addieren. Ohne Zurücklegen ändern sich die Wahrscheinlichkeiten von Stufe zu Stufe.'],
@@ -788,6 +788,7 @@ function pbCardDoc() {
 const pbKeyOf = () => JSON.stringify(PB_KEYS.filter(k => k !== 'show').map(k => PB[k]));
 function pbCardSoon() { clearTimeout(PB.cardT); PB.cardT = setTimeout(pbCardRender, 40); }
 function pbCardRender() {
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
   const show = probActive() && PB.show.card;
   if (probActive()) card.style.display = show ? 'flex' : 'none';
@@ -895,6 +896,7 @@ function pbRefreshUI() {
   const ui = PB.ui; if (!ui) return;
   const v = PB.view;
   ui.sel.value = v;
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel('prob', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
   const dd = PB_DESC[v]; ui.desc.replaceChildren(difEl('div', null, dd[1])); if (typeof envHint === 'function') envHint('prob', dd[0], () => PB.S);
   ui.ex.replaceChildren(Object.assign(difEl('option', null, 'Beispiel wählen …'), { value: '' }));
   PB_EX[v].forEach((e, i) => { const o = difEl('option', null, e[0]); o.value = String(i); ui.ex.appendChild(o); });

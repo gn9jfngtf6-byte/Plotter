@@ -1113,12 +1113,99 @@
       draw(pl, st) { const P = pl.P; pl.grid(1); pl.seg(0, st.val, 13.4, st.val, P.violet, 2.2, st.checked ? [5, 4] : []); if (st.checked) pl.seg(0, st.truth, 13.4, st.truth, P.green, 2); st.T.forEach((v, i) => pl.dot(i + 1, v, P.blue, 5)); } }
   ]);
 
+  // Fraktale: Teile der nächsten Stufen zählen; Dimension einer Bauregel bestimmen
+  const FRF = { koch: { nm: 'die Koch-Kurve', unit: 'Strecken', N: 4, kmax: 3 }, sierp: { nm: 'das Sierpinski-Dreieck', unit: 'Dreiecke', N: 3, kmax: 3 }, carpet: { nm: 'den Sierpinski-Teppich', unit: 'Quadrate', N: 8, kmax: 2 }, dragon: { nm: 'die Drachenkurve', unit: 'Strecken', N: 2, kmax: 5 } };
+  function frParts(fig, k) {                                            // Teile der Stufe k: Strecken als [a, b], Dreiecke und Quadrate als Eckenliste
+    if (fig === 'koch') { let P = [[0, 0], [1, 0]]; for (let j = 0; j < k; j++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = (b[0] - a[0]) / 3, dy = (b[1] - a[1]) / 3, p1 = [a[0] + dx, a[1] + dy], p2 = [a[0] + 2 * dx, a[1] + 2 * dy], q = [p1[0] + dx / 2 - dy * Math.sqrt(3) / 2, p1[1] + dy / 2 + dx * Math.sqrt(3) / 2]; Q.push(p1, q, p2, b); } P = Q; } return { segs: P.slice(1).map((b, i) => [P[i], b]) }; }
+    if (fig === 'dragon') { let P = [[0, 0], [1, 0]]; for (let j = 0; j < k; j++) { const Q = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], dx = (b[0] - a[0]) / 2, dy = (b[1] - a[1]) / 2; Q.push(i % 2 ? [a[0] + dx - dy, a[1] + dy + dx] : [a[0] + dx + dy, a[1] + dy - dx], b); } P = Q; } return { segs: P.slice(1).map((b, i) => [P[i], b]) }; }
+    if (fig === 'sierp') { let T = [[[0, 0], [1, 0], [0.5, Math.sqrt(3) / 2]]]; for (let j = 0; j < k; j++) T = [].concat.apply([], T.map(t => { const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], ab = m(t[0], t[1]), bc = m(t[1], t[2]), ca = m(t[2], t[0]); return [[t[0], ab, ca], [ab, t[1], bc], [ca, bc, t[2]]]; })); return { polys: T }; }
+    let S = [[0, 0, 1]]; for (let j = 0; j < k; j++) S = [].concat.apply([], S.map(q => { const o = [], t = q[2] / 3; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== 1 || b !== 1) o.push([q[0] + a * t, q[1] + b * t, t]); return o; }));
+    return { polys: S.map(q => [[q[0], q[1]], [q[0] + q[2], q[1]], [q[0] + q[2], q[1] + q[2]], [q[0], q[1] + q[2]]]) };
+  }
+  GAMES.frac = { name: 'Fraktal-Zähler', kind: 'choose', sub: st => 'Hier siehst du ' + st.nm + ' in Stufe ' + st.stg + '. Wie viele ' + st.unit + ' hat die Figur in Stufe ' + (st.stg + st.stp) + '?',
+    make(n) {
+      const fig = pick(n <= 2 ? ['koch', 'sierp'] : ['koch', 'sierp', 'carpet', 'dragon']), F = FRF[fig], stg = ri(0, Math.min(F.kmax, n <= 3 ? 1 : 2)), stp = n <= 4 ? 1 : pick([1, 2]), N = F.N;
+      const ok = Math.pow(N, stg + stp), cand = [Math.pow(N, stg) * 2, Math.pow(N, stg) + N, Math.pow(N, stg + stp + 1), ok + N, ok - N, Math.pow(N + 1, stg + stp), (stg + stp) * N, ok * 2].filter(v => v > 0 && v !== ok);
+      const o = options(String(ok), shuffle(cand).map(String).filter((v, i, a) => a.indexOf(v) === i));
+      return Object.assign({ n, fig, stg, stp, nm: F.nm, unit: F.unit, N }, o);
+    },
+    after: st => 'Aus jedem Teil werden ' + st.N + ' neue: Stufe ' + (st.stg + st.stp) + ' hat ' + st.N + '^' + (st.stg + st.stp) + ' = ' + Math.pow(st.N, st.stg + st.stp) + ' ' + st.unit + '.',
+    draw(pl, st) {
+      const P = pl.P, W = pl.W, H = pl.H, R = frParts(st.fig, st.stg), win = st.fig === 'dragon' ? [-0.55, 1.4, -0.85, 0.55] : st.fig === 'koch' ? [-0.1, 1.1, -0.25, 0.55] : [-0.1, 1.1, -0.08, 1.02];
+      const sx = (win[1] - win[0]) / W, sy = (win[3] - win[2]) / H, s = Math.max(sx, sy), cx = (win[0] + win[1]) / 2, cy = (win[2] + win[3]) / 2;
+      const q = plot(pl.cx.canvas, [cx - W * s / 2, cx + W * s / 2, cy - H * s / 2, cy + H * s / 2]);
+      if (R.segs) R.segs.forEach(g => q.seg(g[0][0], g[0][1], g[1][0], g[1][1], st.fig === 'dragon' ? P.red : P.blue, 2.6));
+      else R.polys.forEach(p => q.poly(p, st.fig === 'carpet' ? 'rgba(139,92,246,.55)' : P.fill, st.fig === 'carpet' ? P.violet : P.blue, 1.4));
+    } };
+  addModes('frac', [
+    { kind: 'choose', sub: st => 'Jedes Quadrat wird in ' + st.sq + ' × ' + st.sq + ' Teile zerlegt, ' + st.N + ' davon bleiben (links Stufe 1, rechts Stufe 2). Welche fraktale Dimension hat die Grenzfigur?',
+      make(n) {
+        for (let t = 0; t < 200; t++) {
+          const s = pick(n <= 3 ? [2, 3] : [2, 3, 4]), N = ri(2, s * s - 1), D = Math.log(N) / Math.log(s), cells = shuffle(Array.from({ length: s * s }, (_, i) => i)).slice(0, N).sort((a, b) => a - b);
+          const f = v => fmt(v, 3), cand = [N / s, Math.log(s) / Math.log(N), Math.log(N) / Math.log(s * s), Math.log(N + 1) / Math.log(s), Math.log(N - 1) / Math.log(s), N / (s * s) * 2].filter(v => isFinite(v) && v > 0).map(f).filter(v => v !== f(D));
+          if (new Set(cand).size < 3) continue;
+          return Object.assign({ n, sq: s, N, D, cells }, options(f(D), cand.filter((v, i, a) => a.indexOf(v) === i)));
+        }
+        return null;
+      },
+      after: st => 'D = log ' + st.N + ' / log ' + st.sq + ' ≈ ' + fmt(st.D, 3) + ': ' + st.N + ' Kopien, jede mit dem Faktor 1/' + st.sq + '.',
+      draw(pl, st) {
+        const P = pl.P, W = pl.W, H = pl.H, side = Math.min(W * 0.4, H * 0.8), y0 = (H - side) / 2, cx = pl.cx, s = st.sq, C = st.cells.map(i => [i % s, Math.floor(i / s)]);
+        const box = (x0, k) => { const c = side / Math.pow(s, k); cx.strokeStyle = P.axis; cx.lineWidth = 1; cx.strokeRect(x0, y0, side, side); cx.fillStyle = 'rgba(139,92,246,.6)';
+          (k === 1 ? C : [].concat.apply([], C.map(a => C.map(b => [a[0] * s + b[0], a[1] * s + b[1]])))).forEach(p => cx.fillRect(x0 + p[0] * c, y0 + p[1] * c, c, c)); };
+        box(W * 0.06, 1); box(W * 0.54, 2);
+      } }
+  ]);
+
+  // Mathematische Muster (tr92): Einmaleins auf dem Kreis (k ↦ m·k modulo N) und Spirograph (Umläufe bis zum Schliessen)
+  const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
+  GAMES.pat = { name: 'Muster-Detektiv', kind: 'choose', sub: st => 'Auf dem Kreis liegen die Zahlen 0 bis ' + (st.pts - 1) + '. Mit welcher Zahl wird ' + st.k + ' beim Faktor ' + st.m + ' verbunden?',
+    make(n) {
+      for (let t = 0; t < 200; t++) {
+        const pts = pick(n <= 2 ? [10, 12] : n <= 5 ? [10, 12, 20, 24] : [24, 30, 36, 50]), m = ri(2, n <= 3 ? 3 : 9), k = ri(1, pts - 1), mk = m * k;
+        if ((n >= 3 && mk < pts) || mk % pts === k) continue;
+        const ok = mk % pts, cand = [mk, (ok + 1) % pts, (ok + pts - 1) % pts, (k + m) % pts, (mk + k) % pts, pts - ok, Math.floor(mk / pts)].filter(v => v !== ok);
+        if (new Set(cand).size < 3) continue;
+        return Object.assign({ n, pts, m, k, mk }, options(String(ok), cand.map(String).filter((v, i, a) => a.indexOf(v) === i)));
+      }
+      return null;
+    },
+    after: st => st.m + ' · ' + st.k + ' = ' + st.mk + (st.mk >= st.pts ? '; modulo ' + st.pts + ' bleibt ' + (st.mk % st.pts) : '') + '.',
+    draw(pl, st) {
+      const P = pl.P, W = pl.W, H = pl.H, s = 1.3, a = W >= H ? s * W / H : s, b = W >= H ? s : s * H / W, q = plot(pl.cx.canvas, [-a, a, -b, b]);
+      const N = st.pts, pt = v => [Math.cos(2 * Math.PI * v / N), Math.sin(2 * Math.PI * v / N)];
+      for (let j = 0; j < N; j++) { const a = pt(j), b = pt((st.m * j) % N); if (j !== (st.m * j) % N && j !== st.k) q.seg(a[0], a[1], b[0], b[1], 'rgba(120,130,150,.35)', 1); }
+      for (let j = 0; j < N; j++) { const a = pt(j); q.dot(a[0], a[1], j === st.k ? P.red : P.blue, j === st.k ? 6 : 3.5); if (N <= 30 || j % 5 === 0) q.text(String(j), q.X(a[0] * 1.13), q.Y(a[1] * 1.13), j === st.k ? P.red : P.txt, 'center', 12, j === st.k); }
+    } };
+  addModes('pat', [
+    { kind: 'choose', sub: st => 'Ein Rad mit dem Radius r = ' + st.r + ' rollt innen in einem Ring mit dem Radius R = ' + st.R + '. Nach wie vielen Umläufen schliesst sich die Kurve?',
+      make(n) {
+        for (let t = 0; t < 200; t++) {
+          const R = ri(3, n <= 3 ? 8 : 16), r = ri(n <= 2 ? 2 : 1, R - 1), g = pgcd(R, r);
+          if (n >= 4 && g === 1 && Math.random() < 0.6) continue;
+          const ok = r / g, cand = [r, R / g, g, R, ok + 1, R - r].filter(v => v > 0 && v !== ok);
+          if (new Set(cand).size < 3) continue;
+          return Object.assign({ n, R, r, g, tn: ok }, options(String(ok), cand.map(String).filter((v, i, a) => a.indexOf(v) === i)));
+        }
+        return null;
+      },
+      after: st => 'ggT(' + st.R + ', ' + st.r + ') = ' + st.g + ': Das Rad läuft ' + st.r + ' : ' + st.g + ' = ' + st.tn + '-mal um, und die Kurve hat ' + st.R + ' : ' + st.g + ' = ' + (st.R / st.g) + ' Zacken.',
+      draw(pl, st) {
+        const P = pl.P, W = pl.W, H = pl.H, a = W / Math.min(W, H) * st.R * 1.08, b = H / Math.min(W, H) * st.R * 1.08, q = plot(pl.cx.canvas, [-a, a, -b, b]);
+        const R = st.R, r = st.r, d = r * 0.75, w = (R - r) / r, T = 2 * Math.PI * r / st.g, pts = [];
+        for (let i = 0; i <= 1600; i++) { const th = T * i / 1600; pts.push([(R - r) * Math.cos(th) + d * Math.cos(w * th), (R - r) * Math.sin(th) - d * Math.sin(w * th)]); }
+        const c = pl.cx; c.beginPath(); c.arc(q.X(0), q.Y(0), q.X(R) - q.X(0), 0, 7); c.strokeStyle = P.axis; c.lineWidth = 1.5; c.stroke();
+        c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(q.X(p[0]), q.Y(p[1])) : c.moveTo(q.X(p[0]), q.Y(p[1])))); c.strokeStyle = P.blue; c.lineWidth = 2; c.stroke();
+        c.beginPath(); c.arc(q.X(R - r), q.Y(0), q.X(r) - q.X(0), 0, 7); c.strokeStyle = P.green || P.red; c.lineWidth = 2; c.stroke();
+      } }
+  ]);
+
   // ───────────────────────── Fenster und Ablauf ─────────────────────────
   const TILE = { intro: 'Funktionen: Einführung', func: 'Funktionen: Werkzeug', lin: 'Lineare Funktionen', quad: 'Quadratische Funktionen', pow: 'Potenz- und Wurzelfunktionen', exp: 'Exponential- und Logarithmusfunktionen',
     trig: 'Trigonometrische Funktionen', inv: 'Umkehrfunktionen', rat: 'Gebrochenrationale Funktionen', grow: 'Wachstumsmodelle', diff: 'Differentialrechnung', int: 'Integralrechnung', seq: 'Folgen und Reihen', set: 'Mengen und Intervalle',
     alg: 'Algebra', cx: 'Komplexe Zahlen', logic: 'Aussagenlogik', geo: 'Geometrie (2D)', sim: 'Ähnlichkeit', '3d': '3D-Raum', vec2: 'Vektoren in der Ebene', stat: 'Wahrscheinlichkeit & Statistik', prob: 'Statistik und Stochastik rechnen',
-    reg: 'Regression und Korrelation', fin: 'Finanzmathematik', invest: 'Investitionsrechnung', lo: 'Lineare Optimierung' };
-  const ORDER = ['intro', 'func', 'lin', 'quad', 'pow', 'exp', 'trig', 'inv', 'rat', 'grow', 'diff', 'int', 'seq', 'set', 'alg', 'cx', 'logic', 'geo', 'sim', '3d', 'vec2', 'stat', 'prob', 'reg', 'fin', 'invest', 'lo'];
+    reg: 'Regression und Korrelation', fin: 'Finanzmathematik', invest: 'Investitionsrechnung', lo: 'Lineare Optimierung', frac: 'Fraktale', pat: 'Mathematische Muster' };
+  const ORDER = ['intro', 'func', 'lin', 'quad', 'pow', 'exp', 'trig', 'inv', 'rat', 'grow', 'diff', 'int', 'seq', 'set', 'alg', 'cx', 'logic', 'geo', 'sim', '3d', 'vec2', 'stat', 'prob', 'reg', 'fin', 'invest', 'lo', 'frac', 'pat'];
   const nameOf = e => (GAMES[e] ? GAMES[e].name : '');
   let ov = null, cv = null, cur = '', spec = null, st = null, openedAt = 0;      // spec: der Aufgabentyp des laufenden Levels
   let LV = {}; try { LV = JSON.parse(lsGet(LS_LV) || '{}') || {}; } catch (e) { LV = {}; }
@@ -1152,7 +1239,7 @@
 `;
     document.head.appendChild(c);
   }
-  // Auswahl «Anderes Spiel» (auch im Fenster der beiden alten Spiele)
+  // Auswahl «Anderes Spiel»
   function moreRow(sel) {
     const r = el('div', 'egg-more'); r.appendChild(el('span', '', 'Spiel zu einer anderen Kachel:')); const s = el('select');
     ORDER.forEach(e => { const o = el('option', '', TILE[e]); o.value = e; o.title = nameOf(e); if (e === sel) o.selected = true; s.appendChild(o); });
@@ -1177,7 +1264,7 @@
   function open(env) {
     const E = eggs(); if (!E || !E.enabled()) return;
     env = env || curEnv(); if (!GAMES[env]) env = 'quad';
-    if (!ov) build(); E.closeGame();
+    if (!ov) build();
     cur = env; if (!ov.classList.contains('open')) openedAt = Date.now(); ov.classList.add('open');
     const m = $('g2-more'); m.innerHTML = ''; m.appendChild(moreRow(env));
     start();

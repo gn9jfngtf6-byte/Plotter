@@ -7,7 +7,7 @@
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «alg»).
 // ═══════════════════════════════════════════════════════════════════
 
-const ALG_MODES = [['expand', 'Ausmultiplizieren'], ['factor', 'Faktorisieren'], ['complete', 'Quadratische Ergänzung'], ['binom', 'Binomischer Lehrsatz'], ['pow', 'Potenzen und Wurzeln'], ['log', 'Logarithmen'], ['frac', 'Bruchterme'], ['eq', 'Gleichungen'], ['sys', 'Gleichungssysteme']];
+const ALG_MODES = [['expand', 'Ausmultiplizieren'], ['bbin1', 'Beweis der ersten binomischen Formel'], ['bbin2', 'Beweis der zweiten binomischen Formel'], ['bbin3', 'Beweis der dritten binomischen Formel'], ['factor', 'Faktorisieren'], ['complete', 'Quadratische Ergänzung'], ['bqe', 'Beweis der quadratischen Ergänzung und der Lösungsformel'], ['binom', 'Binomischer Lehrsatz'], ['pow', 'Potenzen und Wurzeln'], ['log', 'Logarithmen'], ['frac', 'Bruchterme'], ['eq', 'Gleichungen'], ['sys', 'Gleichungssysteme']];
 const ALG_MORE_MODES = ['pow', 'root', 'log', 'frac', 'eq', 'sys'];   // Darstellungen aus 35_alg_more.js
 const ALG_HINTS = {
   binom: 'Gib eine Potenz mit einer Summe aus zwei Gliedern ein, z. B. (a + b)^5 oder (2x − 3)^6.',
@@ -237,6 +237,8 @@ function algChanged(rebuildInput, typing) {
 function algRefresh(setInput) {
   algBuildUI();
   const ui = ALG.ui; if (!ui) { algRecompute(); if (typeof scheduleDraw === 'function') scheduleDraw(); return; }
+  { const ds = $alg('alg-desc');                                                    // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
+    if (typeof PrfHost !== 'undefined' && ds && PrfHost.panel('alg', ALG.mode, { root: ds.parentElement, sel: ui.sel, desc: ds })) { ds.style.display = ''; if (typeof scheduleDraw === 'function') scheduleDraw(); return; } }
   const res = algRecompute();
   if (setInput || (document.activeElement !== ui.inp && ui.inp.getAttribute('data-raw') !== ALG.text)) {
     const more = ALG_MORE_MODES.indexOf(ALG.mode) >= 0 && typeof AlgMore !== 'undefined';
@@ -377,6 +379,7 @@ const algDock = w => (algCardShown() && stCardSide(w) ? stCardW(w, 0.34) : 0);
 const algDockH = (w, h) => (algCardShown() && !stCardSide(w) ? Math.round(h * 0.5) : 0);
 function algCardRender(w, h) {
   const card = $alg('dif-card'), body = $alg('dif-card-body'); if (!card || !body) return;
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte
   const show = algCardShown();
   if (algActive()) card.style.display = show ? 'flex' : 'none';
   if (!show) return;

@@ -8,8 +8,8 @@
 // im TikZ-Export werden sie unverändert zu Mathematik ($\displaystyle …$).
 // Treffer-Flächen (S.hits) dienen dem Überfahren/Anklicken in 52_fin_ui.js.
 // ═══════════════════════════════════════════════════════════════════
-const FIN_COL = { b: '#2f6fd0', r: '#d9486b', v: '#8a5cd0', g: '#2fa36b', o: '#f08a24' };
-const FIN_TEXCOL = { b: 'blue!70!black', r: 'red!75!black', v: 'violet', g: 'green!50!black', o: 'orange!90!black' };
+const FIN_COL = { b: '#2f6fd0', r: '#d9486b', v: '#8a5cd0', g: '#2fa36b', o: '#f08a24', t: '#13a5a5' };
+const FIN_TEXCOL = { b: 'blue!70!black', r: 'red!75!black', v: 'violet', g: 'green!50!black', o: 'orange!90!black', t: 'teal' };
 
 // ── Rich-Text: Parser ────────────────────────────────────────────────
 const FIN_SYM = { cdot: '·', approx: '≈', le: '≤', ge: '≥', pm: '±', to: '→', dots: '...', ldots: '...', neq: '≠', infty: '∞', times: '×', Rightarrow: '⇒', Leftrightarrow: '⇔', pi: 'π', sigma: 'σ', mu: 'μ', log: 'log', ln: 'ln', div: '÷', cdots: '⋅⋅⋅', Delta: 'Δ', colon: ':', alpha: 'α', beta: 'β', gamma: 'γ', varphi: 'φ', phi: 'φ', theta: 'θ', lambda: 'λ', perp: '⊥', cap: '∩', circ: '∘', varepsilon: 'ε', delta: 'δ', setminus: '∖', infin: '∞', ne: '≠', mapsto: '↦', leftarrow: '←', in: '∈', notin: '∉', subset: '⊂', cup: '∪', emptyset: '∅', leftrightarrow: '↔', Leftarrow: '⇐', mid: '∣', sim: '∼', triangle: '△', parallel: '∥', angle: '∠', neg: '¬', land: '∧', lor: '∨', oplus: '⊕', top: '⊤', bot: '⊥' };
@@ -31,6 +31,7 @@ function finParse(s) {
         { const l0 = out[out.length - 1]; if (l0 && l0.k === 't' && !l0.up && l0.s.length > 1) { const ch = l0.s.slice(-1); l0.s = l0.s.slice(0, -1); out.push({ k: 't', s: ch }); } }   // Hoch-/Tiefstellung gilt nur dem letzten Zeichen
         const last = out[out.length - 1];
         if (last && (last.k === 'sum')) { last[key === 'sup' ? 'hi' : 'lo'] = arg; continue; }
+        if (last && last.k === 'ovb' && key === 'sup' && !last.lab) { last.lab = arg; continue; }   // \overbrace{…}^{…}
         if (last && last.k === 'ss' && !last[key]) { last[key] = arg; continue; }
         out.push({ k: 'ss', b: last ? [out.pop()] : [], sup: key === 'sup' ? arg : null, sub: key === 'sub' ? arg : null });
         continue;
@@ -44,6 +45,9 @@ function finParse(s) {
         else if (n === 'col') { const cc = group(), body = group(); out.push({ k: 'col', c: cc[0] ? cc[0].s : 'b', b: body }); }
         else if (n === 'text') { const g = group(); out.push({ k: 't', s: g.map(x => x.s || '').join(''), up: true }); }
         else if (n === 'overline' || n === 'bar') out.push({ k: 'ovl', b: group() });
+        else if (n === 'overbrace') out.push({ k: 'ovb', b: group(), lab: null });
+        else if (n === 'mk') { const id = group().map(x => x.s || '').join(''); out.push({ k: 'mk', id, b: group() }); }   // \mk{id}{…}: Stelle merken (Zeigen/Klicken auf einen Teil der Formel)
+        else if (n === 'limits') { const l = out[out.length - 1]; if (l && l.k === 't' && l.s === '\u2009' && out[out.length - 2] && out[out.length - 2].s === 'lim') { out.pop(); out.pop(); out.push({ k: 'sum', op: 'lim', hi: null, lo: null }); } }   // \lim\limits_{…}: Grenze darunter
         else if (n === 'hat') out.push({ k: 'ovl', b: group(), hat: true });
         else if (n === 'vec') out.push({ k: 'ovl', b: group(), vec: true });
         else if (n === 'sqrt') { let idx = null; if (s[i] === '[') { i++; let t = ''; while (i < s.length && s[i] !== ']') t += s[i++]; i++; idx = finParse(t); } out.push({ k: 'sqrt', b: group(), idx }); }
@@ -100,8 +104,8 @@ const FIN_ITAL = { K: .07, N: .14, T: .14, V: .22, W: .14, Y: .22, X: .08, Z: .0
 // Letzter Teil «Operand»? (für die Entscheidung binäres/unäres Vorzeichen)
 function finEndsOperand(n) {
   if (n.k === 't') { if (n.up) return true; const s = n.s.replace(/[\s  ]+$/, ''); return !!s && /[A-Za-z0-9α-ω)\].%]/.test(s[s.length - 1]); }
-  if (n.k === 'g' || n.k === 'col') { const c = n.k === 'g' ? n.c : n.b; return c.length ? finEndsOperand(c[c.length - 1]) : false; }
-  return n.k === 'ss' || n.k === 'frac' || n.k === 'sqrt' || n.k === 'lr' || n.k === 'ovl';
+  if (n.k === 'g' || n.k === 'col' || n.k === 'mk') { const c = n.k === 'g' ? n.c : n.b; return c.length ? finEndsOperand(c[c.length - 1]) : false; }
+  return n.k === 'ss' || n.k === 'frac' || n.k === 'sqrt' || n.k === 'lr' || n.k === 'ovl' || n.k === 'ovb';
 }
 function finBox(nodes, size, bold, M, sc) {
   const parts = []; let po = false;
@@ -154,6 +158,7 @@ function finBoxOne(n, size, bold, M, sc, po) {
     } };
   }
   if (n.k === 'g') return finBox(n.c, size, bold, M, sc);
+  if (n.k === 'mk') { const bx = finBox(n.b, size, bold, M, sc); return { w: bx.w, a: bx.a, d: bx.d, draw(x, y, c) { if (FIN_MK_REC) FIN_MK_REC.push({ id: n.id, x, y, w: bx.w, a: bx.a, d: bx.d }); bx.draw(x, y, c); } }; }
   if (n.k === 'col') { const bx = finBox(n.b, size, bold, M, sc), cc = FIN_COL[n.c] || n.c; return { w: bx.w, a: bx.a, d: bx.d, draw(x, y) { bx.draw(x, y, cc); } }; }
   if (n.k === 'ss') {
     const b = finBox(n.b, size, bold, M, sc), sp = n.sup ? finBox(n.sup, size * 0.7, bold, M, true) : null, sb = n.sub ? finBox(n.sub, size * 0.7, bold, M, true) : null;
@@ -204,6 +209,22 @@ function finBoxOne(n, size, bold, M, sc, po) {
     return { w: wl + b.w + wr , a: Math.max(b.a, ax + half), d: Math.max(b.d, half - ax), draw(x, y, c) {
       dr(cm[n.l] || n.l, x, y, c); b.draw(x + wl, y, c); dr(cm[n.r] || n.r, x + wl + b.w, y, c); } };
   }
+  if (n.k === 'sum' && n.op) {                         // \lim\limits_{…}: Operatorname, Grenze darunter
+    const t = finBoxOne({ k: 't', s: n.op, up: true }, size, bold, M, sc, false), gap = 0.1 * m;
+    const lo = n.lo ? finBox(n.lo, size * 0.7, bold, M, true) : null, w = Math.max(t.w, lo ? lo.w : 0) + m * 0.17;
+    return { w, a: t.a, d: Math.max(t.d, lo ? t.d + gap + lo.a + lo.d : 0), draw(x, y, c) {
+      t.draw(x + (w - m * 0.17 - t.w) / 2, y, c); if (lo) lo.draw(x + (w - m * 0.17 - lo.w) / 2, y + t.d + gap + lo.a, c); } };
+  }
+  if (n.k === 'ovb') {                                 // \overbrace{…}^{…}: geschweifte Klammer über dem Inhalt, Beschriftung darüber
+    const b = finBox(n.b, size, bold, M, sc), lab = n.lab ? finBox(n.lab, size * 0.7, bold, M, true) : null, bh = m * 0.32, t = Math.max(1, m * 0.05);
+    return { w: b.w, a: b.a + bh + m * 0.08 + (lab ? lab.a + lab.d + m * 0.06 : 0), d: b.d, draw(x, y, c) {
+      b.draw(x, y, c);
+      const y0 = y - b.a - m * 0.06, y1 = y0 - bh, xm = x + b.w / 2, r = Math.min(bh / 2, b.w / 6);
+      ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = t; ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo(x + t, y0); ctx.quadraticCurveTo(x + t, y0 - bh / 2, x + t + r, y0 - bh / 2); ctx.lineTo(xm - r, y0 - bh / 2); ctx.quadraticCurveTo(xm, y0 - bh / 2, xm, y1);
+      ctx.quadraticCurveTo(xm, y0 - bh / 2, xm + r, y0 - bh / 2); ctx.lineTo(x + b.w - t - r, y0 - bh / 2); ctx.quadraticCurveTo(x + b.w - t, y0 - bh / 2, x + b.w - t, y0); ctx.stroke(); ctx.restore();
+      if (lab) lab.draw(xm - lab.w / 2, y1 - m * 0.06 - lab.d, c); } };
+  }
   if (n.k === 'sum' && n.int) {                        // Integralzeichen (KaTeX_Size2): Grenzen rechts, oben und unten
     const gw = 0.56 * m, ga = 1.2 * m, gd = 0.75 * m, gap = 0.1 * m;
     const hi = n.hi ? finBox(n.hi, size * 0.7, bold, M, true) : null, lo = n.lo ? finBox(n.lo, size * 0.7, bold, M, true) : null;
@@ -235,6 +256,13 @@ function finLoadFonts() {
     Promise.all(L.map(f => document.fonts.load(f, 'x(∑1').catch(() => []))).then(() => { if (typeof scheduleDraw === 'function') scheduleDraw(); });
   } catch (e) {}
 }
+// Gemerkte Stellen \mk{id}{…} eines Rich-Texts: Lage relativ zum linken Rand und zur Grundlinie (zeichnet unsichtbar, nur zum Messen)
+let FIN_MK_REC = null;
+function finRichMarks(s, size, bold) {
+  const b = finBox(finParse(s), size, bold, finMeasure); FIN_MK_REC = [];
+  try { if (typeof ctx !== 'undefined' && ctx && ctx.save) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); b.draw(0, 0, '#000'); ctx.restore(); } } catch (e) {}
+  const r = FIN_MK_REC; FIN_MK_REC = null; return { w: b.w, a: b.a, d: b.d, marks: r };
+}
 // Rich-Text messen: {w, a, d}
 function finRichSize(s, size, bold) { const b = finBox(finParse(s), size, bold, finMeasure); return { w: b.w, a: b.a, d: b.d, h: b.a + b.d }; }
 // Zeichnen (p: Szenenteil mit s, x, y, size, col, al, bold); colFn wandelt Farbtoken in Farbe
@@ -257,9 +285,10 @@ function finTexBinom(o) {                              // \binom{a}{b} → {a \c
   return out;
 }
 function finRichTex(s) {
-  let o = finTexBinom(String(s)).replace(/\\text\{([^{}]*)\}/g, (m, c) => '\\text{' + finTrText(c).replace(/°/g, '\\textdegree{}') + '}');
+  let o = finTexBinom(String(s).replace(/\\mk\{[^{}]*\}/g, '')).replace(/\\text\{([^{}]*)\}/g, (m, c) => '\\text{' + finTrText(c).replace(/°/g, '\\textdegree{}') + '}');
   o = o.replace(/\\col\{([a-z])\}/g, (m, c) => '\\textcolor{' + (FIN_TEXCOL[c] || 'black') + '}');
   o = o.replace(/′/g, "'").replace(/\u2009/g, '\\,').replace(/−/g, '-').replace(/≈/g, '\\approx ').replace(/·/g, '\\cdot ').replace(/°/g, '^{\\circ}').replace(/✓/g, '\\checkmark ').replace(/✗/g, '\\times ');
+  o = o.replace(/[①②③④]/g, c => '\\text{\\textcircled{\\scriptsize ' + ('①②③④'.indexOf(c) + 1) + '}}');   // Kreisziffern für pdflatex
   return '$\\displaystyle ' + o + '$';
 }
 

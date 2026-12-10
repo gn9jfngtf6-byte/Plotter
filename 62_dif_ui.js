@@ -8,7 +8,7 @@
 // TikZ-Export. Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «diff»).
 // ═══════════════════════════════════════════════════════════════════
 
-const DIF_VIEWS = [['lim', 'Grenzwerte von Funktionen'], ['tan', 'Sekante → Tangente'], ['gr', 'Graphisches Ableiten'], ['rg', 'Ableiten mit Regeln'], ['kd', 'Kurvendiskussion'], ['ext', 'Extremwertprobleme'], ['stb', 'Polynom aus Bedingungen']];
+const DIF_VIEWS = [['lim', 'Grenzwerte von Funktionen'], ['tan', 'Sekante → Tangente'], ['gr', 'Graphisches Ableiten'], ['rg', 'Ableiten mit Regeln'], ['bsq', 'Beweis der Ableitung von x²'], ['prod', 'Beweis der Produktregel'], ['bsl', 'Beweis des Grenzwerts sin(h)/h'], ['bsn', 'Beweis der Ableitung des Sinus'], ['kd', 'Kurvendiskussion'], ['ext', 'Extremwertprobleme'], ['stb', 'Polynom aus Bedingungen']];
 const DIF_DESC = {
   lim: ['Ziehe den {{orangen|hl}} oder {{blauen Punkt|hr}} gegen die Stelle {{a|x0,a}} (oder drücke «▶ h → 0»): Die Funktionswerte von links und rechts nähern sich dem {{Grenzwert|L}}. Wähle «x → ±∞», um das Verhalten für grosse x und die waagrechte Asymptote zu sehen.', 'Der Grenzwert lim f(x) für x → a ist die Zahl, der sich f(x) beliebig nähert, wenn x von links und von rechts gegen a geht – auch wenn f an der Stelle a selbst nicht definiert ist. Ergibt das Einsetzen 0/0, kürzt man zuerst den gemeinsamen Faktor. Für x → ±∞ entscheiden die höchsten Potenzen.'],
   ext: ['Wähle eine Situation und ziehe den {{Punkt|ex}} auf der {{Zielfunktion|Z}} (oder ändere x): Das {{Bild|pic}} zeigt die Figur zur Variablen {{x|x}}. Wo die {{Tangente|tan}} waagrecht wird, liegt das {{Optimum|opt}}. «▶ x durchlaufen lassen» fährt alle Möglichkeiten ab und zeichnet dabei die Zielfunktion.', 'Extremwertprobleme löst man in fünf Schritten: Variable wählen, Nebenbedingung aufstellen, Zielfunktion mit nur einer Variablen und Definitionsbereich angeben, Ableitung null setzen, Art des Extremums prüfen und das Ergebnis deuten.'],
@@ -16,6 +16,7 @@ const DIF_DESC = {
   tan: ['Ziehe {{Q|Q}} langsam zu {{P|P}} (oder drücke «▶ h → 0»): Die {{Sekante|sec}} durch P und Q dreht sich in die {{Tangente|tan}}, ihre Steigung {{m_s = Δy/h|ms,dy,h}} nähert sich der Ableitung f′(x₀). Mit {{P|P}} wechselst du die Stelle x₀.', 'Der Punkt P liegt fest auf dem Graphen, der Punkt Q wandert. Die Sekante durch P und Q hat die Steigung ms = Δy / h.'],
   gr: ['Ziehe den {{Punkt|x0}} entlang von {{f|f}} oder lass die Tangente wandern: Die Steigung der {{Tangente|tan}} oben ist die Höhe des Punktes auf {{f′|fp}} unten. An {{Hoch-, Tief- und Wendepunkten|mk}} rastet der Punkt ein, und die Animation wartet, bis du «▶ weiter» drückst.', 'Oben der Graph von f, unten der Graph der Ableitung f′. Ziehe den Punkt: Die Höhe des unteren Punktes ist die Steigung der Tangente oben. Der Ausschnitt richtet sich nach den Nullstellen, Extrem- und Wendepunkten. Ziehen im Bild verschiebt ihn, Mausrad oder zwei Finger zoomen, ein Klick setzt die Stelle; «⟲ Ausschnitt» stellt ihn wieder her.'],
   rg: ['Gib eine Funktion ein und ziehe den {{Punkt P|x0}} auf dem {{Graphen|f}}: Rechts wird f′(x) mit den Ableitungsregeln berechnet, daraus die Steigung und die Gleichung der {{Tangente|tan}} in P (optional auch {{Normale|nor}} und {{f′|fp}}).', 'Die Ableitung wird Schritt für Schritt mit den Ableitungsregeln berechnet. Danach folgen Tangente und Normale im Punkt P.'],
+  prod: ['Klicke auf eine Zeile der {{Rechnung|calc}} oder auf eine Fläche im Bild: Das Bild hebt die Fläche hervor, um die es in dieser Zeile geht – das {{blaue Rechteck f(x)·g(x)|pA}}, das {{ganze Rechteck|pB}}, den {{grünen Streifen ①|p1}}, den {{orangen Streifen ②|p2}} oder die {{Ecke oben rechts|pC}}. Darunter steht, was die Zeile im Bild bedeutet.', 'Das Produkt f(x)·g(x) ist die Fläche eines Rechtecks. Geht x zu x + h, kommen oben und rechts zwei Streifen dazu. Teilt man die Zunahme durch h und lässt h gegen 0 gehen, bleibt f(x)·g′(x) + f′(x)·g(x). Die Ecke oben rechts ist in beiden Richtungen klein und fällt weg.'],
   kd: ['Gib eine Funktion ein oder wähle ein Beispiel: Am {{Graphen|f}} sind {{Nullstellen|N}}, {{Extrempunkte|ext}} und {{Wendepunkte|W}} markiert, rechts stehen alle Ergebnisse. Der Rechenweg zeigt Schritt für Schritt, wie man sie findet.', 'Alle Eigenschaften des Graphen: Symmetrie, Nullstellen, Extrempunkte, Wendepunkte, Monotonie und Krümmung.']
 };
 const DIF_EX = [['x^2', 'x²'], ['x^3-3*x', 'x³ − 3x'], ['x^3-6*x^2+9*x', 'x³ − 6x² + 9x'], ['x^4/4-2*x^2', 'x⁴/4 − 2x²'], ['sin(x)', 'sin(x)'], ['x*exp(x)', 'x · eˣ'], ['1/x', '1/x'], ['sqrt(x)', '√x'], ['abs(x)', '|x| (Knick)'], ['x^2*sin(x)', 'x² · sin(x)']];
@@ -27,7 +28,7 @@ function difSg() { return DIF.h < 0 ? -1 : (DIF.h > 0 ? 1 : (DIF.side < 0 ? -1 :
 function difSetH(h) { h = Math.round(h * 1e6) / 1e6 + 0; if (h !== 0) DIF.side = h < 0 ? -1 : 1; DIF.h = h; }
 const DIF_LIM_EX = [['(x^2-4)/(x-2)', 2, 'a', '(x² − 4)/(x − 2), x → 2'], ['(x^3-8)/(x-2)', 2, 'a', '(x³ − 8)/(x − 2), x → 2'], ['(x^2+x-6)/(x^2-4)', 2, 'a', '(x² + x − 6)/(x² − 4), x → 2'], ['sin(x)/x', 0, 'a', 'sin(x)/x, x → 0'], ['(exp(x)-1)/x', 0, 'a', '(eˣ − 1)/x, x → 0'], ['1/x^2', 0, 'a', '1/x², x → 0 (Polstelle)'], ['abs(x)/x', 0, 'a', '|x|/x, x → 0 (Sprung)'], ['(2*x^2+1)/(x^2-3)', 0, 'inf', '(2x² + 1)/(x² − 3), x → ±∞'], ['(3*x-1)/(x+2)', 0, 'inf', '(3x − 1)/(x + 2), x → ±∞'], ['(x+1)/(x^2+1)', 0, 'inf', '(x + 1)/(x² + 1), x → ±∞'], ['exp(-x)*x', 0, 'inf', 'x·e⁻ˣ, x → ±∞']];
 const DIF_STB_EX = [['Parabel durch drei Punkte', 2, [{ t: 'p', x: 0, y: 1 }, { t: 'p', x: 1, y: 0 }, { t: 'p', x: 3, y: 4 }]], ['Brückenbogen: Scheitel S(0 | 8), Fusspunkt (10 | 0)', 2, [{ t: 'e', x: 0, y: 8 }, { t: 'p', x: 10, y: 0 }]], ['Hochpunkt H(−1 | 4), Extremstelle 1, durch (0 | 2)', 3, [{ t: 'e', x: -1, y: 4 }, { t: 'ex', x: 1, y: 0 }, { t: 'p', x: 0, y: 2 }]], ['Wendepunkt W(1 | 2) mit Steigung −3, durch (0 | 4)', 3, [{ t: 'w', x: 1, y: 2 }, { t: 's', x: 1, y: -3 }, { t: 'p', x: 0, y: 4 }]], ['Sattelpunkt S(0 | 1), durch (1 | 2)', 3, [{ t: 'e', x: 0, y: 1 }, { t: 'wx', x: 0, y: 0 }, { t: 'p', x: 1, y: 2 }]], ['Grad 4: Tiefpunkt (0 | 0), Hochpunkte bei ±2 mit y = 4', 4, [{ t: 'e', x: 0, y: 0 }, { t: 'e', x: 2, y: 4 }, { t: 'ex', x: -2, y: 0 }]]];
-function difDefaults() { return { view: 'tan', raw: 'x^2', sym: '', par: {}, x0: 1, h: 1, lmode: 'a', ek: 'box', ep: [30, 20], ex: 3, sn: 3, sc: DIF_STB_EX[3][2].map(c => Object.assign({}, c)), win: Object.assign({}, DIF_WIN0), show: Object.assign({}, DIF_SHOW0), trace: [] }; }
+function difDefaults() { return { view: 'tan', raw: 'x^2', sym: '', par: {}, x0: 1, h: 1, lmode: 'a', ek: 'box', ep: [30, 20], ex: 3, sn: 3, sc: DIF_STB_EX[3][2].map(c => Object.assign({}, c)), pp: DifProd.def(), win: Object.assign({}, DIF_WIN0), show: Object.assign({}, DIF_SHOW0), trace: [] }; }
 const DIF = Object.assign(difDefaults(), { F: null, K: null, Kkey: '', ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0, cardTitle: '' });
 
 function difActive() { return typeof ENV !== 'undefined' && ENV.cur === 'diff'; }
@@ -130,8 +131,9 @@ function difCardDoc0() {
 function difCardKey() { return [DIF.view, DIF.view === 'lim' ? DIF.lmode : '', DIF.view === 'ext' ? DIF.ek + JSON.stringify(DIF.ep) : '', DIF.view === 'stb' ? DIF.sn + JSON.stringify(DIF.sc) : '', DIF.raw, DIF.view === 'tan' || DIF.view === 'rg' ? DIF.x0 : '', DIF.view === 'tan' ? DIF.show.hGen + ',' + DIF.h : '', DIF.F && !DIF.F.P && (DIF.view === 'gr' || DIF.view === 'kd') ? DIF.win.x0 + ',' + DIF.win.x1 : ''].join('|'); }
 function difCardSoon() { clearTimeout(DIF.cardT); DIF.cardT = setTimeout(difCardRender, 40); }
 function difCardRender() {
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
-  const show = difActive() && DIF.show.card && DIF.F;
+  const show = difActive() && DIF.show.card && DIF.F && DIF.view !== 'prod';   // Beweis der Produktregel: alles im Bild, keine Karte
   if (show || !(typeof vgOn === 'function' && vgOn())) card.style.display = show ? 'flex' : 'none';   // 3D-Vektorgeometrie besitzt die Karte selbst
   if (!show) return;
   const key = difCardKey(); if (key === DIF.cardKey) return;
@@ -145,7 +147,7 @@ function difCardRender() {
 
 // ── Zustand sichern / laden ──
 function difCapture() {
-  return difCopy({ view: DIF.view, raw: DIF.raw, sym: DIF.sym, par: DIF.par, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, side: difSg(), win: DIF.win, show: DIF.show, trace: DIF.trace.slice(-300) });
+  return difCopy({ view: DIF.view, raw: DIF.raw, sym: DIF.sym, par: DIF.par, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, pp: DIF.pp, side: difSg(), win: DIF.win, show: DIF.show, trace: DIF.trace.slice(-300) });
 }
 function difApply(s) {
   DIF.anim = null;                                                       // laufende Animation beenden (Rückgängig, Laden, Zurücksetzen)
@@ -167,11 +169,12 @@ function difApply(s) {
     if (s.show && typeof s.show === 'object') {
       Object.keys(DIF_SHOW0).forEach(k => { if (k in s.show) d.show[k] = typeof DIF_SHOW0[k] === 'boolean' ? !!s.show[k] : (['none', 'mono', 'curv'].indexOf(s.show[k]) >= 0 ? s.show[k] : DIF_SHOW0[k]); });
     }
+    d.pp = DifProd.clean(s.pp);
     if (Array.isArray(s.trace)) d.trace = s.trace.map(Number).filter(isFinite).slice(-300);
   }
   DIF.anim = null; DIF.drag = null;
   DIF.side = s && Number(s.side) < 0 ? -1 : 1;
-  DIF.view = d.view; DIF.x0 = d.x0; DIF.h = d.h; DIF.lmode = d.lmode; DIF.ek = d.ek; DIF.ep = d.ep; DIF.ex = d.ex; DIF.sn = d.sn; DIF.sc = d.sc; DIF.win = d.win; DIF.show = d.show; DIF.trace = d.trace;
+  DIF.view = d.view; DIF.x0 = d.x0; DIF.h = d.h; DIF.lmode = d.lmode; DIF.ek = d.ek; DIF.ep = d.ep; DIF.ex = d.ex; DIF.sn = d.sn; DIF.sc = d.sc; DIF.pp = d.pp; DIF.win = d.win; DIF.show = d.show; DIF.trace = d.trace;
   DIF.par = typeof Par !== 'undefined' ? Par.clean(s && s.par) : {};
   const sym = s && typeof s.sym === 'string' && s.sym.length < 400 && typeof Par !== 'undefined' && Par.names(s.sym).length ? s.sym : '';
   if (sym) difSetInput(sym, true); else difSetFn(d.raw, true);
@@ -182,13 +185,14 @@ function difApply(s) {
 // ── Zeichnen ──
 function difCtx(W, H, exp) {
   const v = DIF.view;
-  return { view: v, F: DIF.F, win: DIF.win, smart: v === 'gr' ? difSmart() : null, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, show: DIF.show, trace: exp ? [] : DIF.trace, K: (v === 'kd' || (v === 'gr' && DIF.show.crit)) ? difKd() : null, exp: !!exp, marks: v === 'gr' ? difGrMarks() : [],
+  const sm = v === 'prod' && !exp && ((typeof beamMode !== 'undefined' && beamMode) || W < 640);   // Beweis der Produktregel: im Beamer und auf dem Handy scrollen
+  return { view: v, beam: v === 'prod' && typeof beamMode !== 'undefined' && !!beamMode, scrollMode: sm, scroll: sm ? DIF.prodScroll || 0 : 0, follow: sm && DIF.pp.st !== DIF._plast, F: DIF.F, win: DIF.win, smart: v === 'gr' ? difSmart() : null, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, pp: DIF.pp, show: DIF.show, trace: exp ? [] : DIF.trace, K: (v === 'kd' || (v === 'gr' && DIF.show.crit)) ? difKd() : null, exp: !!exp, marks: v === 'gr' ? difGrMarks() : [],
     reveal: !exp && DIF.anim && DIF.anim.walk ? [DIF.anim.start, DIF.x0] : null, extRev: !exp && DIF.anim && DIF.anim.ext && DIF.anim.ph === 0 ? DIF.ex : null,
     fs: exp ? exp.fs : stSceneFs(W, H, 46) };
 }
-function difDock(w) { return DIF.show.card && DIF.F && stCardSide(w) ? stCardW(w, 0.36) : 0; }
+function difDock(w) { return DIF.view !== 'prod' && DIF.show.card && DIF.F && stCardSide(w) ? stCardW(w, 0.36) : 0; }
 // schmale Fenster (Handy hochkant): Karte als untere Hälfte, das Bild liegt darüber
-function difDockH(w, h) { return DIF.show.card && DIF.F && !stCardSide(w) ? Math.round(h * 0.5) : 0; }
+function difDockH(w, h) { return DIF.view !== 'prod' && DIF.show.card && DIF.F && !stCardSide(w) ? Math.round(h * 0.5) : 0; }
 function difLayoutCard(w, h) {
   const card = $dif('dif-card'); if (!card) return;
   const dock = difDock(w), dh = difDockH(w, h);
@@ -202,24 +206,27 @@ function difDraw(w, h) {
   try { if (typeof clearMathLabelOverlay === 'function') clearMathLabelOverlay(); } catch (e) {}
   difLayoutCard(w, h); difCardRender();
   const W = w - difDock(w), Hs = h - difDockH(w, h);
-  if (!DIF.F) {
+  if (!DIF.F && DIF.view !== 'prod') {
     ctx.font = '600 ' + bf(15) + 'px -apple-system,system-ui,sans-serif'; ctx.fillStyle = P.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(statTr('Gib links eine Funktion f(x) ein und drücke «Übernehmen».'), W / 2, Hs / 2);
     DIF.S = null; return;
   }
   const S = stSoloBuild(difBuildScene, W, Hs, difCtx(W, Hs), 'dif|' + DIF.view + '|' + JSON.stringify(DIF.show), W < w || Hs < h);   // Karte offen: nur Bild (41_stat_draw.js)
-  DIF.S = S; statPaint(S, W, Hs);
+  if (DIF.view === 'prod' && DIF._pbeam !== (typeof beamMode !== 'undefined' && !!beamMode)) setTimeout(difRefreshUI, 0);   // Beamer umgeschaltet: Überschrift anpassen
+  DIF.S = S; if (DIF.view === 'prod') { DIF._plast = DIF.pp.st; if (S.prodNewScroll !== undefined) DIF.prodScroll = S.prodNewScroll; }   // gewählte Zeile wurde ins Blickfeld geschoben
+  statPaint(S, W, Hs);
   if (typeof drawLaserPointer === 'function') drawLaserPointer();
 }
 
 // ── LaTeX ──
 function difLatex() {
   const view = DIF.view, W = 760, H = view === 'gr' ? 620 : view === 'tan' || view === 'ext' || view === 'lim' ? 520 : 460;
-  if (!DIF.F) return '% Zuerst eine Funktion eingeben.';
+  if (!DIF.F && view !== 'prod') return '% Zuerst eine Funktion eingeben.';
   const S = difBuildScene(W, H, difCtx(W, H, { fs: 11 }));
   return stSceneTex(S, W, H, (DIF_VIEWS.find(q => q[0] === view) || [0, ''])[1], 11);
 }
 function difCardLatex() {
+  if (DIF.view === 'prod') return DifProd.calcTex();
   const r = difCardDoc(); if (!r || !r.d) return '% Für diese Ansicht gibt es keinen Rechenweg.';
   return '% ' + r.t + ' aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}\n' + Dif.docTex(r.d);
 }
@@ -298,7 +305,9 @@ function difRefreshUI() {
   const ui = DIF.ui; if (!ui) return;
   const v = DIF.view, sh = DIF.show;
   ui.sel.value = v;
-  const d = DIF_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('diff', d[0], () => DIF.S);   // Hinweis als Überschrift über dem Bild
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel('diff', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
+  const d = DIF_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); DIF._pbeam = typeof beamMode !== 'undefined' && !!beamMode;
+  if (typeof envHint === 'function') envHint('diff', v === 'prod' && DIF._pbeam ? '' : d[0], () => DIF.S);   // Beweis im Beamer: keine Anleitung über dem Bild (die Lehrperson erklärt)   // Hinweis als Überschrift über dem Bild
   ui.params.replaceChildren(); ui.params._sync = [];   // Regler, die denselben Wert wie ein Zahlfeld zeigen, gleichen sich hier ab
   const P = ui.params;
   const check = (label, get, set, after) => {
@@ -326,7 +335,7 @@ function difRefreshUI() {
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
 
   // Eigene Situation statt Funktionseingabe (Extremwertprobleme, Polynom aus Bedingungen); eigene Beispiele bei den Grenzwerten
-  { const own = v === 'ext' || v === 'stb', inp = $dif('diffquot-fn-input'), row = inp && inp.parentNode, head = row && row.previousElementSibling;
+  { const own = v === 'ext' || v === 'stb' || v === 'prod', inp = $dif('diffquot-fn-input'), row = inp && inp.parentNode, head = row && row.previousElementSibling;
     [row, head, $dif('dif-err')].forEach(e => { if (e) e.style.display = own ? 'none' : ''; });
     // Schieber für Parameter im Funktionsterm (63_par.js) direkt unter dem Feld
     let pb = $dif('dif-par'); const er = $dif('dif-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'dif-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }
@@ -387,6 +396,13 @@ function difRefreshUI() {
     const ab = difEl('div'); ab.style.cssText = 'margin-top:4px;';
     if (DIF.sc.length < 8) ab.append(difBtn('＋ Bedingung', () => { DIF.sc.push({ t: 'p', x: DIF.sc.length, y: 0 }); DIF.cardKey = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); }));
     P.appendChild(ab);
+  } else if (v === 'prod') {
+    const st = DIF.pp.st, go = k => { if (k >= 0 && k < DifProd.N && k !== DIF.pp.st) { DIF.pp.st = k; DIF.pp.hl = null; difRefreshUI(); difRedraw(); difCommit(); } };
+    group('Schritt ' + (st + 1) + ' von ' + DifProd.N + ': ' + DifProd.STEPS[st].n);
+    const ab = difEl('div'); ab.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px;';
+    const b1 = difBtn('◀ Schritt', () => go(DIF.pp.st - 1), 'Vorheriger Schritt der Rechnung'), b2 = difBtn('Schritt ▶', () => go(DIF.pp.st + 1), 'Nächster Schritt der Rechnung');
+    b1.disabled = st === 0; b2.disabled = st === DifProd.N - 1; ab.append(b1, b2); P.appendChild(ab);
+    return;
   } else if (v === 'tan') {
     x0row();
     group('Abstand h von P nach Q');
@@ -519,12 +535,13 @@ function difAnimFrame(ts) {
   const pinchOf = e => { const r = cv.getBoundingClientRect(), a = e.touches[0], b = e.touches[1]; return { x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 }; };
   const down = e => {
     if (!difActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
-    const S = DIF.S; if (!S || !DIF.F) return;
+    const S = DIF.S; if (!S || (!DIF.F && DIF.view !== 'prod')) return;
     if (e.touches && e.touches.length === 2) {
       const c = pinchOf(e), m = inMap(S.maps.sub, c) ? S.maps.sub : S.maps.main; if (!m || !inMap(m, c)) { DIF.drag = null; return; }
       DIF.anim = null; DIF.drag = { type: 'pinch', sub: m === S.maps.sub, c, w: difResolvedWin(), wx: m.IX(c.x), wy: m.IY(c.y), mw: (m.win.x1 - m.win.x0) / (m.R - m.L), mh: (m.win.y1 - m.win.y0) / (m.B - m.T) }; return;
     }
     const p = pos(e); if (DIF.anim) { DIF.anim = null; difRefreshUI(); }
+    if (DIF.view === 'prod') { DIF.drag = { type: 'pscroll', x: p.x, y: p.y, s0: DIF.prodScroll || 0, moved: false }; return; }   // Klick (beim Loslassen) oder Scrollen
     const q = near(p);
     if (q && (DIF.view === 'tan' || DIF.view === 'lim' || DIF.view === 'ext' || DIF.view === 'stb')) { DIF.drag = { type: q.id }; if ((DIF.view === 'ext' || DIF.view === 'stb') && DIF.win.y0 === null) { DIF.win = difResolvedWin(); DIF.drag.auto = true; } }
     else if (q) { DIF.drag = { type: 'x0' }; }
@@ -547,6 +564,17 @@ function difAnimFrame(ts) {
       DIF.win = n; DIF.Kkey = ''; difRedraw(); return;
     }
     const p = pos(e);
+    if (d && d.type === 'pscroll') {
+      if (!d.moved && Math.abs(p.y - d.y) > 6 && S.prodMax > 0 && S.prodView && d.y >= S.prodView[0] && d.y <= S.prodView[1]) d.moved = true;   // nur im Bereich der Rechnung
+      if (d.moved) { DIF.prodScroll = Math.max(0, Math.min(S.prodMax || 0, d.s0 - (p.y - d.y))); difRedraw(); }
+      return;
+    }
+    if (DIF.view === 'prod') {                                               // Zeigen: Zeile → Fläche im Bild, Fläche → Zeile der Rechnung
+      const q = DifProd.hit(S, p.x, p.y), k = q ? q.k + q.st + (q.zs || []).join() + (q.id || '') + q.b[0] : '';
+      cv.style.cursor = q ? 'pointer' : '';
+      if (k !== DIF._phv) { DIF._phv = k; if (!q) envHintOff(); else envHintOn(q.k === 'a' ? (q.zs || ['z' + q.st]) : q.k === 't' ? [q.id] : DifProd.STEPS[q.st].ids); }
+      return;
+    }
     if (!d) { cv.style.cursor = near(p) ? 'pointer' : onLine(p) ? 'ew-resize' : (inMap(S.maps.main, p) || inMap(S.maps.sub, p) ? 'grab' : ''); return; }
     const m = S.maps.main, shift = e.shiftKey;
     if (d.type === 'hl' || d.type === 'hr') {                              // Grenzwert: Abstand h zur Stelle a bzw. x → ±∞
@@ -573,7 +601,13 @@ function difAnimFrame(ts) {
   };
   const up = e => {
     if (!difActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
+    if (DIF.view === 'prod' && e.type === 'mouseleave' && DIF._phv) { DIF._phv = ''; envHintOff(); }
     if (e.type === 'mouseleave' && !DIF.drag) return;
+    if (DIF.drag && DIF.drag.type === 'pscroll') {                           // Beweis der Produktregel: Klick wählt den Schritt
+      const d = DIF.drag; DIF.drag = null;
+      if (!d.moved && e.type !== 'mouseleave' && e.type !== 'touchcancel') { const q = DifProd.hit(DIF.S, d.x, d.y), hl = q && q.k === 't' ? q.id : null; if (q && (q.st !== DIF.pp.st || hl !== DIF.pp.hl)) { DIF.pp.st = q.st; DIF.pp.hl = hl; difRefreshUI(); difRedraw(); difCommit(); } }   // Klick auf einen Teil der Formel: nur diese Fläche
+      return;
+    }
     if (DIF.drag && DIF.drag.type === 'pinch' && e.touches && e.touches.length) return;
     if (DIF.drag) {
       const d = DIF.drag;
@@ -583,7 +617,9 @@ function difAnimFrame(ts) {
   };
   const wheel = e => {
     if (!difActive()) return; e.stopImmediatePropagation(); e.preventDefault();
-    const S = DIF.S; if (!S) return; const p = pos(e), m = S.maps.main, sub = S.maps.sub; if (!inMap(m, p) && !inMap(sub, p)) return;
+    const S = DIF.S; if (!S) return;
+    if (DIF.view === 'prod') { if (S.prodMax > 0) { DIF.prodScroll = Math.max(0, Math.min(S.prodMax, (DIF.prodScroll || 0) + (e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY))); difRedraw(); } return; }   // Mausrad scrollt
+    const p = pos(e), m = S.maps.main, sub = S.maps.sub; if (!inMap(m, p) && !inMap(sub, p)) return;
     const f = stWheelF(e), onSub = !inMap(m, p), mm = onSub ? sub : m;
     difZoom(f, mm.IX(p.x), DIF.view === 'gr' ? mm.IY(p.y) : onSub ? (m.win.y0 + m.win.y1) / 2 : m.IY(p.y), DIF.view === 'gr' && onSub); difRedraw(); difCardSoon();
     clearTimeout(DIF._wt); DIF._wt = setTimeout(() => { difRefreshUI(); difCommit(); }, 400);

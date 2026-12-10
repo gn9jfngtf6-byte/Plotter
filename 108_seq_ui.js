@@ -7,7 +7,7 @@
 // mit Zielwerten; Reihe sum; Grenzwert lim; Induktion ind; Ausschnitt; Anzeige.
 // ═══════════════════════════════════════════════════════════════════
 
-const SEQ_VIEWS = [['def', 'Folgen: explizit und rekursiv'], ['ari', 'Arithmetische Folgen'], ['geo', 'Geometrische Folgen'], ['sig', 'Summenzeichen verstehen'], ['sum', 'Arithmetische und geometrische Reihen'], ['lim', 'Grenzwert und unendliche Reihe'], ['ind', 'Vollständige Induktion']];
+const SEQ_VIEWS = [['def', 'Folgen: explizit und rekursiv'], ['ari', 'Arithmetische Folgen'], ['geo', 'Geometrische Folgen'], ['sig', 'Summenzeichen verstehen'], ['sum', 'Arithmetische und geometrische Reihen'], ['bsu1', 'Beweis der Summenformel 1 + 2 + … + n'], ['bsu2', 'Beweis: Summe der ungeraden Zahlen'], ['lim', 'Grenzwert und unendliche Reihe'], ['bsu3', 'Beweis: 1/2 + 1/4 + 1/8 + … = 1'], ['ind', 'Vollständige Induktion']];
 const SEQ_DESC = {
   sig: ['Lies das Summenzeichen: Die {{untere Grenze|m}} sagt, bei welchem k du beginnst, die {{obere Grenze|n}}, wo du aufhörst. Den {{Summanden|f}} rechnest du für jedes k aus und addierst alle. Ziehe im Bild die Grenzen m und n und die {{Laufvariable k|k}}: Der Balken von k leuchtet, oben steht sein Summand. «▶ k von m bis n laufen lassen» addiert die Summanden der Reihe nach.', 'Das Summenzeichen ist eine Kurzschrift: ∑ von k = m bis n über aₖ bedeutet aₘ + aₘ₊₁ + … + aₙ. Die Laufvariable (meist k, i oder j) durchläuft alle ganzen Zahlen von der unteren bis zur oberen Grenze; es gibt n − m + 1 Summanden. Der Name der Laufvariablen spielt keine Rolle, und man kann den Index verschieben: ∑ von k = 3 bis 8 über (k − 2) = ∑ von j = 1 bis 6 über j.'],
   def: ['Tippe einen Term in n ein (z. B. 3n+1) oder eine rekursive Regel: Die Glieder erscheinen als Punkte (n | aₙ). Ziehe den {{violetten Punkt|K}} auf ein anderes Glied, rechts steht seine Berechnung.', 'Eine Folge ist eine durchnummerierte Liste von Zahlen a₁, a₂, a₃, … Explizit berechnet man jedes Glied direkt aus n, rekursiv aus dem Vorgänger. Die Glieder erscheinen als Punkte (n | aₙ).'],
@@ -173,6 +173,7 @@ function seqCardDoc0() {
 function seqCardKey() { return SEQ.view + '|' + JSON.stringify([SEQ.mode, SEQ.fn, SEQ.a1, SEQ.rule, SEQ.k, SEQ.N, SEQ.A, SEQ.kA, SEQ.tA, SEQ.G, SEQ.kG, SEQ.tG, SEQ.sum, SEQ.lim, SEQ.NL, SEQ.ind, SEQ.sig]); }
 function seqCardSoon() { clearTimeout(SEQ.cardT); SEQ.cardT = setTimeout(seqCardRender, 40); }
 function seqCardRender() {
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
   const show = seqActive() && SEQ.show.card;
   if (seqActive()) card.style.display = show ? 'flex' : 'none';
@@ -356,6 +357,7 @@ function seqRefreshUI() {
   const ui = SEQ.ui; if (!ui) return;
   const v = SEQ.view, sh = SEQ.show;
   ui.sel.value = v;
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel('seq', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
   const dd = SEQ_DESC[v]; ui.desc.replaceChildren(difEl('div', null, dd[1])); if (typeof envHint === 'function') envHint('seq', dd[0], () => SEQ.S);   // Hinweis als Überschrift über dem Bild
   // Eingabefeld
   const showF = seqFieldUsed();

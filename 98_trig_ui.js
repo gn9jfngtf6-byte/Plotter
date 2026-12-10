@@ -7,7 +7,7 @@
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «trig»).
 // ═══════════════════════════════════════════════════════════════════
 
-const TRIG_VIEWS = [['circ', 'Einheitskreis → Sinus und Kosinus'], ['disc', 'Sinuskurve Schritt für Schritt entdecken'], ['gen', 'Allgemeine Sinusfunktion a·sin(b(x−c))+d'], ['tan', 'Tangens und Beziehungen'], ['rt', 'Rechtwinkliges Dreieck: sin, cos, tan'], ['tri', 'Allgemeines Dreieck: Sinus- und Kosinussatz']];
+const TRIG_VIEWS = [['circ', 'Einheitskreis → Sinus und Kosinus'], ['disc', 'Sinuskurve Schritt für Schritt entdecken'], ['gen', 'Allgemeine Sinusfunktion a·sin(b(x−c))+d'], ['tan', 'Tangens und Beziehungen'], ['rt', 'Rechtwinkliges Dreieck: sin, cos, tan'], ['tri', 'Allgemeines Dreieck: Sinus- und Kosinussatz'], ['bad', 'Beweis des Additionstheorems']];
 const TRIG_DESC = {
   rt: ['Ziehe die Ecken {{A|A}} und {{B|B}}: Für den Winkel {{α|al}} ist a die {{Gegenkathete|gk}}, b die {{Ankathete|ak}} und c die {{Hypotenuse|hy}}. sin α, cos α und tan α sind ihre Verhältnisse – sie hängen nur vom Winkel ab, nicht von der Grösse des Dreiecks. Wähle oben, was gegeben ist.', 'Im rechtwinkligen Dreieck gilt bezogen auf einen spitzen Winkel α: sin α = Gegenkathete : Hypotenuse, cos α = Ankathete : Hypotenuse, tan α = Gegenkathete : Ankathete. Mit zwei bekannten Stücken (darunter eine Seite) berechnet man alle anderen; dazu kommen Pythagoras und α + β = 90°.'],
   tri: ['Ziehe die Ecken {{A|A}}, {{B|B}} und {{C|C}} und wähle, was {{gegeben|giv}} ist: Die {{übrigen Stücke|unk}} berechnet der Rechenweg mit dem Sinus- oder Kosinussatz. Die Beispiele zeigen Aufgaben aus der Vermessung.', 'Im allgemeinen Dreieck gelten der Sinussatz a : sin α = b : sin β = c : sin γ und der Kosinussatz a² = b² + c² − 2bc·cos α. Den Kosinussatz braucht man bei SSS und SWS, den Sinussatz bei WSW und SSW; bei SSW mit a < b kann es zwei Dreiecke geben.'],
@@ -111,6 +111,7 @@ function trigCardKey() {
 }
 function trigCardSoon() { clearTimeout(TRIG.cardT); TRIG.cardT = setTimeout(trigCardRender, 40); }
 function trigCardRender() {
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
   const show = trigActive() && TRIG.show.card;
   if (trigActive()) card.style.display = show ? 'flex' : 'none';
@@ -267,6 +268,7 @@ function trigRefreshUI() {
   const ui = TRIG.ui; if (!ui) return;
   const v = TRIG.view, sh = TRIG.show;
   ui.sel.value = v;
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel('trig', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
   const d = TRIG_DESC[v], de = v === 'disc' ? Trig.discSetup(TRIG.dset, TRIG.dk).curve : false;
   const hd = v === 'circ' && TRIG_DESC['circ_' + TRIG.fn] ? TRIG_DESC['circ_' + TRIG.fn][0] : v === 'disc' ? TRIG_DESC['disc' + (TRIG.dfn === 'cos' ? '_cos' : '') + (de ? '_end' : '')][0] || d[0] : d[0];
   ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('trig', hd, () => TRIG.S);   // Hinweis als Überschrift über dem Bild

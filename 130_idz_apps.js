@@ -1,5 +1,5 @@
 // 130_idz_apps.js — Interdisziplinarität: Anwendungen aus anderen Fächern je Kachel (Daten zu 131_idz.js).
-// Eintrag: { id, f: Fach (Schlüssel aus IDZ_FACH), t: Titel, view: Unterkapitel, s: Zustand für <Präfix>Apply (nur die abweichenden
+// Eintrag: { id, f: Fach (Schlüssel aus IDZ_FACH), t: Titel, view: Unterkapitel, prf: Schritt (nur wenn die Ansicht ein Beweis im Bild ist), s: Zustand für <Präfix>Apply (nur die abweichenden
 // Felder) oder go: Funktion, text: Situation, ask: Frage, ans: Antwort }. Formeln in $…$ (LaTeX), fett in **…**.
 // Titel und Texte nur auf Deutsch (wie die Quizfragen). Alle Zahlen der Antworten sind in tests/test_idz.js nachgerechnet.
 // Erste Gruppe (tr80): Funktionen und Analysis. Zweite Gruppe (tr81): Algebra, Geometrie, Stochastik, Anwendungen – damit alle 27 Kacheln.
@@ -233,7 +233,11 @@ const IDZ_APPS = {
     { id: 'dose', f: 'tec', t: 'Getränkedose', view: 'ext', s: { ek: 'can', ep: [330], ex: 2.5 },
       text: 'Eine zylinderförmige Getränkedose soll $330$ cm³ fassen und möglichst wenig Blech brauchen.',
       ask: 'Bei welchem Radius ist die Oberfläche am kleinsten? Vergleiche mit einer echten Dose (Radius rund $3.3$ cm, Höhe rund $11.5$ cm).',
-      ans: 'Bei $r=\\sqrt[3]{\\frac{330}{2\\pi}}\\approx 3.74$ cm; die Höhe ist dann $2r\\approx 7.49$ cm. Echte Dosen sind schlanker, weil Deckel und Boden dicker sind als die Wand und die Dose gut in der Hand liegen soll.' }
+      ans: 'Bei $r=\\sqrt[3]{\\frac{330}{2\\pi}}\\approx 3.74$ cm; die Höhe ist dann $2r\\approx 7.49$ cm. Echte Dosen sind schlanker, weil Deckel und Boden dicker sind als die Wand und die Dose gut in der Hand liegen soll.' },
+    { id: 'platte', f: 'tec', t: 'Wärmeausdehnung einer Stahlplatte', view: 'bsq', prf: 3, s: {},
+      text: 'Eine quadratische Stahlplatte hat die Seitenlänge $x=2000$ mm. Wird sie um $100$ °C erwärmt, so wird jede Seite um $h=2.4$ mm länger.',
+      ask: 'Um wie viel wächst die Fläche der Platte? Welchen Anteil daran hat die Ecke $h^2$?',
+      ans: 'Zwei Streifen und die Ecke: $2\\cdot 2000\\cdot 2.4+2.4^2=9600+5.76=9605.76$ mm². Die Ecke macht nur $\\frac{5.76}{9605.76}\\approx 0.06\\,\\%$ der Zunahme aus. In der Technik rechnet man deshalb mit $2x\\cdot h$: Eine Fläche dehnt sich relativ doppelt so stark aus wie eine Länge.' }
   ],
   int: [
     { id: 'weg', f: 'phy', t: 'Weg aus der Geschwindigkeit', view: 'sum', s: { raw: '2*x-0.1*x^2', a: 0, b: 20, n: 8 },
@@ -251,7 +255,15 @@ const IDZ_APPS = {
     { id: 'vase', f: 'tec', t: 'Volumen einer Vase', view: 'rot', s: { raw: '0.5*sqrt(x)+0.5', a: 0, b: 4 },
       text: 'Dreht man die Kurve $f(x)=0.5\\sqrt{x}+0.5$ zwischen $x=0$ und $x=4$ um die x-Achse, entsteht die Form einer liegenden Bodenvase (Längen in dm).',
       ask: 'Wie viele Liter fasst die Vase?',
-      ans: '$V=\\pi\\int_0^4(0.5\\sqrt{x}+0.5)^2\\,dx=\\pi\\left[\\frac{x^2}{8}+\\frac{x^{3/2}}{3}+\\frac{x}{4}\\right]_0^4=\\frac{17}{3}\\pi\\approx 17.8$ dm³, also rund $17.8$ Liter.' }
+      ans: '$V=\\pi\\int_0^4(0.5\\sqrt{x}+0.5)^2\\,dx=\\pi\\left[\\frac{x^2}{8}+\\frac{x^{3/2}}{3}+\\frac{x}{4}\\right]_0^4=\\frac{17}{3}\\pi\\approx 17.8$ dm³, also rund $17.8$ Liter.' },
+    { id: 'zug', f: 'phy', t: 'Von der Geschwindigkeit zum Weg', view: 'bhs', prf: 3, s: {},
+      text: 'Ein Zug fährt gleichmässig beschleunigt an: Nach $t$ Sekunden hat er die Geschwindigkeit $v(t)=0.5\\,t$ (in m/s). Die Fläche unter dem Graphen von $v$ zwischen $0$ und $x$ ist der Weg $s(x)$.',
+      ask: 'Zwischen welchen Werten liegt der Weg in der Sekunde von $x=20$ bis $x+h=21$? Wie gross ist er genau?',
+      ans: 'Inneres Rechteck: $v(20)\\cdot 1=10$ m, äusseres Rechteck: $v(21)\\cdot 1=10.5$ m. Genau: $s(x)=0.25\\,x^2$, also $s(21)-s(20)=110.25-100=10.25$ m. Der Hauptsatz sagt hier: Die Ableitung des Wegs ist die Geschwindigkeit, $s\'(x)=v(x)$.' },
+    { id: 'umsatz', f: 'wir', t: 'Mehr Gäste, höherer Preis', view: 'bpi', prf: 0, s: {},
+      text: 'Ein Bergrestaurant verkauft in der Hochsaison mehr und teurer: Die Menge $u$ steigt von $200$ auf $500$ Portionen, der Preis $v$ von $5$ auf $8$ CHF. Im Bild ist die Fläche ② (unter der Kurve) $1800$ CHF gross.',
+      ask: 'Um wie viel steigt der Umsatz $u\\cdot v$? Wie gross ist die Fläche ①, und was bedeuten die beiden Flächen?',
+      ans: 'Grosses Rechteck minus kleines Rechteck: $500\\cdot 8-200\\cdot 5=4000-1000=3000$ CHF. Fläche ① $=3000-1800=1200$ CHF. Die Fläche ② ist der Teil des Zuwachses, der von der grösseren Menge kommt, die Fläche ① der Teil, der vom höheren Preis kommt.' }
   ],
   seq: [
     { id: 'lauf', f: 'spo', t: 'Trainingsplan', view: 'ari', s: { A: { a1: 5, d: 1.5 }, kA: 10, tA: 21.1, NA: 14 },
@@ -375,7 +387,11 @@ const IDZ_APPS = {
     { id: 'dach', f: 'tec', t: 'Dachstuhl: Höhe über dem Balken', view: 'right', s: { rt: { A: [-4, 0], B: [9, 0], d: 4 } },
       text: 'Zwei Dachsparren stehen im First rechtwinklig aufeinander. Der Fusspunkt der Firsthöhe teilt den $13$ m langen Deckenbalken in die Abschnitte $p$ und $q$.',
       ask: 'Wie hoch ist der First über dem Balken, wenn die Abschnitte $4$ m und $9$ m lang sind?',
-      ans: 'Höhensatz: $h^2=p\\cdot q=4\\cdot 9=36$, also $h=6$ m.' }
+      ans: 'Höhensatz: $h^2=p\\cdot q=4\\cdot 9=36$, also $h=6$ m.' },
+    { id: 'schnur', f: 'tec', t: 'Rechter Winkel auf der Baustelle', view: 'bpy', prf: 3, s: {},
+      text: 'Auf der Baustelle wird ein rechter Winkel mit dem Messband abgesteckt: An der Ecke misst man auf der einen Schnur $3$ m und auf der anderen $4$ m ab.',
+      ask: 'Wie weit müssen die beiden Marken voneinander entfernt sein, damit der Winkel genau $90°$ ist? Welcher Abstand gilt für $6$ m und $8$ m?',
+      ans: 'Aus $3^2+4^2=9+16=25$ folgt der Abstand $5$ m. Für $6$ m und $8$ m: $36+64=100$, also $10$ m. Verwendet wird die Umkehrung des Satzes: Gilt $a^2+b^2=c^2$, so ist der Winkel zwischen $a$ und $b$ ein rechter.' }
   ],
   '3d': [
     { id: 'flug', f: 'phy', t: 'Kreuzen sich zwei Flugbahnen?', view: 'line', s: { vg: { gP: [1, 0, 2], gu: [1, 2, -1], gQ: [1, 6, -2], gv: [2, -2, 2], gt: 2, gs: 1, gPts: true } },
@@ -447,7 +463,11 @@ const IDZ_APPS = {
     { id: 'tore', f: 'spo', t: 'Tore im Fussball', view: 'poi', s: { pr: 3, pt: 1, pq: 'eq', pk: 0 },
       text: 'In einer Fussballliga fallen im Mittel $3$ Tore pro Spiel. Seltene, unabhängige Ereignisse wie Tore lassen sich mit der Poissonverteilung beschreiben.',
       ask: 'Wie wahrscheinlich ist ein Spiel ohne Tor?',
-      ans: '$P(X=0)=e^{-3}\\approx 5.0\\,\\%$: Etwa jedes zwanzigste Spiel endet torlos.' }
+      ans: '$P(X=0)=e^{-3}\\approx 5.0\\,\\%$: Etwa jedes zwanzigste Spiel endet torlos.' },
+    { id: 'schnelltest', f: 'med', t: 'Was sagt ein positiver Schnelltest?', view: 'bby', prf: 4, s: {},
+      text: '$2\\,\\%$ der getesteten Personen sind infiziert ($A$). Der Schnelltest ist bei $95\\,\\%$ der Infizierten positiv ($B$), aber auch bei $3\\,\\%$ der Gesunden.',
+      ask: 'Wie viele Tests sind positiv? Wie wahrscheinlich ist eine Person mit positivem Test wirklich infiziert?',
+      ans: 'Grüne Fläche: $0.02\\cdot 0.95=0.019$. Rote Fläche: $0.98\\cdot 0.03=0.0294$. Zusammen sind $4.84\\,\\%$ der Tests positiv. Anteil der grünen Fläche: $\\frac{0.019}{0.0484}\\approx 39\\,\\%$. Weil es viel mehr Gesunde gibt, sind die meisten positiven Tests falsch positiv; deshalb wird ein positiver Schnelltest mit einem zweiten Test bestätigt.' }
   ],
   reg: [
     { id: 'schuh', f: 'bio', t: 'Körpergrösse und Schuhgrösse', view: 'line', s: idzReg('shoe', { line: { x0: 182 } }),
@@ -508,6 +528,58 @@ const IDZ_APPS = {
       text: 'Für das Klassenfest stehen $60$ CHF bereit. Eine Pizza kostet $15$ CHF ($x$ Stück), eine Flasche Getränk $6$ CHF ($y$ Stück): $15x+6y\\le 60$.',
       ask: 'Reicht das Geld für $2$ Pizzas und $4$ Flaschen? Und für $3$ Pizzas und $3$ Flaschen?',
       ans: '$2$ Pizzas und $4$ Flaschen kosten $30+24=54$ CHF: Das geht. $3$ Pizzas und $3$ Flaschen kosten $45+18=63$ CHF: Das ist zu viel, der Punkt $(3\\mid 3)$ liegt ausserhalb der Halbebene.' }
+  ],
+  frac: [
+    { id: 'kueste', f: 'geo', t: 'Wie lang ist eine Küste?', view: 'dim', s: { P: { dim: { fig: 'koch', m: 16 } } },
+      text: 'Eine Forscherin geht eine Küste auf der Karte mit einem Zirkel ab. Mit der Schrittweite $10$ km braucht sie $200$ Schritte, mit $5$ km sind es $460$ Schritte: In den feineren Buchten kommt immer mehr Weg dazu.',
+      ask: 'Welche Länge ergibt jede Messung? Welche fraktale Dimension schätzt man aus den beiden Zählungen?',
+      ans: '$200\\cdot 10=2000$ km und $460\\cdot 5=2300$ km: Je feiner man misst, desto länger wird die Küste. Bei halber Schrittweite braucht es $\\frac{460}{200}=2.3$-mal so viele Schritte: $D=\\frac{\\ln 2.3}{\\ln 2}\\approx 1.20$, wie beim Box-Counting. Eine glatte Linie hätte $D=1$.' },
+    { id: 'lunge', f: 'med', t: 'Verzweigungen der Lunge', view: 'tree', s: { P: { tree: { alpha: 45, n: 8 } } },
+      text: 'Die Luftröhre (Durchmesser $18$ mm) teilt sich in zwei Bronchien, jede davon wieder in zwei und so weiter, insgesamt $23$-mal. Modell: Bei jeder Teilung wird der Durchmesser mit $0.79$ multipliziert, so wie die Äste des Pythagoras-Baums mit $\\cos\\alpha$ kleiner werden.',
+      ask: 'Wie viele feinste Äste gibt es nach $23$ Teilungen? Wie dick sind sie im Modell?',
+      ans: '$2^{23}=8\\,388\\,608$, also rund $8.4$ Millionen Äste. Durchmesser: $18\\cdot 0.79^{23}\\approx 0.08$ mm. So füllt ein verzweigtes, selbstähnliches Netz den Brustkorb fast vollständig aus.' },
+    { id: 'antenne', f: 'tec', t: 'Fraktale Antenne', view: 'koch', s: { P: { koch: { n: 3 } } },
+      text: 'Antennen in Handys sind oft wie eine Koch-Kurve geformt: So passt ein langer Draht auf wenig Platz. Eine Antenne überbrückt $3$ cm; in Stufe $n$ ist der Draht $3\\cdot\\left(\\frac{4}{3}\\right)^n$ cm lang.',
+      ask: 'Wie lang ist der Draht in Stufe $3$? Welche Stufe braucht man mindestens für $10$ cm?',
+      ans: 'Stufe $3$: $3\\cdot\\frac{64}{27}\\approx 7.11$ cm. Stufe $4$ ergibt $\\approx 9.48$ cm, Stufe $5$ ergibt $\\approx 12.64$ cm: Man braucht Stufe $5$.' },
+    { id: 'kompr', f: 'inf', t: 'Ein Bild aus 28 Zahlen', view: 'fern', s: { P: { fern: { map: 1, px: 0.5, py: 2 } } },
+      text: 'Ein Foto des Farns mit $1000\\times 1000$ Pixeln braucht pro Pixel $3$ Byte für die Farbe. Das Chaos-Spiel braucht dagegen nur die vier Abbildungen, jede mit $6$ Zahlen und einer Wahrscheinlichkeit.',
+      ask: 'Wie viele Byte braucht das Foto? Wie viele Zahlen beschreiben den ganzen Farn?',
+      ans: '$1000\\cdot 1000\\cdot 3=3\\,000\\,000$ Byte, also $3$ MB. Der Farn: $4\\cdot(6+1)=28$ Zahlen. Diese Idee heisst fraktale Bildkompression: Manche Bilder lassen sich so sehr stark verkleinern.' },
+    { id: 'popul', f: 'bio', t: 'Insektenpopulation von Jahr zu Jahr', view: 'feig', s: { P: { feig: { r: 3.2, x0: 0.2 } } },
+      text: 'Eine Insektenart vermehrt sich stark, findet aber nur begrenzt Futter. Ihr Bestand als Anteil des grösstmöglichen folgt dem Modell $x_{n+1}=3.2\\cdot x_n\\cdot(1-x_n)$, im ersten Jahr ist $x_0=0.2$.',
+      ask: 'Wie gross ist der Bestand nach einem Jahr? Wie verhält er sich nach vielen Jahren?',
+      ans: '$x_1=3.2\\cdot 0.2\\cdot 0.8=0.512$. Nach vielen Jahren pendelt der Bestand zwischen $\\approx 0.513$ und $\\approx 0.799$: ein Jahr wenige, ein Jahr viele Insekten. Solche Schwankungen beobachtet man bei manchen Schädlingen tatsächlich.' },
+    { id: 'genau', f: 'inf', t: 'Grenzen der Rechengenauigkeit', view: 'mandel', s: { P: { mandel: { cx: -0.743643887037151, cy: 0.13182590420533, lz: 12.6, orbit: false } } },
+      text: 'Der Rechner speichert eine Zahl mit etwa $16$ gültigen Stellen. Bei Zahlen um $1$ ist der kleinste Unterschied darum etwa $2\\cdot 10^{-16}$. Das Bild der Mandelbrot-Menge ist $1000$ Pixel breit.',
+      ask: 'Wie weit liegen zwei benachbarte Pixel auseinander, wenn der Ausschnitt $3\\cdot 10^{-13}$ breit ist? Warum endet das Zoomen bei der Vergrösserung $10^{13}$?',
+      ans: '$\\frac{3\\cdot 10^{-13}}{1000}=3\\cdot 10^{-16}$: Das ist kaum mehr als der kleinste Unterschied, den der Rechner bei Zahlen um $1$ darstellen kann. Benachbarte Pixel bekommen fast dieselbe Zahl, das Bild wird körnig. Tiefer geht es nur mit Rechnungen in höherer Genauigkeit.' }
+  ],
+  pat: [
+    { id: 'geige', f: 'mus', t: 'Grundton und Obertöne', view: 'four', s: { P: { four: { fig: 'saw', n: 10, t: 150 } } },
+      text: 'Eine gestrichene Geigensaite schwingt ähnlich wie eine Sägezahnschwingung. Neben dem Grundton $a^1$ mit $440$ Hz klingen Teiltöne mit dem $2$-, $3$-, $4$-fachen … der Frequenz mit; der Teilton Nummer $k$ hat die Amplitude $\\frac{1}{k}$ des Grundtons.',
+      ask: 'Welche Frequenz und welche Amplitude hat der Teilton Nummer $5$? Wie viele Teiltöne liegen unter der Hörgrenze von $20\\,000$ Hz?',
+      ans: '$5\\cdot 440=2200$ Hz mit $\\frac{1}{5}=20\\,\\%$ der Amplitude des Grundtons. Wegen $\\frac{20\\,000}{440}\\approx 45.5$ sind $45$ Teiltöne hörbar. Die Mischung der Teiltöne gibt der Geige ihren Klang; eine Flöte hat viel schwächere Obertöne.' },
+    { id: 'zahnrad', f: 'tec', t: 'Spirograph mit Zahnrädern', view: 'spiro', s: { P: { spiro: { kind: 'hypo', R: 8, r: 3, d: 2 } } },
+      text: 'Bei einem Spirographen aus dem Spielwarenladen rollt ein Zahnrad mit $36$ Zähnen in einem Ring mit $96$ Zähnen. Die Radien verhalten sich wie die Anzahlen der Zähne.',
+      ask: 'Wie viele Zacken hat die Kurve? Wie oft muss das Rad im Ring umlaufen, bis sich die Kurve schliesst?',
+      ans: '$\\operatorname{ggT}(96,\\ 36)=12$: Die Kurve hat $\\frac{96}{12}=8$ Zacken und schliesst sich nach $\\frac{36}{12}=3$ Umläufen. Dasselbe Bild ergeben $R=8$ und $r=3$.' },
+    { id: 'kerne', f: 'bio', t: 'Kerne einer Sonnenblume', view: 'sun', s: { P: { sun: { alpha: 137.508, n: 1500, arms: 34, k: 600 } } },
+      text: 'Ein Sonnenblumenkopf hat einen Durchmesser von $30$ cm und trägt $1500$ Kerne. Im Modell liegt Kern Nummer $k$ im Abstand $c\\cdot\\sqrt{k}$ von der Mitte, der letzte Kern am Rand.',
+      ask: 'Wie gross ist $c$? Wie weit ist Kern Nummer $600$ von der Mitte entfernt? Wie viel Fläche hat ein Kern?',
+      ans: '$c=\\frac{15}{\\sqrt{1500}}\\approx 0.387$ cm. Kern $600$: $15\\cdot\\sqrt{\\frac{600}{1500}}\\approx 9.49$ cm. Fläche pro Kern: $\\frac{\\pi\\cdot 15^2}{1500}\\approx 0.47$ cm$^2$.' },
+    { id: 'code', f: 'inf', t: 'Geheimschrift mit Faktor', view: 'times', s: { P: { times: { n: 26, m: 7, k: 2 } } },
+      text: 'Eine einfache Geheimschrift nummeriert die Buchstaben A, B, C, … Z mit $0$ bis $25$ und ersetzt den Buchstaben Nummer $k$ durch den Buchstaben Nummer $7\\cdot k$ modulo $26$.',
+      ask: 'Durch welchen Buchstaben wird C ersetzt? Warum taugt der Faktor $13$ nicht für eine Geheimschrift?',
+      ans: 'C hat die Nummer $2$: $7\\cdot 2=14$, also O. Mit dem Faktor $13$ wird B zu $13$ (N), aber C zu $26$ modulo $26=0$, also A, ebenso wie A selbst: Verschiedene Buchstaben fallen zusammen, und man kann nicht mehr entschlüsseln. Der Faktor darf mit $26$ keinen gemeinsamen Teiler haben.' },
+    { id: 'rsa', f: 'inf', t: 'Grosse Primzahlen fürs Internet', view: 'ulam', s: { P: { ulam: { size: 101, start: 1, sel: 101 } } },
+      text: 'Die Verschlüsselung im Internet (RSA) braucht sehr grosse Primzahlen. Man wählt dazu zufällige grosse Zahlen und prüft, ob sie prim sind. Nach der Faustregel ist eine zufällige Zahl in der Nähe von $N$ mit der Wahrscheinlichkeit $\\frac{1}{\\ln N}$ eine Primzahl.',
+      ask: 'Wie gross ist diese Wahrscheinlichkeit bei Zahlen um $1\\,000\\,000$? Wie gross ist sie, wenn man nur ungerade Zahlen prüft?',
+      ans: '$\\frac{1}{\\ln 1\\,000\\,000}\\approx\\frac{1}{13.8}\\approx 7.2\\,\\%$. Weil alle Primzahlen ausser 2 ungerade sind, verdoppelt sich die Wahrscheinlichkeit unter den ungeraden Zahlen: $\\approx 14.5\\,\\%$. Man muss also im Mittel etwa $7$ ungerade Zahlen prüfen.' },
+    { id: 'niere', f: 'med', t: 'Nierensteine zertrümmern', view: 'billiard', s: { P: { billiard: { table: 'ellipse', a: 7.5, b: 4.5, sx: -6, sy: 0, dir: 70, n: 6 } } },
+      text: 'Ein Gerät zum Zertrümmern von Nierensteinen hat einen Spiegel in Form einer halben Ellipse mit den Halbachsen $a=15$ cm und $b=9$ cm. In einem Brennpunkt entsteht eine Stosswelle; der Patient wird so gelagert, dass der Stein im anderen Brennpunkt liegt.',
+      ask: 'Wie weit liegen die beiden Brennpunkte auseinander? Wie lang ist der Weg einer Welle vom ersten Brennpunkt über den Spiegel bis zum Stein?',
+      ans: '$c=\\sqrt{15^2-9^2}=\\sqrt{144}=12$ cm, die Brennpunkte liegen $2c=24$ cm auseinander. Jeder Weg über den Spiegel ist $2a=30$ cm lang: Alle Teile der Welle kommen gleichzeitig beim Stein an und verstärken sich dort.' }
   ]
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = { IDZ_APPS, IDZ_FACH };

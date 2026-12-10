@@ -179,6 +179,40 @@
       { l: 3, q: r`Wo liegen alle Punkte, die von einer Geraden $g$ den Abstand 2 haben?`, a: [r`Auf zwei Parallelen zu $g$`, r`Auf einem Kreis`, r`Auf einer Parallelen zu $g$`, r`Auf dem Lot zu $g$`], e: r`Auf jeder Seite von $g$ liegt eine Parallele.` },
       { l: 3, q: r`Wo liegt der Spiegelpunkt von $P(1\,|\,4)$ an der Geraden $\vec{r}=${c(0, 0)}+t\cdot ${c(1, 1)}$?`, a: [r`$P'(4\,|\,1)$`, r`$P'(-1\,|\,-4)$`, r`$P'(2.5\,|\,2.5)$`, r`$P'(1\,|\,-4)$`], e: r`Die Gerade ist $y=x$: Beim Spiegeln tauschen die Koordinaten die Plätze.` },
       { l: 3, q: r`Eine Gerade geht durch $A(1\,|\,2)$ und hat den Normalenvektor $\vec{n}=${c(3, 4)}$. Welchen Abstand hat $P(5\,|\,5)$ von ihr?`, a: [r`$4.8$`, r`$24$`, r`$5$`, r`$3.4$`], e: r`$\vec{AP}=${c(4, 3)}$ wird auf $\vec{n}$ projiziert: $\frac{|3\cdot 4+4\cdot 3|}{5}$.` }
+    ],
+
+    // ───────────────────────── Beweis: Determinante als Fläche (Beweis im Bild, 132b_beweise.js) ─────────────────────────
+    bdt: [
+      { l: 1, q: r`Wie berechnet man die Determinante der Vektoren $(a\mid c)$ und $(b\mid d)$?`, a: [r`$a\,d-b\,c$`, r`$a\,b-c\,d$`, r`$a\,d+b\,c$`, r`$a\,c-b\,d$`], e: r`Das bleibt vom Rechteck übrig, wenn man die Rechtecke und Dreiecke wegnimmt.` },
+      { l: 1, q: r`Was bedeutet der Betrag der Determinante im Bild?`, a: [r`Die Fläche des Parallelogramms, das die beiden Vektoren aufspannen.`, r`Die Länge der Diagonale.`, r`Den Umfang des Parallelogramms.`, r`Den Winkel zwischen den Vektoren.`], e: r`$a\,d-b\,c$ ist die blaue Fläche.` },
+      { l: 1, q: r`Wie gross ist die Determinante von $(3\mid0)$ und $(0\mid2)$?`, a: [r`$6$`, r`$5$`, r`$0$`, r`$-6$`], e: r`$3\cdot2-0\cdot0=6$: ein Rechteck $3\times2$.` },
+      { l: 1, q: r`Wie gross ist die Determinante von $(2\mid1)$ und $(1\mid3)$?`, a: [r`$5$`, r`$7$`, r`$6$`, r`$1$`], e: r`$2\cdot3-1\cdot1=5$.` },
+      { l: 1, q: r`Welche Seiten hat das Rechteck um das Parallelogramm?`, a: [r`$a+b$ und $c+d$`, r`$a$ und $d$`, r`$a+c$ und $b+d$`, r`$a\cdot b$ und $c\cdot d$`], e: r`Nach rechts geht es um $a$ und $b$, nach oben um $c$ und $d$.` },
+      { l: 1, q: r`Wie viele Dreiecke werden vom Rechteck weggenommen?`, a: [r`vier`, r`zwei`, r`sechs`, r`drei`], e: r`Zwei grüne und zwei orange.` },
+      { l: 1, q: r`Welche Fläche hat eines der roten Rechtecke?`, a: [r`$b\cdot c$`, r`$a\cdot d$`, r`$a\cdot c$`, r`$b\cdot d$`], e: r`Breite $b$, Höhe $c$.` },
+      { l: 1, q: r`Zwei gleiche Dreiecke mit den Katheten $a$ und $c$ haben zusammen die Fläche $a\cdot c$.`, tf: true, e: r`Jedes hat die Fläche $\frac{a\,c}{2}$.` },
+      { l: 1, q: r`Wie gross ist die Determinante von $(1\mid0)$ und $(0\mid1)$?`, a: [r`$1$`, r`$0$`, r`$2$`, r`$-1$`], e: r`Das Einheitsquadrat.` },
+      { l: 1, q: r`Wie gross ist die Determinante von zwei parallelen Vektoren?`, a: [r`$0$`, r`$1$`, r`Sie ist nicht bestimmt.`, r`Das Produkt ihrer Längen.`], e: r`Das Parallelogramm ist zu einer Strecke zusammengefallen.` },
+      { l: 1, q: r`Vertauscht man die beiden Vektoren, so wechselt die Determinante das Vorzeichen.`, tf: true, e: r`Aus $a\,d-b\,c$ wird $b\,c-a\,d$.` },
+      { l: 1, q: r`Welche Fläche hat das Parallelogramm, das $(4\mid0)$ und $(1\mid3)$ aufspannen?`, a: [r`$12$`, r`$7$`, r`$13$`, r`$4$`], e: r`$4\cdot3-1\cdot0=12$: Grundseite $4$, Höhe $3$.` },
+      { l: 2, q: r`Wie gross ist die Determinante von $(2\mid4)$ und $(3\mid6)$?`, a: [r`$0$`, r`$24$`, r`$12$`, r`$-12$`], e: r`$2\cdot6-3\cdot4=0$: Die Vektoren sind parallel.` },
+      { l: 2, q: r`Welche Fläche hat das Dreieck mit den Ecken $(0\mid0)$, $(4\mid1)$ und $(2\mid5)$?`, a: [r`$9$`, r`$18$`, r`$22$`, r`$11$`], e: r`Determinante $4\cdot5-2\cdot1=18$; das Dreieck ist die Hälfte.` },
+      { l: 2, q: r`Im Bild sei $a=5$, $c=2$, $b=2$ und $d=4$. Welche Fläche hat das grosse Rechteck?`, a: [r`$42$`, r`$20$`, r`$16$`, r`$28$`], e: r`$(5+2)\cdot(2+4)=42$.` },
+      { l: 2, q: r`Im Bild sei $a=5$, $c=2$, $b=2$ und $d=4$. Welche Fläche hat das Parallelogramm?`, a: [r`$16$`, r`$42$`, r`$24$`, r`$20$`], e: r`$5\cdot4-2\cdot2=16$; Kontrolle: $42-8-10-8=16$.` },
+      { l: 2, q: r`Wie gross ist die Determinante von $(1\mid2)$ und $(3\mid4)$?`, a: [r`$-2$`, r`$2$`, r`$10$`, r`$-10$`], e: r`$1\cdot4-3\cdot2=-2$.` },
+      { l: 2, q: r`Was bedeutet eine negative Determinante?`, a: [r`Der zweite Vektor liegt rechts vom ersten.`, r`Die Fläche ist negativ, das Parallelogramm gibt es nicht.`, r`Die Vektoren sind parallel.`, r`Einer der Vektoren zeigt nach unten.`], e: r`Der Betrag ist weiterhin die Fläche.` },
+      { l: 2, q: r`Für welches $t$ sind $(2\mid t)$ und $(4\mid6)$ parallel?`, a: [r`$t=3$`, r`$t=12$`, r`$t=2$`, r`$t=-3$`], e: r`$2\cdot6-4\cdot t=0$.` },
+      { l: 2, q: r`Streckt man einen der beiden Vektoren auf das Doppelte, so verdoppelt sich die Determinante.`, tf: true, e: r`Eine Seite des Parallelogramms wird doppelt so lang.` },
+      { l: 2, q: r`Welche Fläche hat das Parallelogramm, das $(3\mid1)$ und $(1\mid2)$ aufspannen?`, a: [r`$5$`, r`$7$`, r`$6$`, r`$1$`], e: r`$3\cdot2-1\cdot1=5$.` },
+      { l: 2, q: r`Warum fallen $a\,c$ und $b\,d$ in der Rechnung weg?`, a: [r`Sie stehen im ausmultiplizierten Rechteck und werden als Dreieckspaare wieder abgezogen.`, r`Weil sie gleich gross sind.`, r`Weil immer $a\,c=b\,d$ gilt.`, r`Weil sie negativ sind.`], e: r`$+a\,c-a\,c$ und $+b\,d-b\,d$.` },
+      { l: 3, q: r`Wie ändert sich die Determinante, wenn man zum zweiten Vektor ein Vielfaches des ersten addiert?`, a: [r`Sie bleibt gleich.`, r`Sie verdoppelt sich.`, r`Sie wird $0$.`, r`Sie wechselt das Vorzeichen.`], e: r`Das Parallelogramm wird geschert: Grundseite und Höhe bleiben.` },
+      { l: 3, q: r`Welche Fläche hat das Dreieck mit den Ecken $(1\mid1)$, $(5\mid2)$ und $(3\mid6)$?`, a: [r`$9$`, r`$18$`, r`$8$`, r`$12$`], e: r`Die Vektoren $(4\mid1)$ und $(2\mid5)$ haben die Determinante $18$.` },
+      { l: 3, q: r`Beide Vektoren werden auf das Dreifache gestreckt. Wie ändert sich die Determinante?`, a: [r`Sie wird neunmal so gross.`, r`Sie wird dreimal so gross.`, r`Sie wird sechsmal so gross.`, r`Sie bleibt gleich.`], e: r`$3a\cdot3d-3b\cdot3c=9\,(a\,d-b\,c)$.` },
+      { l: 3, q: r`Wie gross ist die Determinante von $(\cos\varphi\mid\sin\varphi)$ und $(-\sin\varphi\mid\cos\varphi)$?`, a: [r`$1$`, r`$0$`, r`$\cos(2\varphi)$`, r`$-1$`], e: r`$\cos^2\varphi+\sin^2\varphi=1$: ein gedrehtes Einheitsquadrat.` },
+      { l: 3, q: r`Zwei Vektoren mit den Längen $3$ und $4$ schliessen den Winkel $30°$ ein. Wie gross ist der Betrag ihrer Determinante?`, a: [r`$6$`, r`$12$`, r`$10.4$`, r`$3.5$`], e: r`$3\cdot4\cdot\sin(30°)=6$.` },
+      { l: 3, q: r`Wann hat das Gleichungssystem $a\,x+b\,y=e$, $c\,x+d\,y=f$ genau eine Lösung?`, a: [r`Wenn $a\,d-b\,c\ne0$ ist.`, r`Wenn $a\,d-b\,c=0$ ist.`, r`Wenn $e=f$ ist.`, r`Immer.`], e: r`Dann sind die Spaltenvektoren nicht parallel.` },
+      { l: 3, q: r`Für welches $t>0$ hat das Parallelogramm von $(t\mid1)$ und $(2\mid t)$ die Fläche $2$?`, a: [r`$t=2$`, r`$t=1$`, r`$t=4$`, r`$t=\sqrt2$`], e: r`$t\cdot t-2\cdot1=2$, also $t^2=4$.` },
+      { l: 3, q: r`Die Determinante von $(a\mid c)$ und $(b\mid d)$ ist gleich der Determinante von $(a\mid b)$ und $(c\mid d)$.`, tf: true, e: r`Beide ergeben $a\,d-b\,c$.` }
     ]
   };
 })();

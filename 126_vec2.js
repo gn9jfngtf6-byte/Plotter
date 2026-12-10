@@ -288,9 +288,10 @@ kitDefine({
   help: ['Punkte und Pfeilspitzen verschiebst du mit der Maus oder dem Finger. Die leere Fläche verschiebt den Ausschnitt, das Mausrad zoomt.',
     'Unter «Koordinaten» stehen die Werte als Zahlen; dort gibst du auch Werte ein, die nicht auf dem Raster liegen.',
     'Spaltenvektoren stehen im Bild in Klammern übereinander: oben die x-Komponente, unten die y-Komponente.'],
-  kw: { comp: 'Vektor Pfeil Komponenten Betrag Länge Richtungswinkel Einheitsvektor Gegenvektor Ortsvektor Verschiebung', add: 'Vektoraddition Summe Differenz Vielfaches Linearkombination Parallelogramm Kräfte', dot: 'Skalarprodukt Winkel zwischen Vektoren senkrecht orthogonal Projektion Kosinus Flächeninhalt Parallelogramm', line: 'Gerade Parameterform Stützvektor Stützpunkt Richtungsvektor Parameter Normalenvektor Koordinatengleichung Normalenform', dist: 'Abstand Punkt Gerade Lot Lotfusspunkt Projektion Spiegelpunkt Spiegelung' },
-  views: [['comp', 'Vektor, Komponenten und Betrag'], ['add', 'Addieren, Subtrahieren, Vielfache'], ['dot', 'Skalarprodukt und Winkel'], ['line', 'Gerade in Parameterform'], ['dist', 'Abstand Punkt – Gerade']],
-  quiz: ['comp', 'add', 'dot', 'line', 'dist'],
+  kw: { bdt: 'Beweis Determinante Parallelogramm Fläche Vektoren ad minus bc', comp: 'Vektor Pfeil Komponenten Betrag Länge Richtungswinkel Einheitsvektor Gegenvektor Ortsvektor Verschiebung', add: 'Vektoraddition Summe Differenz Vielfaches Linearkombination Parallelogramm Kräfte', dot: 'Skalarprodukt Winkel zwischen Vektoren senkrecht orthogonal Projektion Kosinus Flächeninhalt Parallelogramm', line: 'Gerade Parameterform Stützvektor Stützpunkt Richtungsvektor Parameter Normalenvektor Koordinatengleichung Normalenform', dist: 'Abstand Punkt Gerade Lot Lotfusspunkt Projektion Spiegelpunkt Spiegelung' },
+  views: [['comp', 'Vektor, Komponenten und Betrag'], ['add', 'Addieren, Subtrahieren, Vielfache'], ['dot', 'Skalarprodukt und Winkel'], ['line', 'Gerade in Parameterform'], ['dist', 'Abstand Punkt – Gerade'], ['bdt', 'Beweis: Determinante als Fläche']],
+  proof: ['bdt'],
+  quiz: ['comp', 'add', 'dot', 'line', 'dist', 'bdt'],
   descs: {
     comp: ['Ziehe {{Anfangspunkt A|A}} und {{Endpunkt B|B}}: Der {{Vektor von A nach B|v}} hat zwei {{Komponenten (orange)|comp}}, «so weit nach rechts» und «so weit nach oben». Seine Länge, der Betrag, ist die Hypotenuse im rechtwinkligen Dreieck.',
       'Ein Vektor beschreibt eine Verschiebung: Er hat eine Richtung und eine Länge, aber keinen festen Ort. Alle Pfeile mit denselben Komponenten stellen denselben Vektor dar.'],

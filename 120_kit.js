@@ -14,6 +14,7 @@
 //   views [[id, Name]]              Ansichten
 //   descs {view: [Überschrift mit {{Wort|id}}, Theorie]}
 //   def {view: {…}}                 Anfangswerte; ein Schlüssel «win: null» schaltet Verschieben/Zoomen ein
+//   proof [Ansichten]   Ansichten, die Beweise im Bild sind (132b_beweise.js): ohne def, descs, controls, scene
 //   controls(view, P) → [{k, t: 'range'|'num'|'select'|'check', l, min, max, step, o, show, u}]
 //                                   oder {k, t: 'text', l, ok(text) → bereinigter Text oder null, keys: [Zeichen …], err}
 //   presets {view: [[Name, {…}]]}   Beispiele
@@ -26,6 +27,14 @@
 //   extra(view, P, box, api)        eigene Bedienelemente (Listen); api = {el, btn, changed(rebuild)}
 //   quiz [view …]                   Ansichten mit Quiz (quiz_<id>.js)
 //   shared [key …]                  Schlüssel, die in allen Ansichten denselben Wert haben (z. B. Winkelmass)
+//   nav(view, P) → {zoom(f, sx, sy), save(), restore(s), pan(dx, dy), reset()} oder null
+//                                   eigene Ansichtssteuerung (statt P.win), z. B. sehr tiefes Zoomen bei Fraktalen; sx, sy, dx, dy in Pixeln
+//   tex(view, P) → LaTeX-Text       eigener Bild-Export statt der Szene (z. B. L-System für Fraktale)
+//   calcTex(view, P) → LaTeX-Text   Knopf «LaTeX (Rechenweg)» ohne Rechenweg-Karte (Beweise: die Rechnung steht im Bild)
+//   head(view, text) → Text         Überschrift über dem Bild anpassen (z. B. im Beamer weglassen)
+//   hover(view, hit | null)         der Zeiger steht neu über diesem Treffer (z. B. zugehörige Fläche hervorheben)
+//   wheel(view, e, S) → true        Mausrad selbst behandeln (z. B. die Rechnung scrollen)
+//                                   Treffer mit move(px, py, start) bekommen den Startpunkt; view: true = ändert nur die Ansicht (kein Rückgängig-Schritt)
 // }
 // ═══════════════════════════════════════════════════════════════════
 const KIT = { envs: {}, order: [] };
@@ -39,9 +48,11 @@ function kitRedraw() { if (typeof scheduleDraw === 'function') scheduleDraw(); }
 function kitCommit() { if (typeof pushHistory === 'function') pushHistory(); }
 const kitViewName = E => (E.spec.views.find(v => v[0] === E.view) || [0, ''])[1];
 const kitHasWin = E => 'win' in E.spec.def[E.view];
+const kitNav = E => { try { return E.spec.nav ? E.spec.nav(E.view, E.P[E.view]) : null; } catch (e) { return null; } };
 
 function kitDefine(spec) {
   const E = { spec, view: spec.views[0][0], P: kitCopy(spec.def), card: true, hover: null, anim: null, ui: null, S: null, cardKey: '', cardT: 0, wt: 0 };
+  (spec.proof || []).forEach(v => { E.P[v] = {}; });   // Beweise im Bild: ohne eigene Einstellungen
   KIT.envs[spec.id] = E; KIT.order.push(spec.id);
   window[spec.id + 'Capture'] = () => kitCapture(E);
   window[spec.id + 'Apply'] = s => kitApply(E, s);
@@ -64,8 +75,10 @@ function kitDefine(spec) {
 
 // ── Zustand ──
 function kitWinOk(w) { return !!w && typeof w === 'object' && ['x0', 'x1', 'y0', 'y1'].every(k => Number.isFinite(Number(w[k]))) && Number(w.x1) - Number(w.x0) > 1e-6 && Number(w.y1) - Number(w.y0) > 1e-6 && Math.abs(Number(w.x0)) < 1e7 && Math.abs(Number(w.x1)) < 1e7 && Math.abs(Number(w.y0)) < 1e7 && Math.abs(Number(w.y1)) < 1e7; }
+function kitProof(sp, view) { return !!(sp.proof && sp.proof.indexOf(view) >= 0); }   // Ansicht ist ein Beweis im Bild: Zustand, Panel und Bild macht PrfHost (132b_beweise.js)
 function kitSanitize(E, view, src) {
-  const sp = E.spec, P = kitCopy(sp.def[view]);
+  const sp = E.spec; if (kitProof(sp, view)) return {};
+  const P = kitCopy(sp.def[view]);
   if (!src || typeof src !== 'object') return P;
   const tmp = Object.assign({}, P, src);
   let cs = []; try { cs = sp.controls(view, tmp) || []; } catch (e) { cs = sp.controls(view, P) || []; }
@@ -93,6 +106,7 @@ function kitApply(E, s) {
 function kitCaptureAll() { const o = {}; KIT.order.forEach(id => { o[id] = kitCapture(KIT.envs[id]); }); return o; }
 function kitApplyAll(s) { KIT.order.forEach(id => kitApply(KIT.envs[id], s && typeof s === 'object' ? s[id] : null)); }
 function kitFix(E) {
+  if (kitProof(E.spec, E.view)) return;
   try { if (E.spec.fix) E.spec.fix(E.view, E.P[E.view]); } catch (e) { /* bleibt */ }
   const cur = E.P[E.view]; (E.spec.shared || []).forEach(k => { if (k in cur) Object.keys(E.P).forEach(v => { if (k in E.P[v]) E.P[v][k] = cur[k]; }); });
 }
@@ -100,7 +114,7 @@ function kitFix(E) {
 // ── Panel ──
 function kitBuildUI(E, body) {
   const sp = E.spec, ui = E.ui = {};
-  ui.sel = kitEl('select'); ui.sel.id = sp.id + '-view';
+  ui.sel = kitEl('select'); ui.sel.id = sp.id + '-view'; ui.sel.style.maxWidth = '100%';
   sp.views.forEach(([id, nm]) => { const o = kitEl('option', null, nm); o.value = id; ui.sel.appendChild(o); });
   ui.sel.addEventListener('change', () => { E.view = ui.sel.value; E.anim = null; E.hover = null; E.cardKey = ''; kitFix(E); kitRefreshUI(E); kitRedraw(); kitCardSoon(E); kitCommit(); });
   const lab = kitEl('div', 'subpanel-label', 'Ansicht'); lab.style.marginTop = '0';
@@ -134,8 +148,9 @@ function kitRefreshUI(E) {
   const ui = E.ui; if (!ui) return;
   const sp = E.spec, m = E.view, P = E.P[m];
   ui.sel.value = m;
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel(sp.id, m, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel
   const d = sp.descs[m]; ui.desc.replaceChildren(kitEl('div', null, d[1]));
-  if (typeof envHint === 'function') envHint(sp.id, d[0], () => E.S);   // Überschrift über dem Bild
+  if (typeof envHint === 'function') envHint(sp.id, sp.head ? sp.head(m, d[0]) : d[0], () => E.S);   // Überschrift über dem Bild
   const L = (sp.presets && sp.presets[m]) || [];
   ui.ex.replaceChildren(); ui.ex.style.display = L.length ? '' : 'none';
   if (L.length) { const o0 = kitEl('option', null, 'Beispiel wählen …'); o0.value = ''; ui.ex.appendChild(o0); L.forEach((p, i) => { const o = kitEl('option', null, p[0]); o.value = String(i); ui.ex.appendChild(o); }); ui.ex.value = ''; }
@@ -193,13 +208,13 @@ function kitRefreshUI(E) {
   const an = sp.anim && sp.anim[m];
   if (an) { const row = kitEl('div', 'settings-row'); ui.ba = kitBtn(E.anim ? '⏸ Pause' : an[0], () => kitAnimToggle(E)); ui.ba.style.width = '100%'; row.appendChild(ui.ba); ui.tools.appendChild(row); } else ui.ba = null;
   // «Ausschnitt und Rechenweg» wie in den anderen Themen: ＋ / － / ⟲ Ausschnitt (nur Ansichten mit verschiebbarem Ausschnitt), darunter das Häkchen der Karte
-  { const hasWin = kitHasWin(E), hasDoc = kitHasDoc(E);
-    if (hasDoc) { const g = kitEl('div', 'subpanel-label', hasWin ? 'Ausschnitt und Rechenweg' : 'Rechenweg'); g.style.marginTop = '8px'; ui.tools.appendChild(g); }
-    if (hasWin) {
+  { const nav = kitNav(E), hasWin = kitHasWin(E), hasDoc = kitHasDoc(E);
+    if (hasDoc) { const g = kitEl('div', 'subpanel-label', hasWin || nav ? 'Ausschnitt und Rechenweg' : 'Rechenweg'); g.style.marginTop = '8px'; ui.tools.appendChild(g); }
+    if (hasWin || nav) {
       const zr = kitEl('div'); zr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;';
-      const zoom = f => { const mp = E.S && E.S.maps && E.S.maps.main; if (!mp) return; const w = mp.win, cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2, n = { x0: cx - (cx - w.x0) * f, x1: cx + (w.x1 - cx) * f, y0: cy - (cy - w.y0) * f, y1: cy + (w.y1 - cy) * f };
+      const zoom = f => { if (nav) { if (nav.zoom(f)) { kitRedraw(); kitCommit(); } return; } const mp = E.S && E.S.maps && E.S.maps.main; if (!mp) return; const w = mp.win, cx = (w.x0 + w.x1) / 2, cy = (w.y0 + w.y1) / 2, n = { x0: cx - (cx - w.x0) * f, x1: cx + (w.x1 - cx) * f, y0: cy - (cy - w.y0) * f, y1: cy + (w.y1 - cy) * f };
         if (n.x1 - n.x0 < 1e-3 || n.x1 - n.x0 > 1e5 || n.y1 - n.y0 < 1e-3 || n.y1 - n.y0 > 1e5) return; P.win = n; kitRedraw(); kitCommit(); };
-      zr.append(kitBtn('＋', () => zoom(0.7), 'Hineinzoomen'), kitBtn('－', () => zoom(1 / 0.7), 'Herauszoomen'), kitBtn('⟲ Ausschnitt', () => { if (!P.win) return; P.win = null; kitRedraw(); kitCommit(); }, 'Ausschnitt zurücksetzen'));
+      zr.append(kitBtn('＋', () => zoom(0.7), 'Hineinzoomen'), kitBtn('－', () => zoom(1 / 0.7), 'Herauszoomen'), kitBtn('⟲ Ausschnitt', () => { if (nav) { if (nav.reset()) { kitRedraw(); kitCardSoon(E); kitCommit(); } return; } if (!P.win) return; P.win = null; kitRedraw(); kitCommit(); }, 'Ausschnitt zurücksetzen'));
       zr.lastChild.style.gridColumn = 'span 2'; ui.tools.appendChild(zr);
     }
     if (hasDoc) {
@@ -208,7 +223,7 @@ function kitRefreshUI(E) {
       inp.addEventListener('change', () => { E.card = inp.checked; E.cardKey = ''; kitRedraw(); kitCardRender(E); kitCommit(); });
       ui.tools.appendChild(row);
     } }
-  ui.br.style.display = kitHasDoc(E) ? '' : 'none';
+  ui.br.style.display = kitHasDoc(E) || sp.calcTex ? '' : 'none';
 }
 
 // ── Animation: C.t läuft von 0 bis 1 ──
@@ -232,6 +247,7 @@ function kitCardDoc(E) { const r = kitDocRaw(E); if (!r || typeof Dif === 'undef
 function kitCardSoon(E) { clearTimeout(E.cardT); E.cardT = setTimeout(() => kitCardRender(E), 40); }
 function kitCardRender(E) {
   const card = document.getElementById('dif-card'), body = document.getElementById('dif-card-body'); if (!card || !body || kitCur() !== E) return;
+  if (kitProof(E.spec, E.view)) return;   // Beweis im Bild: keine Karte
   const show = E.card && kitHasDoc(E);
   card.style.display = show ? 'flex' : 'none';
   if (!show) return;
@@ -269,8 +285,8 @@ function kitDraw(w, h) {
 }
 
 // ── LaTeX ──
-function kitLatex(E) { const W = 760, H = 520; return stSceneTex(kitBuildScene(E, W, H, kitCtx(E, W, H, { fs: 11 })), W, H, kitViewName(E), 11); }
-function kitCardLatex(E) { const r = kitCardDoc(E); if (!r || !r.d) return '% Für diese Ansicht gibt es keinen Rechenweg.'; return '% Rechenweg: ' + kitViewName(E) + ' aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}\n' + Dif.docTex(r.d); }
+function kitLatex(E) { if (E.spec.tex) { const t = E.spec.tex(E.view, E.P[E.view]); if (t) return t; } const W = 760, H = 520; return stSceneTex(kitBuildScene(E, W, H, kitCtx(E, W, H, { fs: 11 })), W, H, kitViewName(E), 11); }
+function kitCardLatex(E) { if (E.spec.calcTex) { const t = E.spec.calcTex(E.view, E.P[E.view]); if (t) return t; } const r = kitCardDoc(E); if (!r || !r.d) return '% Für diese Ansicht gibt es keinen Rechenweg.'; return '% Rechenweg: ' + kitViewName(E) + ' aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}\n' + Dif.docTex(r.d); }
 function kitMakeLatex(E, which) { const ui = E.ui; if (!ui) return ''; try { ui.ta.value = which === 'calc' ? kitCardLatex(E) : kitLatex(E); } catch (e) { ui.ta.value = '% Fehler beim Erzeugen: ' + e.message; } return ui.ta.value; }
 
 // ── Hilfen für Szenen ──
@@ -326,23 +342,44 @@ function kitArc(S, m, x, y, a0, a1, rp, o) {
   let down = null;
   const start = e => {
     const E = kitCur(); if (!E) return; stop(e);
+    const m = E.S && E.S.maps.main, nav = kitNav(E);
+    if (e.touches && e.touches.length === 2 && m && (nav || kitHasWin(E))) {            // zwei Finger: zoomen und verschieben
+      const r = cv.getBoundingClientRect(), a = e.touches[0], b = e.touches[1];
+      down = { pinch: { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, nav, s0: nav ? nav.save() : null, m, win: m.win ? Object.assign({}, m.win) : null }, moved: true, id: null, pan: null };
+      return;
+    }
     if (e.touches && e.touches.length !== 1) { down = null; return; }
     if (e.type === 'mousedown' && e.button) return;
-    const p = pos(e), h = hitAt(E, p, q => !!q.move), m = E.S && E.S.maps.main;
+    const p = pos(e), h = hitAt(E, p, q => !!q.move);
     down = { p, moved: false, id: h ? h.id : null, pan: null };
     if (h) { E.hover = h.id; cv.style.cursor = 'grabbing'; }
+    else if (nav && m && difInside(m, p.x, p.y)) down.pan = { nav, s0: nav.save() };
     else if (kitHasWin(E) && m && difInside(m, p.x, p.y)) down.pan = { m, win: Object.assign({}, m.win) };
   };
   const move = e => {
     const E = kitCur(); if (!E) return; stop(e);
-    if (e.type === 'mouseleave') { if (!down && E.hover !== null) { E.hover = null; kitRedraw(); } return; }
+    if (e.type === 'mouseleave') { if (!down && E.hover !== null) { E.hover = null; if (E.spec.hover) E.spec.hover(E.view, null); kitRedraw(); } return; }
+    if (down && down.pinch) {
+      const q = down.pinch; if (!e.touches || e.touches.length < 2) return;
+      const r = cv.getBoundingClientRect(), a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+      const x = (a.clientX + b.clientX) / 2 - r.left, y = (a.clientY + b.clientY) / 2 - r.top, f = q.d / d;
+      if (q.nav) { q.nav.restore(q.s0); q.nav.pan(x - q.x, y - q.y); q.nav.zoom(f, x, y); }
+      else if (q.win) {
+        const m = q.m, w = q.win, sx = (w.x1 - w.x0) / (m.R - m.L), sy = (w.y1 - w.y0) / (m.B - m.T), cx = w.x0 + (q.x - m.L) * sx, cy = w.y1 - (q.y - m.T) * sy;
+        const n = { x0: cx - (cx - w.x0) * f, x1: cx + (w.x1 - cx) * f, y0: cy - (cy - w.y0) * f, y1: cy + (w.y1 - cy) * f }, dx = (x - q.x) * sx * f, dy = (y - q.y) * sy * f;
+        if (n.x1 - n.x0 >= 1e-3 && n.x1 - n.x0 <= 1e5 && n.y1 - n.y0 >= 1e-3 && n.y1 - n.y0 <= 1e5) E.P[E.view].win = { x0: n.x0 - dx, x1: n.x1 - dx, y0: n.y0 + dy, y1: n.y1 + dy };
+      }
+      kitRedraw(); return;
+    }
     const p = pos(e);
     if (down) {
       if (Math.hypot(p.x - down.p.x, p.y - down.p.y) > 4) down.moved = true;
       if (!down.moved) return;
       if (down.id !== null) {
         const h = ((E.S && E.S.hits) || []).find(q => q.move && q.id === down.id);
-        if (h) { h.move(p.x, p.y); kitFix(E); kitRedraw(); kitCardSoon(E); }
+        if (h) { h.move(p.x, p.y, down.p); down.view = !!h.view; kitFix(E); kitRedraw(); kitCardSoon(E); }
+      } else if (down.pan && down.pan.nav) {
+        down.pan.nav.restore(down.pan.s0); down.pan.nav.pan(p.x - down.p.x, p.y - down.p.y); kitRedraw();
       } else if (down.pan) {
         const m = down.pan.m, w = down.pan.win, dx = (p.x - down.p.x) / (m.R - m.L) * (w.x1 - w.x0), dy = (p.y - down.p.y) / (m.B - m.T) * (w.y1 - w.y0);
         E.P[E.view].win = { x0: w.x0 - dx, x1: w.x1 - dx, y0: w.y0 + dy, y1: w.y1 + dy }; kitRedraw();
@@ -350,14 +387,16 @@ function kitArc(S, m, x, y, a0, a1, rp, o) {
       return;
     }
     const h = hitAt(E, p, q => q.id !== undefined && !q.bg), id = h ? h.id : null;
-    if (E.hover !== id) { E.hover = id; kitRedraw(); }
+    if (E.hover !== id) { E.hover = id; if (E.spec.hover) E.spec.hover(E.view, h); kitRedraw(); }
     cv.style.cursor = h ? (h.move ? 'grab' : 'pointer') : (hitAt(E, p, q => !!q.on) ? 'pointer' : '');
   };
   const end = e => {
     const E = kitCur(); if (!E) return; if (e.type !== 'mouseup' || e.target === cv) stop(e);
-    const d = down; down = null; if (!d) return;
+    const d = down; if (d && d.pinch && e.touches && e.touches.length >= 2) return;
+    down = null; if (!d) return;
     cv.style.cursor = '';
-    if (d.moved) { if (d.id !== null || d.pan) { kitRefreshUI(E); kitCommit(); } if (touch()) { E.hover = null; kitRedraw(); } return; }
+    if (d.pinch) { kitRefreshUI(E); kitCardSoon(E); kitCommit(); return; }
+    if (d.moved) { if ((d.id !== null || d.pan) && !d.view) { kitRefreshUI(E); kitCommit(); } if (touch()) { E.hover = null; kitRedraw(); } return; }
     if (e.type === 'touchcancel') return;
     const h = hitAt(E, d.p, q => !!q.on);
     if (h) { h.on(d.p.x, d.p.y); kitFix(E); kitRefreshUI(E); kitRedraw(); kitCardSoon(E); kitCommit(); }
@@ -365,8 +404,10 @@ function kitArc(S, m, x, y, a0, a1, rp, o) {
   };
   const wheel = e => {
     const E = kitCur(); if (!E) return; stop(e); e.preventDefault();
-    const m = E.S && E.S.maps.main; if (!kitHasWin(E) || !m) return;
+    if (E.spec.wheel && E.spec.wheel(E.view, e, E.S)) { kitRedraw(); return; }
+    const m = E.S && E.S.maps.main, nav = kitNav(E); if (!(nav || kitHasWin(E)) || !m) return;
     const p = pos(e); if (!difInside(m, p.x, p.y)) return;
+    if (nav) { if (nav.zoom(stWheelF(e), p.x, p.y)) kitRedraw(); clearTimeout(E.wt); E.wt = setTimeout(() => { if (kitCur() === E) { kitRefreshUI(E); kitCardSoon(E); kitCommit(); } }, 450); return; }
     const f = stWheelF(e), cx = m.IX(p.x), cy = m.IY(p.y), w = m.win;
     const n = { x0: cx - (cx - w.x0) * f, x1: cx + (w.x1 - cx) * f, y0: cy - (cy - w.y0) * f, y1: cy + (w.y1 - cy) * f };
     if (n.x1 - n.x0 < 1e-3 || n.x1 - n.x0 > 1e5 || n.y1 - n.y0 < 1e-3 || n.y1 - n.y0 > 1e5) return;
@@ -382,7 +423,7 @@ function kitArc(S, m, x, y, a0, a1, rp, o) {
   cv.addEventListener('wheel', wheel, { capture: true, passive: false });
   ['click', 'contextmenu'].forEach(ev => cv.addEventListener(ev, block, { capture: true, passive: false }));
   // Doppelklick ins Bild stellt wie in den anderen Themen den Ausschnitt zurück
-  cv.addEventListener('dblclick', e => { const E = kitCur(); if (!E) return; stop(e); const P = E.P[E.view]; if (kitHasWin(E) && P && P.win) { P.win = null; kitRefreshUI(E); kitRedraw(); kitCommit(); } }, { capture: true, passive: false });
+  cv.addEventListener('dblclick', e => { const E = kitCur(); if (!E) return; stop(e); const P = E.P[E.view], nav = kitNav(E); if (nav) { if (nav.reset()) { kitRefreshUI(E); kitRedraw(); kitCardSoon(E); kitCommit(); } return; } if (kitHasWin(E) && P && P.win) { P.win = null; kitRefreshUI(E); kitRedraw(); kitCommit(); } }, { capture: true, passive: false });
   const cl = document.getElementById('dif-card-close');
   if (cl) cl.addEventListener('click', () => { const E = kitCur(); if (!E) return; E.card = false; kitRefreshUI(E); kitRedraw(); kitCardRender(E); kitCommit(); });
   document.addEventListener('langchange', () => { [60, 400, 1200].forEach(ms => setTimeout(() => { const E = kitCur(); if (E) { E.cardKey = ''; kitRedraw(); } }, ms)); });

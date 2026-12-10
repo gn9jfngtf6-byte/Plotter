@@ -220,6 +220,40 @@
       { l: 3, q: r`Welche Fläche hat das Dreieck mit den Seiten 7, 8 und 9?`, a: [r`$\sqrt{720}\approx26.8$`, r`$28$`, r`$31.5$`, r`$24$`], e: r`Heron mit $s=12$: $\sqrt{12\cdot5\cdot4\cdot3}$.` },
       { l: 3, q: r`Ein Parallelogramm hat die Seiten 5 und 8 und einen Winkel von $60^\circ$. Wie lang ist die kürzere Diagonale?`, a: [r`$7$`, r`$\sqrt{129}\approx11.4$`, r`$\sqrt{89}\approx9.43$`, r`$6.5$`], e: r`$\sqrt{25+64-2\cdot5\cdot8\cdot\frac12}=\sqrt{49}$.` },
       { l: 3, q: r`Ein Dreieck hat die Seiten 5, 5 und 6. Wie gross ist der Winkel gegenüber der Seite 6?`, a: [r`Etwa $73.7^\circ$`, r`$60^\circ$`, r`Etwa $53.1^\circ$`, r`$90^\circ$`], e: r`$\cos\gamma=\frac{25+25-36}{50}=0.28$.` }
+    ],
+
+    // ───────────────────────── Beweis des Additionstheorems (Beweis im Bild, 132b_beweise.js) ─────────────────────────
+    bad: [
+      { l: 1, q: r`Wie lautet das Additionstheorem für $\sin(\alpha+\beta)$?`, a: [r`$\sin(\alpha)\cos(\beta)+\cos(\alpha)\sin(\beta)$`, r`$\sin(\alpha)+\sin(\beta)$`, r`$\sin(\alpha)\sin(\beta)+\cos(\alpha)\cos(\beta)$`, r`$\sin(\alpha)\cos(\beta)-\cos(\alpha)\sin(\beta)$`], e: r`Die beiden Summanden sind die Flächen der Teildreiecke, geteilt durch $\frac12ab$.` },
+      { l: 1, q: r`Es gilt $\sin(\alpha+\beta)=\sin(\alpha)+\sin(\beta)$.`, tf: false, e: r`Für $\alpha=\beta=90°$ wäre $0=2$.` },
+      { l: 1, q: r`Welche Fläche hat ein Dreieck mit den Seiten $a$, $b$ und dem Winkel $\gamma$ dazwischen?`, a: [r`$\frac12\,a\,b\,\sin(\gamma)$`, r`$a\,b\,\sin(\gamma)$`, r`$\frac12\,a\,b\,\cos(\gamma)$`, r`$\frac12\,a\,b$`], e: r`Die Höhe auf $a$ ist $b\cdot\sin(\gamma)$.` },
+      { l: 1, q: r`Wie teilt die Höhe das Dreieck im Bild?`, a: [r`In zwei rechtwinklige Dreiecke.`, r`In zwei gleichseitige Dreiecke.`, r`In zwei gleich grosse Dreiecke.`, r`In ein Dreieck und ein Viereck.`], e: r`Die Höhe steht senkrecht auf der Grundseite.` },
+      { l: 1, q: r`Welcher Winkel liegt an der Spitze des ganzen Dreiecks?`, a: [r`$\alpha+\beta$`, r`$\alpha$`, r`$\beta$`, r`$90°$`], e: r`Die Höhe teilt ihn in $\alpha$ und $\beta$.` },
+      { l: 1, q: r`Wie gross ist die Höhe $h$ im linken Teildreieck?`, a: [r`$a\cdot\cos(\alpha)$`, r`$a\cdot\sin(\alpha)$`, r`$a\cdot\tan(\alpha)$`, r`$\frac{a}{\cos(\alpha)}$`], e: r`$h$ ist die Ankathete von $\alpha$, $a$ die Hypotenuse.` },
+      { l: 1, q: r`Wie gross ist $\sin(30°)$?`, a: [r`$\frac12$`, r`$\frac{\sqrt3}{2}$`, r`$1$`, r`$\frac{\sqrt2}{2}$`], e: r`Im halben gleichseitigen Dreieck ist die Gegenkathete halb so lang wie die Hypotenuse.` },
+      { l: 1, q: r`Wie gross ist $\cos(60°)$?`, a: [r`$\frac12$`, r`$\frac{\sqrt3}{2}$`, r`$0$`, r`$1$`], e: r`$\cos(60°)=\sin(30°)$.` },
+      { l: 1, q: r`Die Fläche des ganzen Dreiecks ist die Summe der Flächen ① und ②.`, tf: true, e: r`Die Höhe zerlegt das Dreieck ohne Lücke und ohne Überlappung.` },
+      { l: 1, q: r`Wie gross ist $\sin(90°)$?`, a: [r`$1$`, r`$0$`, r`$\frac12$`, r`$-1$`], e: r`Am Einheitskreis liegt der Punkt zu $90°$ ganz oben.` },
+      { l: 1, q: r`Was folgt aus dem Additionstheorem für $\alpha=\beta$?`, a: [r`$\sin(2\alpha)=2\sin(\alpha)\cos(\alpha)$`, r`$\sin(2\alpha)=2\sin(\alpha)$`, r`$\sin(2\alpha)=\sin^2(\alpha)$`, r`$\sin(2\alpha)=\sin^2(\alpha)+\cos^2(\alpha)$`], e: r`Beide Summanden sind gleich.` },
+      { l: 1, q: r`Durch welchen Faktor wird am Schluss des Beweises geteilt?`, a: [r`$\frac12\,a\,b$`, r`$a+b$`, r`$h$`, r`$\sin(\alpha)$`], e: r`Er kommt in allen drei Flächen vor.` },
+      { l: 2, q: r`Berechne $\sin(75°)$ mit $75°=45°+30°$.`, a: [r`$\frac{\sqrt6+\sqrt2}{4}\approx0.966$`, r`$\frac{\sqrt6-\sqrt2}{4}\approx0.259$`, r`$\frac{\sqrt2+1}{2}\approx1.207$`, r`$\frac{\sqrt3}{2}\approx0.866$`], e: r`$\frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2}+\frac{\sqrt2}{2}\cdot\frac12$.` },
+      { l: 2, q: r`Wie lautet $\sin(\alpha-\beta)$?`, a: [r`$\sin(\alpha)\cos(\beta)-\cos(\alpha)\sin(\beta)$`, r`$\sin(\alpha)\cos(\beta)+\cos(\alpha)\sin(\beta)$`, r`$\sin(\alpha)-\sin(\beta)$`, r`$\cos(\alpha)\cos(\beta)+\sin(\alpha)\sin(\beta)$`], e: r`$\beta$ durch $-\beta$ ersetzen: $\sin(-\beta)=-\sin(\beta)$.` },
+      { l: 2, q: r`Es ist $\sin(\alpha)=0.6$ und $\cos(\alpha)=0.8$. Wie gross ist $\sin(2\alpha)$?`, a: [r`$0.96$`, r`$1.2$`, r`$0.48$`, r`$0.36$`], e: r`$2\cdot0.6\cdot0.8=0.96$.` },
+      { l: 2, q: r`Warum ist $h=b\cdot\cos(\beta)$?`, a: [r`Im rechten Teildreieck ist $h$ die Ankathete von $\beta$ und $b$ die Hypotenuse.`, r`Weil $h$ die Gegenkathete von $\beta$ ist.`, r`Weil $b$ senkrecht auf $h$ steht.`, r`Weil $\beta=90°$ ist.`], e: r`Cosinus = Ankathete durch Hypotenuse.` },
+      { l: 2, q: r`Ein Dreieck hat die Seiten $6$ und $8$ und dazwischen den Winkel $30°$. Wie gross ist seine Fläche?`, a: [r`$12$`, r`$24$`, r`$48$`, r`$20.8$`], e: r`$\frac12\cdot6\cdot8\cdot\frac12=12$.` },
+      { l: 2, q: r`Für $\alpha+\beta=90°$ liefert das Additionstheorem $\sin^2(\alpha)+\cos^2(\alpha)=1$.`, tf: true, e: r`Dann ist $\cos(\beta)=\sin(\alpha)$ und $\sin(\beta)=\cos(\alpha)$.` },
+      { l: 2, q: r`Wie gross ist $\sin(15°)$ (mit $15°=45°-30°$)?`, a: [r`$\frac{\sqrt6-\sqrt2}{4}\approx0.259$`, r`$\frac{\sqrt6+\sqrt2}{4}\approx0.966$`, r`$0.25$`, r`$\frac{\sqrt3-1}{2}\approx0.366$`], e: r`$\frac{\sqrt2}{2}\cdot\frac{\sqrt3}{2}-\frac{\sqrt2}{2}\cdot\frac12$.` },
+      { l: 2, q: r`Vereinfache $\sin(20°)\cos(40°)+\cos(20°)\sin(40°)$.`, a: [r`$\sin(60°)=\frac{\sqrt3}{2}$`, r`$\sin(20°)$`, r`$\cos(60°)=\frac12$`, r`$\sin(80°)$`], e: r`Das Additionstheorem rückwärts gelesen.` },
+      { l: 2, q: r`Welche Fläche hat das linke Teildreieck (Seiten $a$ und $h$, Winkel $\alpha$ dazwischen)?`, a: [r`$\frac12\,a\,h\,\sin(\alpha)$`, r`$a\,h\,\sin(\alpha)$`, r`$\frac12\,a\,h\,\cos(\alpha)$`, r`$\frac12\,a\,h$`], e: r`Dieselbe Flächenformel wie für das ganze Dreieck.` },
+      { l: 2, q: r`Was ergibt $\sin(\alpha+90°)$?`, a: [r`$\cos(\alpha)$`, r`$-\cos(\alpha)$`, r`$\sin(\alpha)$`, r`$-\sin(\alpha)$`], e: r`$\sin(\alpha)\cdot0+\cos(\alpha)\cdot1$.` },
+      { l: 3, q: r`Wie lautet $\cos(\alpha+\beta)$?`, a: [r`$\cos(\alpha)\cos(\beta)-\sin(\alpha)\sin(\beta)$`, r`$\cos(\alpha)\cos(\beta)+\sin(\alpha)\sin(\beta)$`, r`$\cos(\alpha)+\cos(\beta)$`, r`$\sin(\alpha)\cos(\beta)+\cos(\alpha)\sin(\beta)$`], e: r`Kontrolle mit $\alpha=\beta=45°$: $\frac12-\frac12=0=\cos(90°)$.` },
+      { l: 3, q: r`Wie lässt sich $\sin(3\alpha)$ durch $\sin(\alpha)$ ausdrücken?`, a: [r`$3\sin(\alpha)-4\sin^3(\alpha)$`, r`$3\sin(\alpha)$`, r`$4\sin^3(\alpha)-3\sin(\alpha)$`, r`$3\sin(\alpha)\cos(\alpha)$`], e: r`Kontrolle mit $\alpha=30°$: $1.5-0.5=1=\sin(90°)$.` },
+      { l: 3, q: r`Wie gross kann $\sin(x)+\cos(x)$ höchstens werden?`, a: [r`$\sqrt2$`, r`$2$`, r`$1$`, r`$1.5$`], e: r`$\sin(x)+\cos(x)=\sqrt2\,\sin(x+45°)$.` },
+      { l: 3, q: r`Im Bild sei $a=5$, $\cos(\alpha)=0.8$ und $\cos(\beta)=0.5$. Wie lang ist $b$?`, a: [r`$8$`, r`$4$`, r`$2.5$`, r`$6.25$`], e: r`$h=5\cdot0.8=4$ und $h=b\cdot0.5$.` },
+      { l: 3, q: r`Wie lautet $\tan(\alpha+\beta)$?`, a: [r`$\frac{\tan(\alpha)+\tan(\beta)}{1-\tan(\alpha)\tan(\beta)}$`, r`$\tan(\alpha)+\tan(\beta)$`, r`$\frac{\tan(\alpha)+\tan(\beta)}{1+\tan(\alpha)\tan(\beta)}$`, r`$\tan(\alpha)\tan(\beta)$`], e: r`$\sin(\alpha+\beta)$ durch $\cos(\alpha+\beta)$ teilen und mit $\cos(\alpha)\cos(\beta)$ kürzen.` },
+      { l: 3, q: r`Für welche Winkel zeigt das Bild den Beweis direkt?`, a: [r`Für spitze Winkel $\alpha$ und $\beta$.`, r`Für alle Winkel.`, r`Nur für $\alpha=\beta$.`, r`Nur für $\alpha+\beta=90°$.`], e: r`Nur dann liegt die Höhe im Dreieck. Die Formel selbst gilt für alle Winkel.` },
+      { l: 3, q: r`Es ist $\sin(\alpha)=\frac35$ und $\sin(\beta)=\frac5{13}$, beide Winkel sind spitz. Wie gross ist $\sin(\alpha+\beta)$?`, a: [r`$\frac{56}{65}$`, r`$\frac{8}{18}$`, r`$\frac{15}{65}$`, r`$\frac{63}{65}$`], e: r`$\cos(\alpha)=\frac45$, $\cos(\beta)=\frac{12}{13}$: $\frac{36}{65}+\frac{20}{65}$.` },
+      { l: 3, q: r`Für spitze Winkel $\alpha$ gilt $\sin(2\alpha)\le2\sin(\alpha)$.`, tf: true, e: r`$\sin(2\alpha)=2\sin(\alpha)\cos(\alpha)$ und $\cos(\alpha)\le1$.` }
     ]
   };
 })();

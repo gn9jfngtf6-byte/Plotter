@@ -854,7 +854,9 @@ function captureState() {
     env: typeof ENV !== 'undefined' ? ENV.cur : undefined,
     ext: typeof envCaptureExt === 'function' ? envCaptureExt() : undefined,
     // Interdisziplinarität (siehe 131_idz.js): welche Anwendung gerade offen ist – fehlt in älteren Zuständen, dann keine
-    idz: typeof idzCapture === 'function' ? idzCapture() : undefined
+    idz: typeof idzCapture === 'function' ? idzCapture() : undefined,
+    // Beweise im Bild (siehe 132b_beweise.js): gewählter Schritt je Beweis – fehlt in älteren Zuständen, dann Anfang
+    prfh: typeof PrfHost !== 'undefined' ? PrfHost.capture() : undefined
   }));
 }
 
@@ -874,6 +876,7 @@ function applyState(s) {
   loConstraints = sc.loConstraints || []; loObjA = sc.loObjA ?? 1; loObjB = sc.loObjB ?? 1;
   loObjK = sc.loObjK ?? 0; loObjActive = sc.loObjActive || false; loMode = sc.loMode || 'max';
   loObjKMin = sc.loObjKMin ?? -10; loObjKMax = sc.loObjKMax ?? 10;
+  if (typeof PrfHost !== 'undefined') PrfHost.apply(sc.prfh);   // vor den Themen: deren Panel liest den Schritt des Beweises
   if (typeof geoApply === 'function') { geoApply(sc.geo); if (typeof geoAfterApply === 'function') geoAfterApply(); }
   if (typeof tdApply === 'function') tdApply(sc.td3d);
   if (typeof fbApply === 'function') fbApply(sc.bars2d);

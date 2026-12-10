@@ -45,7 +45,7 @@ const ENV_LIST = [
   { id: 'exp', icon: '📈', title: 'Exponential- und Logarithmusfunktionen', desc: 'Wachstum und Zerfall a·b^x, die Zahl e, Logarithmus als Umkehrung, Exponentialgleichungen und Anwendungen (Zinseszins, Zerfall, Abkühlung), Prozentrechnung mit Faktoren', open: ['exp-panel'] },
   { id: 'trig', icon: '∿', title: 'Trigonometrische Funktionen', desc: 'Einheitskreis mit Sinus und Kosinus, Bogenmass, allgemeine Sinusfunktion a·sin(b(x−c))+d mit Amplitude, Periode und Verschiebung, Tangens mit Polstellen und Beziehungen, rechtwinkliges Dreieck (sin, cos, tan), Sinus- und Kosinussatz, Vermessung', open: ['trig-panel'] },
   { id: 'inv', icon: '↔', title: 'Umkehrfunktionen', desc: 'Begriff der Umkehrfunktion (Spiegelung an y = x), Umkehrbarkeit und Einschränkung des Definitionsbereichs, Umkehrfunktion berechnen, bekannte Paare (x² und √x, 2^x und log₂ x, sin und arcsin …)', open: ['inv-panel'] },
-  { id: 'diff', icon: '🧮', title: 'Differentialrechnung', desc: 'Grenzwerte von Funktionen, Differenzenquotient, Sekante und Tangente, Graphisches Ableiten, Ableitungsregeln, Kurvendiskussion, Extremwertprobleme, Polynom aus Bedingungen', open: ['dif-panel'] },
+  { id: 'diff', icon: '🧮', title: 'Differentialrechnung', desc: 'Grenzwerte von Funktionen, Differenzenquotient, Sekante und Tangente, Graphisches Ableiten, Ableitungsregeln, Beweis der Produktregel, Kurvendiskussion, Extremwertprobleme, Polynom aus Bedingungen', open: ['dif-panel'] },
   { id: 'int', icon: '📶', title: 'Integralrechnung', desc: 'Ober- und Untersummen, Integralfunktion und Hauptsatz, Stammfunktion mit Regeln, partielle Integration und Substitution als Bild, Flächen zwischen Kurven, Rotationskörper', open: ['itg-panel'] },
   { id: 'lo', icon: '📐', title: 'Lineare Optimierung', desc: 'Ungleichungen mit einer und zwei Variablen, Ungleichungssysteme und Planungspolygon, Zielfunktion, Niveaulinie und Optimum, Textaufgaben', open: ['lo-panel'] },
   { id: 'geo', icon: '🔺', title: 'Geometrie (2D)', desc: 'Konstruktionen mit Punkten, Geraden, Kreisen und Dreiecken', open: ['geo-panel'] },
@@ -263,6 +263,7 @@ function envReset() {
   const cap = window[r[0] + 'Capture'], app = window[r[0] + 'Apply']; if (typeof app !== 'function') return;
   const keep = {}; try { const c = typeof cap === 'function' ? cap() : null; if (c && r[1] in c) keep[r[1]] = c[r[1]]; } catch (err) { /* ohne Ansicht */ }
   if (e === 'stat' && typeof statStopRun === 'function') statStopRun();
+  if (typeof PrfHost !== 'undefined') PrfHost.reset(e);   // Beweise dieses Themas: zurück zum ersten Schritt
   try { app(keep); } catch (err) { console.warn('Zurücksetzen', err); }
   if (typeof scheduleDraw === 'function') scheduleDraw();
   if (typeof pushHistory === 'function') pushHistory();

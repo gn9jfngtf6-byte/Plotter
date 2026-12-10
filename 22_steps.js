@@ -35,7 +35,7 @@ const ST = (function () {
         case 'res': return '<div class="sv-res">' + inline(b.t) + '</div>';
         case 'note': return '<div class="sv-note' + (b.warn ? ' sv-warn' : '') + '">' + inline(b.t) + '</div>';
         case 'sit': return '<div class="sv-sit"><div class="sv-sit-h">Situation</div>' + inline(b.t) + (b.q ? '<div class="sv-sit-q"><b>Gefragt:</b> ' + inline(b.q) + '</div>' : '') + '</div>';
-        case 'sub': if (b.hue && /^#[0-9a-fA-F]{6}$/.test(b.hue)) return '<div class="sv-step' + (b.cur ? ' sv-cur' : '') + '" style="--sv-hue:' + b.hue + '">' + renderBlocks(b.b) + '</div>';   // Schritt mit Farbe (Entdecken), der aktuelle gerahmt
+        case 'sub': if (b.hue && /^#[0-9a-fA-F]{6}$/.test(b.hue)) return '<div class="sv-step' + (b.cur ? ' sv-cur' : '') + '"' + (b.hid && /^[\w-]+$/.test(b.hid) ? ' data-hid="' + b.hid + '"' : '') + ' style="--sv-hue:' + b.hue + '">' + renderBlocks(b.b) + '</div>';   // Schritt mit Farbe (Entdecken), der aktuelle gerahmt
           return '<div class="sv-sub">' + renderBlocks(b.b) + '</div>';
         case 'tab': {
           const v = '<table class="sv-tab"><tr>' + b.head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr>' +

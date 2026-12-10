@@ -153,6 +153,40 @@
       { l: 3, q: RT + r`Es ist $p=3$ und $a=6$. Wie lang ist $h$?`, a: [r`$3\sqrt3$`, r`$\sqrt{18}$`, r`$4.5$`, r`$9$`], e: r`$c=\frac{a^2}{p}=12$, also $q=9$ und $h^2=27$.` },
       { l: 3, q: RT + r`Welche Ungleichung liest man aus $h\le\frac c2$ ab?`, a: [r`$\sqrt{p\,q}\le\frac{p+q}{2}$`, r`$p\,q\le p+q$`, r`$\sqrt{p+q}\le\frac{p\,q}{2}$`, r`$p\le q$`], e: r`Das geometrische Mittel ist höchstens so gross wie das arithmetische.` },
       { l: 3, q: r`Ein rechtwinkliges Dreieck hat die Hypotenuse 8 und einen Winkel von $30^\circ$. Wie lang ist die Höhe auf die Hypotenuse?`, a: [r`$2\sqrt3$`, r`$4$`, r`$4\sqrt3$`, r`$2$`], e: r`Katheten 4 und $4\sqrt3$; $h=\frac{4\cdot4\sqrt3}{8}$.` }
+    ],
+
+    // ───────────────────────── Beweis des Satzes von Pythagoras (Beweis im Bild, 132b_beweise.js) ─────────────────────────
+    bpy: [
+      { l: 1, q: r`Wie lautet der Satz des Pythagoras für ein rechtwinkliges Dreieck mit den Katheten $a$, $b$ und der Hypotenuse $c$?`, a: [r`$a^2+b^2=c^2$`, r`$a+b=c$`, r`$a^2+c^2=b^2$`, r`$a\cdot b=c^2$`], e: r`Die Quadrate über den Katheten sind zusammen so gross wie das Quadrat über der Hypotenuse.` },
+      { l: 1, q: r`Wie heisst die längste Seite im rechtwinkligen Dreieck?`, a: [r`Hypotenuse`, r`Kathete`, r`Höhe`, r`Basis`], e: r`Die beiden kürzeren Seiten heissen Katheten.` },
+      { l: 1, q: r`Wo liegt die Hypotenuse?`, a: [r`Gegenüber dem rechten Winkel.`, r`Am rechten Winkel.`, r`Gegenüber dem kleinsten Winkel.`, r`Immer unten.`], e: r`Die Katheten schliessen den rechten Winkel ein.` },
+      { l: 1, q: r`Die Katheten sind $3$ und $4$. Wie lang ist die Hypotenuse?`, a: [r`$5$`, r`$7$`, r`$25$`, r`$3.5$`], e: r`$9+16=25=5^2$.` },
+      { l: 1, q: r`Wie viele Dreiecke liegen im grossen Quadrat des Beweises?`, a: [r`vier`, r`zwei`, r`drei`, r`acht`], e: r`Vier gleiche rechtwinklige Dreiecke.` },
+      { l: 1, q: r`Welche Seitenlänge hat das grosse Quadrat im Beweis?`, a: [r`$a+b$`, r`$c$`, r`$a\cdot b$`, r`$2c$`], e: r`An jeder Seite liegen eine Kathete $a$ und eine Kathete $b$.` },
+      { l: 1, q: r`Welche Fläche hat eines der vier Dreiecke?`, a: [r`$\frac{a\cdot b}{2}$`, r`$a\cdot b$`, r`$\frac{c^2}{2}$`, r`$a+b$`], e: r`Ein rechtwinkliges Dreieck ist ein halbes Rechteck.` },
+      { l: 1, q: r`Der Satz des Pythagoras gilt für jedes Dreieck.`, tf: false, e: r`Er gilt nur für rechtwinklige Dreiecke.` },
+      { l: 1, q: r`Die Katheten sind $6$ und $8$. Wie lang ist die Hypotenuse?`, a: [r`$10$`, r`$14$`, r`$100$`, r`$48$`], e: r`$36+64=100=10^2$.` },
+      { l: 1, q: r`Was bleibt im ersten Bild in der Mitte frei?`, a: [r`Ein Quadrat mit der Seite $c$.`, r`Ein Rechteck mit den Seiten $a$ und $b$.`, r`Zwei Quadrate.`, r`Ein Dreieck.`], e: r`Seine Seiten sind die vier Hypotenusen.` },
+      { l: 1, q: r`Was bleibt im zweiten Bild frei?`, a: [r`Die Quadrate $a^2$ und $b^2$.`, r`Das Quadrat $c^2$.`, r`Vier Dreiecke.`, r`Ein Rechteck $a\cdot b$.`], e: r`Die Dreiecke bilden zwei Rechtecke; daneben liegen die beiden Quadrate.` },
+      { l: 1, q: r`Die vier Dreiecke haben in beiden Bildern zusammen dieselbe Fläche.`, tf: true, e: r`Sie werden nur verschoben.` },
+      { l: 2, q: r`Die Hypotenuse ist $13$, eine Kathete ist $5$. Wie lang ist die andere Kathete?`, a: [r`$12$`, r`$8$`, r`$18$`, r`$\sqrt{194}$`], e: r`$169-25=144=12^2$.` },
+      { l: 2, q: r`Wie lang ist die Diagonale eines Quadrats mit der Seite $1$?`, a: [r`$\sqrt2$`, r`$2$`, r`$1.5$`, r`$1$`], e: r`$1^2+1^2=2$.` },
+      { l: 2, q: r`Wie lang ist die Diagonale eines Rechtecks mit den Seiten $9$ und $12$?`, a: [r`$15$`, r`$21$`, r`$10.5$`, r`$225$`], e: r`$81+144=225=15^2$.` },
+      { l: 2, q: r`Warum ist das Viereck in der Mitte des ersten Bildes ein Quadrat?`, a: [r`Es hat vier Seiten der Länge $c$, und an jeder Ecke bleibt ein rechter Winkel.`, r`Weil das grosse Viereck ein Quadrat ist.`, r`Weil $a=b$ ist.`, r`Weil jedes Viereck mit vier gleich langen Seiten ein Quadrat ist.`], e: r`Die beiden spitzen Winkel des Dreiecks ergeben zusammen $90°$; für die Ecke bleiben $180°-90°=90°$.` },
+      { l: 2, q: r`Ist ein Dreieck mit den Seiten $5$, $6$ und $8$ rechtwinklig?`, a: [r`Nein, denn $25+36\ne 64$.`, r`Ja, denn $5+6>8$.`, r`Ja, denn $8$ ist die längste Seite.`, r`Nein, denn $5+6\ne 8$.`], e: r`$25+36=61$.` },
+      { l: 2, q: r`Eine $5$ m lange Leiter steht unten $3$ m von der Wand entfernt. Wie hoch reicht sie?`, a: [r`$4$ m`, r`$2$ m`, r`$8$ m`, r`$5.83$ m`], e: r`$25-9=16=4^2$.` },
+      { l: 2, q: r`Im Beweis sei $a=3$ und $b=4$. Welche Fläche haben die vier Dreiecke zusammen?`, a: [r`$24$`, r`$12$`, r`$6$`, r`$48$`], e: r`$4\cdot\frac{3\cdot 4}{2}=24=2ab$.` },
+      { l: 2, q: r`Im Beweis sei $a=3$ und $b=4$; das grosse Quadrat hat die Fläche $49$. Wie gross ist das Quadrat in der Mitte?`, a: [r`$25$`, r`$24$`, r`$16$`, r`$9$`], e: r`$49-24=25=c^2$.` },
+      { l: 2, q: r`Ein Dreieck mit den Seiten $8$, $15$ und $17$ ist rechtwinklig.`, tf: true, e: r`$64+225=289=17^2$.` },
+      { l: 2, q: r`Wie hoch ist ein gleichseitiges Dreieck mit der Seite $2$?`, a: [r`$\sqrt3$`, r`$1$`, r`$2$`, r`$\sqrt2$`], e: r`$h^2=2^2-1^2=3$.` },
+      { l: 3, q: r`Wie lang ist die Raumdiagonale eines Würfels mit der Kante $1$?`, a: [r`$\sqrt3$`, r`$\sqrt2$`, r`$3$`, r`$2$`], e: r`Zweimal Pythagoras: $1^2+1^2+1^2=3$.` },
+      { l: 3, q: r`Wie weit sind die Punkte $(1\,|\,2)$ und $(4\,|\,6)$ voneinander entfernt?`, a: [r`$5$`, r`$7$`, r`$25$`, r`$\sqrt7$`], e: r`$3^2+4^2=25$.` },
+      { l: 3, q: r`Ein rechtwinkliges Dreieck hat zwei Katheten der Länge $a$. Wie lang ist die Hypotenuse?`, a: [r`$a\sqrt2$`, r`$2a$`, r`$a^2$`, r`$\frac a2$`], e: r`$c^2=2a^2$.` },
+      { l: 3, q: r`Wie lang ist die Raumdiagonale eines Quaders mit den Kanten $2$, $3$ und $6$?`, a: [r`$7$`, r`$11$`, r`$\sqrt{11}$`, r`$49$`], e: r`$4+9+36=49=7^2$.` },
+      { l: 3, q: r`Die Hypotenuse ist $10$, die beiden Katheten sind gleich lang. Wie lang ist eine Kathete?`, a: [r`$\sqrt{50}\approx 7.07$`, r`$5$`, r`$\sqrt{10}$`, r`$10$`], e: r`$2a^2=100$, also $a^2=50$.` },
+      { l: 3, q: r`Im rechtwinkligen Dreieck mit den Katheten $3$ und $4$: Wie lang ist die Höhe auf die Hypotenuse?`, a: [r`$2.4$`, r`$2.5$`, r`$3.5$`, r`$1.2$`], e: r`Fläche $6=\frac{5\cdot h}{2}$, also $h=2.4$.` },
+      { l: 3, q: r`Was sagt die Umkehrung des Satzes?`, a: [r`Gilt $a^2+b^2=c^2$, so ist das Dreieck rechtwinklig.`, r`Jedes rechtwinklige Dreieck ist gleichschenklig.`, r`Gilt $a+b=c$, so ist das Dreieck rechtwinklig.`, r`In jedem Dreieck gilt $a^2+b^2=c^2$.`], e: r`So prüft man mit drei Seitenlängen, ob ein rechter Winkel vorliegt.` },
+      { l: 3, q: r`Verdoppelt man beide Katheten, so verdoppelt sich auch die Hypotenuse.`, tf: true, e: r`$(2a)^2+(2b)^2=4c^2=(2c)^2$.` }
     ]
   };
 })();

@@ -18,7 +18,8 @@ function stScene() {
     circ(x, y, r, o) { add('circ', Object.assign({ x, y, r }, o || {})); },
     poly(pts, o) { add('poly', Object.assign({ pts }, o || {})); },
     text(x, y, s, o) { add('text', Object.assign({ x, y, s: String(s) }, o || {})); },
-    rich(x, y, s, o) { add('text', Object.assign({ x, y, s: String(s), rich: true }, o || {})); }
+    rich(x, y, s, o) { add('text', Object.assign({ x, y, s: String(s), rich: true }, o || {})); },
+    img(x, y, w, h, cv, o) { add('img', Object.assign({ x, y, w, h, cv }, o || {})); }   // fertiges Rasterbild (Canvas), z. B. Fraktale
   };
 }
 // ── Zuschneiden auf Graphenfenster ──

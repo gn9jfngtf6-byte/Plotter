@@ -7,7 +7,7 @@
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «int»).
 // ═══════════════════════════════════════════════════════════════════
 
-const ITG_VIEWS = [['sum', 'Ober-/Untersumme → Integral'], ['hs', 'Integralfunktion und Hauptsatz'], ['rg', 'Stammfunktion mit Regeln'], ['pi', 'Partielle Integration (Bild)'], ['sub', 'Substitution (Bild)'], ['ar', 'Flächen zwischen Kurven'], ['rot', 'Rotationskörper'], ['horn', 'Gabriels Horn (uneigentliches Integral)']];
+const ITG_VIEWS = [['sum', 'Ober-/Untersumme → Integral'], ['hs', 'Integralfunktion und Hauptsatz'], ['bhs', 'Beweis des Hauptsatzes'], ['rg', 'Stammfunktion mit Regeln'], ['pi', 'Partielle Integration (Bild)'], ['bpi', 'Beweis der partiellen Integration'], ['sub', 'Substitution (Bild)'], ['ar', 'Flächen zwischen Kurven'], ['rot', 'Rotationskörper'], ['horn', 'Gabriels Horn (uneigentliches Integral)']];
 const ITG_DESC = {
   sum: ['Erhöhe die Anzahl n der Streifen (oder starte die Animation): {{Untersumme|lo}} und {{Obersumme|up}} nähern sich demselben Wert – dem Integral von {{f|f}} zwischen {{a|a}} und {{b|b}}. Ziehe a und b, um die Grenzen zu ändern.', 'Zwischen f und der x-Achse liegen von a bis b n gleich breite Rechtecke. Die Untersumme (grün) nimmt den kleinsten, die Obersumme (blau) den grössten Funktionswert jedes Streifens.'],
   hs: ['Ziehe den {{Punkt x|x}} oder klicke ins Bild: Unten zeigt die {{Integralfunktion Fa|Fa}}, wie viel Fläche unter {{f|f}} von {{a|a}} bis x gesammelt ist. Ihre {{Steigung|tan}} ist an jeder Stelle f(x) – das ist der Hauptsatz.', 'Oben der Graph von f mit der gefärbten Fläche von a bis x, unten die Integralfunktion Fa(x) = ∫ f. Ziehe den Punkt x: Der untere Punkt zeigt, wie viel Fläche bis dahin gesammelt wurde.'],
@@ -199,6 +199,7 @@ function itgCardDoc0() {
 function itgCardKey() { const v = ITG.view; if (v === 'horn') return 'horn|' + ITG.hb; if (v === 'pi') return ['pi', ITG.pu, ITG.pv, ITG.pa, ITG.pb].join('|'); if (v === 'sub') return ['sub', ITG.sf, ITG.sg, ITG.sa, ITG.sb].join('|'); return [v, ITG.raw, v === 'ar' && ITG.mode === 'g' ? ITG.rawG : '', v === 'ar' ? ITG.mode : '', v === 'rg' || v === 'sum' || v === 'ar' || v === 'rot' ? ITG.a + ',' + ITG.b : '', v === 'hs' ? ITG.a + ',' + ITG.x : ''].join('|'); }
 function itgCardSoon() { clearTimeout(ITG.cardT); ITG.cardT = setTimeout(itgCardRender, 40); }
 function itgCardRender() {
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
   const show = itgActive() && ITG.show.card && itgViewOk();
   if (itgActive()) card.style.display = show ? 'flex' : 'none';
@@ -360,6 +361,7 @@ function itgRefreshUI() {
   const ui = ITG.ui; if (!ui) return;
   const v = ITG.view, sh = ITG.show;
   ui.sel.value = v;
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel('int', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
   const d = ITG_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('int', d[0], () => ITG.S);   // Hinweis als Überschrift über dem Bild
   const grow = $dif('itg-g-row'); if (grow) grow.style.display = (v === 'ar' && ITG.mode === 'g') || v === 'pi' || v === 'sub' ? '' : 'none';
   { const horn = v === 'horn', fi = $dif('itg-fn-input'), fr = fi && fi.parentElement, hd = $dif('itg-f-head'), er0 = $dif('itg-err');       // Gabriels Horn: f(x) = 1/x ist fest, kein Funktionsfeld

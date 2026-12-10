@@ -43,7 +43,8 @@
     if (curEnv() !== env && typeof envSwitch === 'function') envSwitch(env);
     try {
       if (typeof a.go === 'function') a.go();
-      else { const r = typeof ENV_RESET !== 'undefined' ? ENV_RESET[env] : null, app = r && window[r[0] + 'Apply']; if (typeof app !== 'function') return false; const s = JSON.parse(JSON.stringify((typeof a.s === 'function' ? a.s() : a.s) || {})); if (a.view) s[r[1]] = a.view; app(s); }
+      else { const r = typeof ENV_RESET !== 'undefined' ? ENV_RESET[env] : null, app = r && window[r[0] + 'Apply']; if (typeof app !== 'function') return false; const s = JSON.parse(JSON.stringify((typeof a.s === 'function' ? a.s() : a.s) || {})); if (a.view) s[r[1]] = a.view; if (a.prf !== undefined && a.view && typeof PrfHost !== 'undefined' && PrfHost.on(env, a.view)) { const q = PrfHost.state(a.view); q.st = a.prf; q.hl = null; }   // Beweis im Bild: Schritt der Anwendung
+        app(s); }
     } catch (e) { console.warn('Interdisziplinarität', e); return false; }
     IDZ.cur = { env, id }; IDZ.ans = false;
     sync(); if (typeof scheduleDraw === 'function') scheduleDraw(); if (typeof pushHistory === 'function') pushHistory();

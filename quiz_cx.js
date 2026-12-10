@@ -209,6 +209,42 @@
       { l: 3, q: r`Die Gleichung $z^2+pz+q=0$ mit reellen $p$ und $q$ hat zwei nicht reelle Lösungen mit dem Betrag 3. Wie gross ist $q$?`, a: [r`$q=9$`, r`$q=3$`, r`$q=-9$`, r`$q=6$`], e: r`Die Lösungen sind konjugiert zueinander: $q=z_1\cdot\overline{z_1}=|z_1|^2$.` },
       { l: 3, q: r`Eine quadratische Gleichung mit reellen Koeffizienten kann die Lösungen $2+i$ und $3-i$ haben.`, tf: false, e: r`Nicht reelle Lösungen sind konjugiert zueinander; zu $2+i$ gehört $2-i$.` },
       { l: 3, q: r`Für welche reellen Zahlen $b$ hat $z^2+bz+4=0$ zwei nicht reelle Lösungen?`, a: [r`Für $-4<b<4$`, r`Für $b>4$`, r`Für $b<-4$ oder $b>4$`, r`Für $b<16$`], e: r`$D=b^2-16$ ist negativ, wenn $b^2<16$ ist.` }
+    ],
+
+    // ───────────────────────── Funktionen als Farbbild ─────────────────────────
+    color: [
+      { l: 1, q: r`In welcher Farbe erscheinen im Farbbild die Punkte $z$, für die $f(z)$ eine positive reelle Zahl ist?`, a: [r`Rot`, r`Cyan`, r`Blau`, r`Schwarz`], e: r`Rot steht für das Argument $0^\circ$.` },
+      { l: 1, q: r`In welcher Farbe erscheinen die Punkte $z$, für die $f(z)$ eine negative reelle Zahl ist?`, a: [r`Cyan`, r`Rot`, r`Gelb`, r`Weiss`], e: r`Negative reelle Zahlen haben das Argument $180^\circ$, gegenüber von Rot im Farbkreis.` },
+      { l: 1, q: r`Für $f(z)=z$: Welche Farbe hat der Punkt $z=i$?`, a: [r`Gelbgrün, zwischen Gelb und Grün`, r`Rot`, r`Blau`, r`Cyan`], e: r`$\arg i=90^\circ$ liegt zwischen Gelb ($60^\circ$) und Grün ($120^\circ$).` },
+      { l: 1, q: r`Was zeigt die Helligkeit im Farbbild?`, a: [r`Den Betrag von $f(z)$`, r`Das Argument von $f(z)$`, r`Den Realteil von $z$`, r`Die Ableitung von $f$`], e: r`Dunkel heisst kleiner Betrag, hell grosser Betrag.` },
+      { l: 1, q: r`Wie sieht das Bild in der Nähe einer Nullstelle aus?`, a: [r`Dunkel, alle Farben laufen um den Punkt herum`, r`Weiss und einfarbig`, r`Überall rot`, r`Es ist dort nicht definiert`], e: r`Der Betrag geht gegen 0, das Argument nimmt alle Werte an.` },
+      { l: 1, q: r`Wie sieht das Bild in der Nähe einer Polstelle aus?`, a: [r`Hell, alle Farben laufen um den Punkt herum`, r`Schwarz und einfarbig`, r`Überall blau`, r`Es ist dort grau gestreift`], e: r`Der Betrag wächst über alle Grenzen.` },
+      { l: 1, q: r`Um eine einfache Nullstelle laufen alle Farben genau einmal herum.`, tf: true, e: r`Im Gegenuhrzeigersinn, so wie beim Farbbild von $f(z)=z$ um den Ursprung.` },
+      { l: 1, q: r`Wie oft laufen die Farben beim Bild von $f(z)=z^2$ um den Ursprung herum?`, a: [r`Zweimal`, r`Einmal`, r`Viermal`, r`Gar nicht`], e: r`Beim Quadrieren verdoppelt sich das Argument.` },
+      { l: 1, q: r`In welcher Richtung laufen die Farben Rot, Gelb, Grün um die Polstelle von $f(z)=\frac{1}{z}$?`, a: [r`Im Uhrzeigersinn`, r`Im Gegenuhrzeigersinn`, r`Sie laufen nicht herum.`, r`Abwechselnd hin und her`], e: r`$\arg\frac{1}{z}=-\arg z$: Die Farben laufen umgekehrt herum.` },
+      { l: 1, q: r`Wo liegen die Nullstellen von $f(z)=z^3-1$?`, a: [r`Bei den drei dritten Einheitswurzeln`, r`Nur bei $z=1$`, r`Bei $z=1$, $z=-1$ und $z=0$`, r`Bei $z=\pm i$`], e: r`$1$ und $-\frac{1}{2}\pm\frac{\sqrt{3}}{2}i$ auf dem Einheitskreis.` },
+      { l: 1, q: r`Wo hat $f(z)=\frac{z^2-1}{z^2+1}$ Polstellen?`, a: [r`Bei $z=i$ und $z=-i$`, r`Bei $z=1$ und $z=-1$`, r`Bei $z=0$`, r`Nirgends`], e: r`Dort wird der Nenner $z^2+1$ null.` },
+      { l: 1, q: r`Den Graphen einer komplexen Funktion kann man wie bei reellen Funktionen in einem ebenen Koordinatensystem zeichnen.`, tf: false, e: r`Eingabe und Ausgabe sind je eine Ebene: Man bräuchte vier Dimensionen. Das Farbbild ersetzt den Graphen.` },
+
+      { l: 2, q: r`Welchen Wert hat $f(z)=z^2$ für $z=1+i$?`, a: [r`$2i$`, r`$2$`, r`$1+2i$`, r`$-2i$`], e: r`$(1+i)^2=1+2i+i^2=2i$.` },
+      { l: 2, q: r`Welchen Wert und welche Farbe hat $f(z)=\frac{z^2-1}{z^2+1}$ für $z=2$?`, a: [r`$0.6$, Rot`, r`$0.6$, Cyan`, r`$-0.6$, Cyan`, r`$1$, Rot`], e: r`$\frac{4-1}{4+1}=\frac{3}{5}=0.6$ ist positiv reell.` },
+      { l: 2, q: r`Welchen Wert hat $f(z)=\frac{z-1}{z+1}$ für $z=i$?`, a: [r`$i$`, r`$-i$`, r`$1$`, r`$0$`], e: r`$\frac{i-1}{i+1}=\frac{(i-1)(1-i)}{(1+i)(1-i)}=\frac{2i}{2}=i$.` },
+      { l: 2, q: r`Wie oft laufen die Farben beim Bild von $f(z)=z^3$ um den Ursprung herum?`, a: [r`Dreimal`, r`Einmal`, r`Sechsmal`, r`Neunmal`], e: r`Der Ursprung ist eine Nullstelle der Ordnung 3: Das Argument wird verdreifacht.` },
+      { l: 2, q: r`Wie laufen die Farben beim Bild von $f(z)=\frac{1}{z^2}$ um den Ursprung?`, a: [r`Zweimal im Uhrzeigersinn`, r`Zweimal im Gegenuhrzeigersinn`, r`Einmal im Uhrzeigersinn`, r`Gar nicht`], e: r`Polstelle der Ordnung 2: $\arg\frac{1}{z^2}=-2\arg z$.` },
+      { l: 2, q: r`Die Funktion $f(z)=e^z$ hat keine Nullstellen.`, tf: true, e: r`$|e^z|=e^{\text{Re}(z)}>0$. Im Bild gibt es nirgends einen Punkt, um den alle Farben laufen.` },
+      { l: 2, q: r`Warum wiederholt sich das Farbbild von $e^z$ in senkrechter Richtung alle $2\pi$?`, a: [r`Weil $e^{z+2\pi i}=e^z\cdot e^{2\pi i}=e^z$ ist`, r`Weil $e^z$ eine Polstelle hat`, r`Weil $e^{2\pi}=1$ ist`, r`Weil $z^2$ periodisch ist`], e: r`$e^{2\pi i}=\cos 2\pi+i\sin 2\pi=1$.` },
+      { l: 2, q: r`Wo hat $f(z)=z+\frac{1}{z}$ Nullstellen?`, a: [r`Bei $z=i$ und $z=-i$`, r`Bei $z=1$ und $z=-1$`, r`Bei $z=0$`, r`Nirgends`], e: r`$z+\frac{1}{z}=0$ heisst $z^2=-1$.` },
+      { l: 2, q: r`Welchen Wert hat $f(z)=z+\frac{1}{z}$ für $z=0.5i$?`, a: [r`$-1.5i$`, r`$2.5i$`, r`$1.5i$`, r`$0.5-2i$`], e: r`$\frac{1}{0.5i}=-2i$, also $0.5i-2i=-1.5i$.` },
+      { l: 2, q: r`Was ändert sich mit eingeschalteten Höhenlinien von einem hellen Ring zum nächsten?`, a: [r`Der Betrag verdoppelt oder halbiert sich.`, r`Das Argument wächst um $90^\circ$.`, r`Der Realteil wächst um 1.`, r`Die Funktion wechselt.`], e: r`Die Ringe folgen dem Logarithmus zur Basis 2 des Betrags.` },
+
+      { l: 3, q: r`Man läuft bei $f(z)=\frac{z^2-1}{z^2+1}$ auf einem sehr grossen Kreis um alle Null- und Polstellen herum. Wie oft laufen die Farben dabei herum?`, a: [r`Gar nicht: Zwei Nullstellen und zwei Polstellen heben sich auf.`, r`Viermal`, r`Zweimal`, r`Einmal`], e: r`Anzahl Nullstellen minus Anzahl Polstellen: $2-2=0$. Weit aussen ist $f(z)\approx 1$, das Bild ist dort rot.` },
+      { l: 3, q: r`Wo liegen die Nullstellen von $\sin z$?`, a: [r`Bei $z=k\pi$ ($k$ ganz) auf der reellen Achse`, r`Bei $z=k\pi i$ auf der imaginären Achse`, r`Bei $z=\pm i$`, r`$\sin z$ hat im Komplexen keine Nullstellen.`], e: r`$\sin z=0$ hat auch im Komplexen nur die reellen Lösungen $k\pi$.` },
+      { l: 3, q: r`Welchen Wert hat $f(z)=z^3-1$ für $z=1+i$?`, a: [r`$-3+2i$`, r`$1+3i$`, r`$-2+2i$`, r`$2i-1$`], e: r`$(1+i)^2=2i$, $(1+i)^3=2i(1+i)=-2+2i$, minus 1 ergibt $-3+2i$.` },
+      { l: 3, q: r`Für $f(z)=z^3$: Welche Farbe hat der Punkt $z=i$?`, a: [r`Zwischen Blau und Magenta`, r`Gelbgrün`, r`Rot`, r`Cyan`], e: r`$i^3=-i$ hat das Argument $270^\circ$, zwischen Blau ($240^\circ$) und Magenta ($300^\circ$).` },
+      { l: 3, q: r`Um eine Nullstelle der Ordnung 2 sieht man jede Farbe zweimal.`, tf: true, e: r`Das Argument von $f$ wächst doppelt so schnell wie das Argument um den Punkt.` },
+      { l: 3, q: r`Für welche Punkte $z$ gilt bei $f(z)=\frac{z-1}{z+1}$, dass $|f(z)|=1$ ist?`, a: [r`Für die Punkte der imaginären Achse`, r`Für die Punkte des Einheitskreises`, r`Für die Punkte der reellen Achse`, r`Nur für $z=0$`], e: r`$|z-1|=|z+1|$: $z$ ist gleich weit von $1$ und $-1$ entfernt, liegt also auf der Mittelsenkrechten, der imaginären Achse.` },
+      { l: 3, q: r`Wie gross ist $\sin(i)$ ungefähr?`, a: [r`$1.175\,i$`, r`$0.841$`, r`$0.841\,i$`, r`$i$`], e: r`$\sin(i)=i\sinh 1\approx 1.175\,i$. Im Komplexen ist der Sinus nicht durch 1 beschränkt.` },
+      { l: 3, q: r`Welchen Wert hat $f(z)=\frac{1}{z}$ für $z=2+i$?`, a: [r`$0.4-0.2i$`, r`$0.5+i$`, r`$2-i$`, r`$0.4+0.2i$`], e: r`$\frac{1}{2+i}=\frac{2-i}{(2+i)(2-i)}=\frac{2-i}{5}$.` }
     ]
   };
 })();

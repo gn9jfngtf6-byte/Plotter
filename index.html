@@ -747,8 +747,11 @@ body.beam #solve-tooltip:has(.sv) #solve-tooltip-title { font-size: 17px !import
 .sv-tab tr.sv-hl td { background: color-mix(in srgb, #2fa36b 18%, transparent); font-weight: 700; }
 .sv-tab td.sv-hl { background: color-mix(in srgb, #2fa36b 18%, transparent); font-weight: 700; }
 /* Tabellen quer, wenn die Karte unten breit und niedrig ist (22_steps.js svWideSync, tr64) */
+.sv-step[data-hid] { cursor: pointer; }
+.sv-step.sv-hov { background: color-mix(in srgb, var(--sv-hue) 14%, transparent); border-radius: 0 8px 8px 0; }
 .sv-eq.sv-hov { background: rgba(138,92,208,0.16); border-radius: 6px; box-shadow: 0 0 0 3px rgba(138,92,208,0.16); }
 .sv-tab-h { display: none; }
+body.prf-on #dif-card { display: none !important; }   /* Beweis im Bild (132b_beweise.js): alles steht im Bild, keine Rechenweg-Karte */
 #dif-card.sv-wide .sv-tab-h { display: block; }
 #dif-card.sv-wide .sv-tab-v { display: none; }
 .sv-tab-t { margin-bottom: 4px; }
@@ -2560,6 +2563,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="60b_dif_rules.js"></script><!-- Differentialrechnung: Ableitungsregeln, h-Methode, Tangente -->
 <script src="60c_dif_kd.js"></script><!-- Differentialrechnung: Kurvendiskussion -->
 <script src="61_dif_draw.js"></script><!-- Differentialrechnung: Bilder -->
+<script src="61a_beweis.js"></script><!-- Baustein «Beweis im Bild»: Bild, Rechnung Zeile für Zeile, Verknüpfung, Scrollen im Beamer -->
+<script src="61b_dif_prod.js"></script><!-- Differentialrechnung: Beweis der Produktregel (Rechnung und Rechteckbild) -->
 <script src="62_dif_ui.js"></script><!-- Differentialrechnung: Panel, Rechenweg-Karte, Maus, Export -->
 <script src="63_par.js"></script><!-- Parameter in Funktionstermen: Schieber für a, b, … (Differential-, Integralrechnung, Funktionen, Umkehrfunktionen) -->
 <script src="70_int.js"></script><!-- Integralrechnung: Rechenkern (Stammfunktion, Summen, Flächen, Volumen; kein DOM) -->
@@ -2617,8 +2622,16 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="125_reg.js"></script><!-- Regression und Korrelation -->
 <script src="126_vec2.js"></script><!-- Vektoren in der Ebene -->
 <script src="127_rat.js"></script><!-- Gebrochenrationale Funktionen -->
+<script src="128_frac.js"></script><!-- Fraktale: Rechenkern -->
+<script src="128c_frac_chaos.js"></script><!-- Fraktale: Feigenbaum, Zellautomaten, Zufallswachstum (vor 128b) -->
+<script src="128b_frac_ui.js"></script><!-- Fraktale: Bilder, endloses Zoomen, Anmeldung beim Baukasten -->
+<script src="129_muster.js"></script><!-- Mathematische Muster: Rechenkern -->
+<script src="129b_muster_ui.js"></script><!-- Mathematische Muster: Bilder, Anmeldung beim Baukasten -->
+<script src="132_beweise.js"></script><!-- Beweise im Bild als Ansichten der Themen: Ableitung von x², Hauptsatz, partielle Integration (Beschreibungen) -->
+<script src="132b_beweise.js"></script><!-- Beweise im Bild: binomische Formeln, quadratische Ergänzung, Summenformeln, Pythagoras, Sinus, Additionstheorem, Bayes, Determinante; Zuordnung zu den Themen und Gastgeber PrfHost -->
 <script src="115_kbd.js"></script><!-- Bildschirmtastatur für Handy, Tablet und Touchscreen (alle Eingabefelder) -->
 <script src="116_quiz.js"></script><!-- Quiz zu den Ansichten (Fragen in quiz_<thema>.js, werden bei Bedarf nachgeladen) -->
+<script src="117_kurzquiz.js"></script><!-- Kurzquiz zu den Kapiteln der Dossiers (Fragen in kq_<thema>.js, werden bei Bedarf nachgeladen) -->
 <script src="32_env.js"></script><!-- Umgebungen: Themenwahl, eigener Zustand je Thema -->
 <script src="33_topics.js"></script><!-- Themenübersicht, Suche, Willkommen, Hilfe, Hinweise -->
 <script src="19_icons.js"></script><!-- moderne Linien-Icons statt Emojis (ersetzt Emoji-Zeichen im DOM) -->

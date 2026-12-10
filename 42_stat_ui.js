@@ -414,6 +414,8 @@ function statPaint(S, W, H) {
         if (p.fill) { ctx.globalAlpha = alpha; ctx.fillStyle = col(p.fill, true); ctx.fill(); ctx.globalAlpha = 1; }
         ctx.strokeStyle = col(p.col); ctx.lineWidth = p.lw || 1.5; ctx.globalAlpha = p.fill ? 1 : alpha; ctx.stroke();
       }
+    } else if (p.t === 'img') {
+      if (p.cv && p.cv.width) { ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = !p.px; ctx.drawImage(p.cv, p.x, p.y, p.w, p.h); ctx.imageSmoothingEnabled = true; }
     } else if (p.t === 'text' && p.rich && typeof finRichDraw === 'function') {
       finRichDraw(p, c => col(c));
     } else if (p.t === 'text') {
@@ -445,6 +447,7 @@ function statTexText(s) {
   let o = String(s).replace(/[\\{}]/g, c => (c === '\\' ? '\\textbackslash{}' : '\\' + c)).replace(/([&%#_$^~])/g, (m, c) => (c === '^' ? '\\^{}' : c === '~' ? '\\~{}' : '\\' + c));
   const SUPM = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ᵗ': 't', 'ˣ': 'x', 'ⁿ': 'n' };
   o = o.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ᵗˣⁿ]+/g, m => '$^{' + m.split('').map(c => SUPM[c]).join('') + '}$').replace(/\u2009/g, '\\,').replace(/x̄|p̂/g, m => ST_TEX[m]).replace(/[πσμ≈≤≥±·√−×∞²³ⁿ→°…–|÷Σα✓■⇒]/g, m => ST_TEX[m] || m);
+  o = o.replace(/[①②③④]/g, c => '\\textcircled{\\scriptsize ' + ('①②③④'.indexOf(c) + 1) + '}').replace(/′/g, "'");   // Kreisziffern, Strich (Ableitung) für pdflatex
   return o;
 }
 function statLatex() {

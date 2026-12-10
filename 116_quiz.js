@@ -13,18 +13,18 @@
 const QUIZ_ENVS = {
   intro: ['map', 'def', 'app'], lin: ['par', 'two', 'sys', 'app', 'perp'],
   quad: ['par', 'vtx', 'zer', 'cmb', 'opt'], pow: ['fam', 'neg', 'root', 'gen', 'eq'],
-  exp: ['grow', 'e', 'log', 'eq', 'pct'], trig: ['circ', 'disc', 'gen', 'tan', 'rt', 'tri'], inv: ['mirror', 'test', 'calc', 'pairs'],
-  seq: ['def', 'ari', 'geo', 'sig', 'sum', 'lim', 'ind'], set: ['iv', 'op', 'venn', 'ex'],
-  alg: ['expand', 'factor', 'complete', 'binom', 'pow', 'log', 'frac', 'eq', 'sys'], sim: ['map', 'test', 'ray', 'right'],
+  exp: ['grow', 'e', 'log', 'eq', 'pct'], trig: ['circ', 'disc', 'gen', 'tan', 'rt', 'tri', 'bad'], inv: ['mirror', 'test', 'calc', 'pairs'],
+  seq: ['def', 'ari', 'geo', 'sig', 'sum', 'bsu1', 'bsu2', 'lim', 'bsu3', 'ind'], set: ['iv', 'op', 'venn', 'ex'],
+  alg: ['expand', 'bbin1', 'bbin2', 'bbin3', 'factor', 'complete', 'bqe', 'binom', 'pow', 'log', 'frac', 'eq', 'sys'], sim: ['map', 'test', 'ray', 'right', 'bpy'],
   '3d': ['pl', 'vec', 'line', 'dot', 'dist', 'sph'],
   stat: ['dice', 'dice2', 'galton', 'pi', 'buffon', 'monty', 'birthday', 'walk', 'clt', 'ci', 'urn', 'bayes'],
-  prob: ['data', 'tree', 'bin', 'poi', 'ev', 'norm', 'lim', 'test'],
+  prob: ['data', 'tree', 'bby', 'bin', 'poi', 'ev', 'norm', 'lim', 'test'],
   fin: ['line', 'sum', 'save', 'loan', 'value', 'march', 'mline', 'conform'], lo: ['ung1', 'half', 'poly', 'opt'],
-  diff: ['lim', 'tan', 'gr', 'rg', 'kd', 'ext', 'stb'], int: ['sum', 'hs', 'rg', 'pi', 'sub', 'ar', 'rot', 'horn']
+  diff: ['lim', 'tan', 'gr', 'rg', 'bsq', 'prod', 'bsl', 'bsn', 'kd', 'ext', 'stb'], int: ['sum', 'hs', 'bhs', 'rg', 'pi', 'bpi', 'sub', 'ar', 'rot', 'horn']
 };
 // Die Fragen gibt es nur auf Deutsch (die Oberfläche des Quiz ist übersetzt); in anderen Sprachen steht dazu ein Hinweis.
 const QUIZ_LEVEL = ['', 'Grundwissen', 'Verständnis', 'Knacknuss'];
-const QZ = { env: null, view: null, title: '', qs: [], i: 0, mode: 'learn', phase: 'start', el: null, tex: false };
+const QZ = { kq: false, env: null, view: null, title: '', qs: [], i: 0, mode: 'learn', phase: 'start', el: null, tex: false };
 
 (function () {
   const st = document.createElement('style');
@@ -115,7 +115,8 @@ function quizBtnSync() {
     b.addEventListener('click', () => quizOpen()); g.appendChild(b);
   }
   b.style.display = quizHas() ? '' : 'none';
-  if (QZ.peek) { const c = quizCur(); if (!c || c.env !== QZ.env || c.view !== QZ.view) quizClose(); }
+  if (typeof kqBtnSync === 'function') kqBtnSync();   // Knopf «Kurzquiz» (117_kurzquiz.js)
+  if (QZ.peek) { if (QZ.kq) { if ((typeof ENV !== 'undefined' ? ENV.cur : null) !== QZ.env) quizClose(); } else { const c = quizCur(); if (!c || c.env !== QZ.env || c.view !== QZ.view) quizClose(); } }
 }
 
 function quizLoad(env, done) {
@@ -142,17 +143,19 @@ function quizDeal(list) {
   }));
   return qs;
 }
+// Fenster des Quiz anlegen (auch für das Kurzquiz, 117_kurzquiz.js)
+function quizEl() {
+  if (QZ.el) return;
+  QZ.el = document.createElement('div'); QZ.el.id = 'j10quiz'; QZ.el.setAttribute('role', 'dialog'); QZ.el.setAttribute('aria-modal', 'true');
+  QZ.el.addEventListener('click', e => { if (e.target === QZ.el) quizClose(); });
+  document.body.appendChild(QZ.el);
+}
 function quizOpen() {
   const c = quizCur(); if (!c) return;
   quizLoad(c.env, ok => {
     const list = ok ? window.QUIZ_DATA[c.env][c.view] : null; if (!list || !list.length) return;
-    Object.assign(QZ, { env: c.env, view: c.view, title: c.title, src: list, qs: [], i: 0, phase: 'start', tex: false });
-    if (!QZ.el) {
-      QZ.el = document.createElement('div'); QZ.el.id = 'j10quiz'; QZ.el.setAttribute('role', 'dialog'); QZ.el.setAttribute('aria-modal', 'true');
-      QZ.el.addEventListener('click', e => { if (e.target === QZ.el) quizClose(); });
-      document.body.appendChild(QZ.el);
-    }
-    QZ.peek = false; QZ.el.style.display = 'flex'; quizRender();
+    Object.assign(QZ, { kq: false, env: c.env, view: c.view, title: c.title, src: list, qs: [], i: 0, phase: 'start', tex: false });
+    quizEl(); QZ.peek = false; QZ.el.style.display = 'flex'; quizRender();
   });
 }
 function quizClose() { if (QZ.el) QZ.el.style.display = 'none'; QZ.phase = 'start'; QZ.peek = false; quizLayout(); }
@@ -161,7 +164,7 @@ function quizClose() { if (QZ.el) QZ.el.style.display = 'none'; QZ.phase = 'star
 // Fenstern (Handy) füllt das Quiz den Bildschirm; «Bild ansehen» blendet es aus, «Zurück zum Quiz» holt es an derselben Frage wieder.
 const QUIZ_LS_SIDE = 'j10_quiz_side', QUIZ_WIDE = 900;
 function quizWide() { return window.innerWidth >= QUIZ_WIDE; }
-function quizSide() { let v = null; try { v = localStorage.getItem(QUIZ_LS_SIDE); } catch (e) {} return quizWide() && v !== '0'; }
+function quizSide() { if (QZ.kq) return false; let v = null; try { v = localStorage.getItem(QUIZ_LS_SIDE); } catch (e) {} return quizWide() && v !== '0'; }
 function quizSetSide(on) { try { localStorage.setItem(QUIZ_LS_SIDE, on ? '1' : '0'); } catch (e) {} quizRender(); }
 function quizLayout() {
   if (!QZ.el) return;
@@ -189,6 +192,7 @@ function quizWay(src) {
   src._way = w; return w;
 }
 function quizRender() {
+  if (QZ.kq && typeof kqRender === 'function') { kqRender(); return; }   // Kurzquiz zum Dossier (117_kurzquiz.js) im selben Fenster
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const B = (txt, fn, cls) => { const b = E('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
   // Text mit Formeln; ein Satzzeichen direkt nach einer Formel bleibt an ihr hängen (kein Zeilenumbruch davor)

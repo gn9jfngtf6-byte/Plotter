@@ -16,6 +16,9 @@
   const mkSt = () => { const st = []; const f = k => s => { st.push({ k, s }); }; return { st, h: f('h'), p: f('p'), e: f('e'), res: f('res'), note: f('note') }; };
   const par = v => (v < 0 || /frac/.test(q(v)) ? '\\left(' + q(v) + '\\right)' : q(v));
   const sgn = v => (v < 0 ? '-' + q(-v) : '+' + q(v));
+  // Eingegebene Zahlen der geometrischen Folge (a₁, q) mit allen eingegebenen Stellen zeigen (tr85): Mit q auf 4 Stellen gerundet
+  // (1.0594631 → 1.0595) stimmte «440 · 1.0595¹² = 880.0001» nicht, und die Kontrolle der Rechenwege meldete einen Widerspruch.
+  const Q = v => q(v, 10), parQ = v => (v < 0 || /frac/.test(Q(v)) ? '\\left(' + Q(v) + '\\right)' : Q(v));
 
   // ───────── Folge: explizit oder rekursiv ─────────
   function def(S, k) {
@@ -67,10 +70,11 @@
   function geo(G, k, t) {
     const B = mkSt();
     B.p('**Kennzeichen:** Der Quotient benachbarter Glieder ist konstant.');
-    B.e('\\frac{a_{n+1}}{a_n}=q=' + q(G.q));
-    B.p('**Rekursiv:** $a_1=' + q(G.a1) + '$, $a_{n+1}=a_n\\cdot ' + par(G.q) + '$. **Explizit:** Bis zum $n$-ten Glied wird $(n-1)$-mal mit $q$ multipliziert.');
-    B.e('a_n=a_1\\cdot q^{\\,n-1}=' + q(G.a1) + '\\cdot ' + par(G.q) + '^{\\,n-1}');
-    B.e('a_{' + k + '}=' + q(G.a1) + '\\cdot ' + par(G.q) + '^{' + (k - 1) + '}=' + q(G.at(k)));
+    B.e('\\frac{a_{n+1}}{a_n}=q=' + Q(G.q));
+    B.p('**Rekursiv:** $a_1=' + Q(G.a1) + '$, $a_{n+1}=a_n\\cdot ' + parQ(G.q) + '$. **Explizit:** Bis zum $n$-ten Glied wird $(n-1)$-mal mit $q$ multipliziert.');
+    B.e('a_n=a_1\\cdot q^{\\,n-1}=' + Q(G.a1) + '\\cdot ' + parQ(G.q) + '^{\\,n-1}');
+    const ak = G.at(k), eqk = Sq.isQ(ak) ? '=' : '\\approx ';          // gerundetes Glied mit ≈ (tr85)
+    B.e('a_{' + k + '}=' + Q(G.a1) + '\\cdot ' + parQ(G.q) + '^{' + (k - 1) + '}' + eqk + q(ak));
     if (G.q > 1) B.note('$q>1$: **exponentielles Wachstum** um $' + Sq.fmt((G.q - 1) * 100, 2) + '\\,\\%$ pro Schritt.');
     else if (G.q > 0 && G.q < 1) B.note('$0<q<1$: **exponentieller Zerfall**, Abnahme um $' + Sq.fmt((1 - G.q) * 100, 2) + '\\,\\%$ pro Schritt.');
     else if (G.q < 0) B.note('$q<0$: Die Vorzeichen wechseln ab (alternierende Folge).');
@@ -78,11 +82,11 @@
     if (r) {
       const rel = r.grow ? '>' : '<';
       B.p('**Ab welchem Glied** gilt $a_n' + rel + q(t) + '$? Ungleichung mit dem Logarithmus lösen' + (r.grow ? '' : ' (Achtung: $\\log q<0$, das Zeichen kehrt)') + ':');
-      B.e(q(G.a1) + '\\cdot ' + par(G.q) + '^{\\,n-1}' + rel + q(t) + '\\quad\\Rightarrow\\quad ' + par(G.q) + '^{\\,n-1}' + rel + q(t / G.a1));
-      B.e('n-1' + rel + '\\frac{\\log(' + q(t / G.a1) + ')}{\\log(' + q(G.q) + ')}\\approx' + Sq.fmt(r.x, 3) + '\\quad\\Rightarrow\\quad n=' + r.n);
+      B.e(Q(G.a1) + '\\cdot ' + parQ(G.q) + '^{\\,n-1}' + rel + q(t) + '\\quad\\Rightarrow\\quad ' + parQ(G.q) + '^{\\,n-1}' + rel + q(t / G.a1));
+      B.e('n-1' + rel + '\\frac{\\log(' + q(t / G.a1) + ')}{\\log(' + Q(G.q) + ')}\\approx' + Sq.fmt(r.x, 3) + '\\quad\\Rightarrow\\quad n=' + r.n);
       B.note('Kontrolle: $a_{' + (r.n - 1) + '}\\approx' + Sq.fmt(G.at(r.n - 1), 4) + '$, $a_{' + r.n + '}\\approx' + Sq.fmt(G.at(r.n), 4) + '$.');
     }
-    B.res('$a_n=' + q(G.a1) + '\\cdot ' + par(G.q) + '^{\\,n-1}$, $a_{' + k + '}=' + q(G.at(k)) + '$' + (r ? ', ab $n=' + r.n + '$' : ''));
+    B.res('$a_n=' + Q(G.a1) + '\\cdot ' + parQ(G.q) + '^{\\,n-1}$, $a_{' + k + '}' + eqk + q(ak) + '$' + (r ? ', ab $n=' + r.n + '$' : ''));
     return { title: 'Geometrische Folge', st: B.st };
   }
 
@@ -99,11 +103,11 @@
       B.res('$s_{' + n + '}=' + q(s) + '$');
     } else {
       const G = o.G, s = Sq.sumGeo(G, n);
-      B.p('**Geometrische Reihe:** Summe der ersten $n$ Glieder von $a_k=' + q(G.a1) + '\\cdot ' + par(G.q) + '^{\\,k-1}$.');
-      B.e('s_{' + n + '}=\\sum_{k=1}^{' + n + '}' + q(G.a1) + '\\cdot ' + par(G.q) + '^{\\,k-1}=' + q(G.a1) + '+' + par(G.at(2)) + '+\\ldots+' + par(G.at(n)));
+      B.p('**Geometrische Reihe:** Summe der ersten $n$ Glieder von $a_k=' + Q(G.a1) + '\\cdot ' + parQ(G.q) + '^{\\,k-1}$.');
+      B.e('s_{' + n + '}=\\sum_{k=1}^{' + n + '}' + Q(G.a1) + '\\cdot ' + parQ(G.q) + '^{\\,k-1}=' + Q(G.a1) + '+' + par(G.at(2)) + '+\\ldots+' + par(G.at(n)));
       B.p('**Herleitung:** $s_n-q\\cdot s_n$ – fast alle Summanden heben sich weg: $s_n(1-q)=a_1(1-q^n)$.');
       B.e('s_n=a_1\\cdot\\frac{q^n-1}{q-1}\\qquad(q\\neq1)');
-      B.e('s_{' + n + '}=' + q(G.a1) + '\\cdot\\frac{' + par(G.q) + '^{' + n + '}-1}{' + q(G.q) + '-1}' + (Sq.isQ(s) && Math.abs(s) < 1e15 ? '=' : '\\approx') + (Math.abs(s) < 1e15 ? q(s) : Sq.fmt(s, 4)));
+      B.e('s_{' + n + '}=' + Q(G.a1) + '\\cdot\\frac{' + parQ(G.q) + '^{' + n + '}-1}{' + Q(G.q) + '-1}' + (Sq.isQ(s) && Math.abs(s) < 1e15 ? '=' : '\\approx') + (Math.abs(s) < 1e15 ? q(s) : Sq.fmt(s, 4)));
       B.res('$s_{' + n + '}' + (Math.abs(s) < 1e15 ? '=' + q(s) : '\\approx' + Sq.fmt(s, 4)) + '$');
     }
     return { title: o.type === 'ari' ? 'Arithmetische Reihe' : 'Geometrische Reihe', st: B.st };
@@ -118,12 +122,12 @@
       B.e('s_n=a_1\\cdot\\frac{1-q^n}{1-q}');
       if (Math.abs(G.q) < 1) {
         B.p('Für $|q|<1$ geht $q^n\\to0$, also nähern sich die Partialsummen einem Grenzwert:');
-        B.e('s=\\lim_{n\\to\\infty}s_n=\\frac{a_1}{1-q}=\\frac{' + q(G.a1) + '}{1-' + par(G.q) + '}=' + q(s));
+        B.e('s=\\lim_{n\\to\\infty}s_n=\\frac{a_1}{1-q}=\\frac{' + Q(G.a1) + '}{1-' + parQ(G.q) + '}=' + q(s));
         B.e('s_{' + o.n + '}=' + q(Sq.sumGeo(G, o.n)) + ',\\qquad s-s_{' + o.n + '}=' + q(s - Sq.sumGeo(G, o.n)));
-        B.res('$' + q(G.a1) + '+' + par(G.at(2)) + '+' + par(G.at(3)) + '+\\ldots=' + q(s) + '$');
+        B.res('$' + Q(G.a1) + '+' + par(G.at(2)) + '+' + par(G.at(3)) + '+\\ldots=' + q(s) + '$');
       } else {
         B.p('Für $|q|\\ge1$ geht $q^n$ nicht gegen 0: Die Reihe hat **keinen** Grenzwert (divergent).');
-        B.res('divergent, weil $|q|=' + q(Math.abs(G.q)) + '\\ge1$');
+        B.res('divergent, weil $|q|=' + Q(Math.abs(G.q)) + '\\ge1$');
       }
       return { title: 'Unendliche geometrische Reihe', st: B.st };
     }

@@ -10,7 +10,7 @@
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «sim»).
 // ═══════════════════════════════════════════════════════════════════
 
-const SIM_VIEWS = [['map', 'Ähnlichkeitsabbildungen'], ['test', 'Ähnlich oder nicht?'], ['ray', 'Strahlensätze'], ['right', 'Rechtwinkliges Dreieck mit Höhe']];
+const SIM_VIEWS = [['map', 'Ähnlichkeitsabbildungen'], ['test', 'Ähnlich oder nicht?'], ['ray', 'Strahlensätze'], ['right', 'Rechtwinkliges Dreieck mit Höhe'], ['bpy', 'Beweis des Satzes von Pythagoras']];
 const SIM_DESC = {
   map: ['Wähle links eine Abbildung und vergleiche das Bild {{A′B′C′|A2,B2,C2}} mit dem Original {{ABC|A,B,C}}: Verschiebung, Drehung um den Ursprung, Spiegelung an der x- oder y-Achse und zentrische Streckung lassen alle Winkel gleich, alle Seiten stehen im Verhältnis |k|.', 'Das Dreieck ABC bleibt fest. Sein Bild A′B′C′ entsteht durch Verschieben, Drehen um den Ursprung O, Spiegeln an der x- oder y-Achse und zentrisches Strecken von Z aus. Die ersten drei Abbildungen erhalten alle Längen (Bild und Original sind kongruent), die Streckung multipliziert jede Länge mit |k|. Die Winkel bleiben immer gleich.'],
   test: ['Ziehe die Ecken von {{ABC|A,B,C}} und {{PQR|P,Q,R}}: Stimmen alle Winkel überein, sind die Dreiecke ähnlich, und alle entsprechenden Seitenverhältnisse sind gleich. Gleiche Farben zeigen, was sich entspricht.', 'Zwei Dreiecke (ABC und PQR) sind ähnlich, wenn sie in allen Winkeln übereinstimmen. Dann sind auch alle entsprechenden Seitenverhältnisse gleich. Gleiche Farben zeigen, welche Ecken und Seiten sich entsprechen.'],
@@ -99,6 +99,7 @@ function simCardDoc() {
 function simCardKey() { const v = SIM.view; const k = { map: [SIM.P, SIM.T], test: [SIM.QP, SIM.Q], ray: [SIM.ray], right: [SIM.rt] }[v]; return v + '|' + JSON.stringify(k); }
 function simCardSoon() { clearTimeout(SIM.cardT); SIM.cardT = setTimeout(simCardRender, 40); }
 function simCardRender() {
+  if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
   const show = simActive() && SIM.show.card;
   if (simActive()) card.style.display = show ? 'flex' : 'none';
@@ -205,6 +206,7 @@ function simRefreshUI() {
   const ui = SIM.ui; if (!ui) return;
   const v = SIM.view, sh = SIM.show, T = SIM.T;
   ui.sel.value = v;
+  if (typeof PrfHost !== 'undefined' && PrfHost.panel('sim', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
   const d = SIM_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('sim', d[0], () => SIM.S);   // Hinweis als Überschrift über dem Bild
   const exs = v === 'map' ? SIM_DEMO : v === 'test' ? SIM_TEST : v === 'ray' ? SIM_RAY : SIM_RT;
   ui.ex.replaceChildren(Object.assign(difEl('option', null, v === 'map' ? 'Abbildung vorführen …' : 'Beispiel wählen …'), { value: '' }));

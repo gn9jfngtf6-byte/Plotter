@@ -287,24 +287,130 @@ function cxSceneQuad(S, W, H, C) {
   Q.z.forEach((z, i) => { if (Q.D === 0 && i) return; const p = difDot(S, m, z[0], z[1], { fill: ST_R, r: 5.5 }); if (!p) return; shlC(S, 'sol', p[0], p[1], 13); difLabel(S, m, p[0], p[1], '\\col{r}{z' + (Q.D === 0 ? '' : '_{' + (i + 1) + '}') + '}', C, { dx: fs * 1.2, dy: Q.D < 0 ? (i ? 1 : -1) * fs * 0.2 : -fs * 1.0 }); });
 }
 
+// ── Funktionen als Farbbild (tr93): Jeder Punkt z wird nach f(z) eingefärbt – Farbe = Argument, Helligkeit = Betrag ──
+const CxF = (function () {
+  const C = (a, b) => [a, b], add = (z, w) => [z[0] + w[0], z[1] + w[1]], sub = (z, w) => [z[0] - w[0], z[1] - w[1]], mul = Cx.mul;
+  const div = (z, w) => { const n = w[0] * w[0] + w[1] * w[1]; return n ? [(z[0] * w[0] + z[1] * w[1]) / n, (z[1] * w[0] - z[0] * w[1]) / n] : [Infinity, Infinity]; };
+  const sq = z => mul(z, z), cexp = z => { const r = Math.exp(z[0]); return [r * Math.cos(z[1]), r * Math.sin(z[1])]; };
+  const csin = z => [Math.sin(z[0]) * Math.cosh(z[1]), Math.cos(z[0]) * Math.sinh(z[1])];
+  // id, Name, Formel (TeX), Funktion, Nullstellen [Re, Im, Ordnung], Polstellen, Zwischenschritte für den Rechenweg
+  const F = [
+    ['rat', '(z² − 1) / (z² + 1)', '\\frac{z^2-1}{z^2+1}', z => div(sub(sq(z), C(1, 0)), add(sq(z), C(1, 0))), [[1, 0, 1], [-1, 0, 1]], [[0, 1, 1], [0, -1, 1]], z => [['z^2', sq(z)], ['z^2-1', sub(sq(z), C(1, 0))], ['z^2+1', add(sq(z), C(1, 0))]]],
+    ['id', 'z', 'z', z => z, [[0, 0, 1]], [], () => []],
+    ['z2', 'z²', 'z^2', sq, [[0, 0, 2]], [], () => []],
+    ['z3', 'z³', 'z^3', z => mul(sq(z), z), [[0, 0, 3]], [], z => [['z^2', sq(z)]]],
+    ['inv', '1/z', '\\frac{1}{z}', z => div(C(1, 0), z), [], [[0, 0, 1]], () => []],
+    ['z3m1', 'z³ − 1', 'z^3-1', z => sub(mul(sq(z), z), C(1, 0)), [[1, 0, 1], [-0.5, Math.sqrt(3) / 2, 1], [-0.5, -Math.sqrt(3) / 2, 1]], [], z => [['z^3', mul(sq(z), z)]]],
+    ['mob', '(z − 1) / (z + 1)', '\\frac{z-1}{z+1}', z => div(sub(z, C(1, 0)), add(z, C(1, 0))), [[1, 0, 1]], [[-1, 0, 1]], z => [['z-1', sub(z, C(1, 0))], ['z+1', add(z, C(1, 0))]]],
+    ['jouk', 'z + 1/z', 'z+\\frac{1}{z}', z => add(z, div(C(1, 0), z)), [[0, 1, 1], [0, -1, 1]], [[0, 0, 1]], z => [['\\frac{1}{z}', div(C(1, 0), z)]]],
+    ['pole2', '1/z²', '\\frac{1}{z^2}', z => div(C(1, 0), sq(z)), [], [[0, 0, 2]], z => [['z^2', sq(z)]]],
+    ['exp', 'eᶻ', 'e^z', cexp, [], [], () => []],
+    ['sin', 'sin z', '\\sin z', csin, [-2, -1, 0, 1, 2].map(k => [k * Math.PI, 0, 1]), [], () => []]
+  ];
+  const byId = id => F.find(f => f[0] === id) || F[0];
+  const ok = w => isFinite(w[0]) && isFinite(w[1]);
+  // Farbe zu w: Farbton aus dem Argument (0° rot, 120° grün, 240° blau), Helligkeit aus dem Betrag (0 schwarz, ∞ weiss)
+  function rgb(w, lines) {
+    if (!ok(w)) return [255, 255, 255];
+    const r = Math.hypot(w[0], w[1]); if (!(r > 1e-300)) return [0, 0, 0];
+    let h = Math.atan2(w[1], w[0]) / (2 * Math.PI); if (h < 0) h += 1;
+    let l = 0.12 + 0.76 * (2 / Math.PI) * Math.atan(Math.sqrt(r));
+    if (lines) { const t = Math.log2(r), fr = t - Math.floor(t); l *= 0.78 + 0.22 * fr; }
+    const s = 0.9, q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const c = t => { t = t < 0 ? t + 1 : t > 1 ? t - 1 : t; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    return [Math.round(255 * c(h + 1 / 3)), Math.round(255 * c(h)), Math.round(255 * c(h - 1 / 3))];
+  }
+  const HUES = ['Rot', 'Gelb', 'Grün', 'Cyan', 'Blau', 'Magenta'];
+  const hueName = w => { let d = Cx.deg(Cx.arg(w[0], w[1])); return HUES[Math.round(d / 60) % 6]; };
+  // Rechenweg
+  function doc(P) {
+    Cx.rad(P.rad); const f = byId(P.f), z = [P.a, P.b], w = f[3](z), st = [], add2 = (k, s) => st.push({ k, s });
+    const T = (v, d) => Cx.tex(v[0], v[1], d === undefined ? 3 : d), ex = v => Math.abs(Cx.rd(v[0], 3) - v[0]) < 1e-9 && Math.abs(Cx.rd(v[1], 3) - v[1]) < 1e-9;
+    add2('p', 'Jeder Punkt $z$ der Ebene wird so eingefärbt wie die Zahl $f(z)$: Die **Farbe** zeigt das Argument von $f(z)$ (Rot für positive reelle Zahlen, dann Gelb, Grün, Cyan bei negativen reellen Zahlen, Blau, Magenta), die **Helligkeit** den Betrag (dunkel nahe bei 0, hell bei grossen Werten).');
+    add2('e', 'f(z)=' + f[2]);
+    add2('h', 'Der Punkt z'); add2('e', 'z=' + Cx.tex(P.a, P.b, 2));
+    if (!ok(w)) { add2('p', '$z=' + Cx.tex(P.a, P.b, 2) + '$ ist eine Polstelle: Der Nenner wird null, $f(z)$ ist nicht definiert. Rundherum wird das Bild weiss.'); }
+    else {
+      f[6](z).forEach(([k, v]) => add2('e', k + (ex(v) ? '=' : '\\approx ') + T(v)));
+      add2('e', 'f(z)' + (ex(w) ? '=' : '\\approx ') + T(w));
+      const r = Math.hypot(w[0], w[1]);
+      if (r < 1e-12) add2('p', '$f(z)=0$: Der Punkt ist eine Nullstelle und wird schwarz.');
+      else { const ph = Cx.arg(w[0], w[1]); add2('e', '|f(z)|' + Cx.eq(r, 3) + ',\\qquad\\arg f(z)' + Cx.eqd(ph)); add2('p', 'Farbe: ' + hueName(w) + '.'); }
+    }
+    add2('h', 'Nullstellen und Polstellen');
+    const L = A => '$' + A.map(q => Cx.tex(q[0], q[1], 3).replace('3.142', '\\pi').replace('6.283', '2\\pi') + (q[2] > 1 ? '\\ (\\text{Ordnung } ' + q[2] + ')' : '')).join(',\\ ') + '$';
+    if (f[4].length) add2('p', (f[0] === 'sin' ? 'Nullstellen (unendlich viele, alle Vielfachen von $\\pi$; im Bild): ' : 'Nullstellen: ') + L(f[4]) + '.'); else add2('p', 'Die Funktion hat keine Nullstellen.');
+    if (f[5].length) add2('p', 'Polstellen: ' + L(f[5]) + '.'); else add2('p', 'Die Funktion hat keine Polstellen.');
+    add2('p', 'Um eine Nullstelle der Ordnung $k$ laufen die Farben $k$-mal im Gegenuhrzeigersinn herum, um eine Polstelle der Ordnung $k$ $k$-mal im Uhrzeigersinn. So erkennt man im Bild, wo $f$ null wird und wie oft.');
+    if (f[0] === 'exp') add2('note', 'Die Exponentialfunktion wiederholt sich in senkrechter Richtung: $e^{z+2\\pi i}=e^z$. Das Bild besteht aus gleichen Streifen der Höhe $2\\pi$.');
+    add2('res', ok(w) ? '$f(' + Cx.tex(P.a, P.b, 2) + ')' + (ex(w) ? '=' : '\\approx ') + T(w) + '$' : '$z=' + Cx.tex(P.a, P.b, 2) + '$ ist eine Polstelle');
+    return { title: 'Funktion als Farbbild', st };
+  }
+  // LaTeX: grobes Farbraster (36 × 36 Felder), Nullstellen (o) und Polstellen (x)
+  function tex(P) {
+    const f = byId(P.f), w = P.win || { x0: -3, x1: 3, y0: -3, y1: 3 }, n = 36, s = 6 / n, L = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = w.x0 + (w.x1 - w.x0) * (i + 0.5) / n, y = w.y0 + (w.y1 - w.y0) * (j + 0.5) / n, c = rgb(f[3]([x, y]), P.lines);
+      L.push('\\fill[fill={rgb,255:red,' + c[0] + ';green,' + c[1] + ';blue,' + c[2] + '}] (' + Cx.fmt(i * s, 3) + ',' + Cx.fmt(j * s, 3) + ') rectangle ++(' + Cx.fmt(s, 3) + ',' + Cx.fmt(s, 3) + ');');
+    }
+    const X = x => Cx.fmt((x - w.x0) / (w.x1 - w.x0) * 6, 3), Y = y => Cx.fmt((y - w.y0) / (w.y1 - w.y0) * 6, 3), inW = q => q[0] >= w.x0 && q[0] <= w.x1 && q[1] >= w.y0 && q[1] <= w.y1;
+    const marks = f[4].filter(inW).map(q => '\\draw[white, thick] (' + X(q[0]) + ',' + Y(q[1]) + ') circle (0.09);').concat(f[5].filter(inW).map(q => '\\draw[black, thick] (' + X(q[0]) + ',' + Y(q[1]) + ') +(-0.09,-0.09) -- +(0.09,0.09) +(-0.09,0.09) -- +(0.09,-0.09);'));
+    return '% Farbbild von f(z) = ' + f[1] + ', Re von ' + Cx.fmt(w.x0) + ' bis ' + Cx.fmt(w.x1) + ', Im von ' + Cx.fmt(w.y0) + ' bis ' + Cx.fmt(w.y1) + ' (Farbe = Argument, Helligkeit = Betrag) – aus J\\sqrt{10}\n' +
+      '\\begin{tikzpicture}\n' + L.join('\n') + '\n' + marks.join('\n') + '\n  \\draw (0,0) rectangle (6,6);\n  \\node[below] at (3,0) {Re};\n  \\node[left] at (0,3) {Im};\n\\end{tikzpicture}\n';
+  }
+  return { F, byId, rgb, hueName, doc, tex, ok };
+})();
+const CXC = { key: '', cv: null };
+function cxSceneColor(S, W, H, C) {
+  const P = C.P, fs = C.fs, f = CxF.byId(P.f); Cx.rad(P.rad);
+  const z = [P.a, P.b], w = f[3](z), okw = CxF.ok(w);
+  const m = cxFrame(S, W, H, C, 3, { title: '\\col{b}{f(z)=' + f[2] + '}', info: 'f(' + Cx.tex(P.a, P.b, 2) + ')' + (okw ? (Math.abs(w[0] - Cx.rd(w[0])) < 1e-9 && Math.abs(w[1] - Cx.rd(w[1])) < 1e-9 ? '=' : '\\approx ') + Cx.tex(w[0], w[1]) : '\\ \\text{nicht definiert}') });
+  if (typeof document !== 'undefined') {
+    const pw = Math.max(8, Math.round(m.R - m.L)), ph = Math.max(8, Math.round(m.B - m.T)), key = [P.f, P.lines ? 1 : 0, m.win.x0, m.win.x1, m.win.y0, m.win.y1, pw, ph].join('|');
+    if (CXC.key !== key) {
+      const cv = document.createElement('canvas'); cv.width = pw; cv.height = ph; const c2 = cv.getContext('2d'), img = c2.createImageData(pw, ph);
+      for (let j = 0; j < ph; j++) { const y = m.win.y1 - (m.win.y1 - m.win.y0) * (j + 0.5) / ph; for (let i = 0; i < pw; i++) { const x = m.win.x0 + (m.win.x1 - m.win.x0) * (i + 0.5) / pw, c = CxF.rgb(f[3]([x, y]), P.lines), k = 4 * (j * pw + i); img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255; } }
+      c2.putImageData(img, 0, 0); CXC.key = key; CXC.cv = cv;
+    }
+    S.img(m.L, m.T, m.R - m.L, m.B - m.T, CXC.cv);
+  }
+  shlBox(S, 'img', m.L, m.T, m.R, m.B);
+  // Achsen über dem Bild
+  if (m.win.y0 < 0 && m.win.y1 > 0) S.line(m.L, m.Y(0), m.R, m.Y(0), { col: '#ffffff', lw: 1, a: 0.6 });
+  if (m.win.x0 < 0 && m.win.x1 > 0) S.line(m.X(0), m.T, m.X(0), m.B, { col: '#ffffff', lw: 1, a: 0.6 });
+  // Nullstellen und Polstellen
+  let zh = false, ph2 = false;
+  f[4].forEach(q => { const x = m.X(q[0]), y = m.Y(q[1]); if (!difInside(m, x, y, -3)) return; S.circ(x, y, 6, { stroke: '#ffffff', lw: 2.2 }); if (!zh) { shlC(S, 'zero', x, y, 14); zh = true; } });
+  f[5].forEach(q => { const x = m.X(q[0]), y = m.Y(q[1]); if (!difInside(m, x, y, -3)) return; S.line(x - 6, y - 6, x + 6, y + 6, { col: '#000000', lw: 2.4 }); S.line(x - 6, y + 6, x + 6, y - 6, { col: '#000000', lw: 2.4 }); if (!ph2) { shlC(S, 'pole', x, y, 14); ph2 = true; } });
+  // Farbkreis unten rechts mit Marke für arg f(z)
+  const rr = fs * 2.6, cx0 = m.R - rr - fs * 0.6, cy0 = m.B - rr - fs * 0.6;
+  S.circ(cx0, cy0, rr + 4, { fill: 'W', stroke: 'L', lw: 1, a: 0.85 });
+  for (let k = 0; k < 36; k++) { const a0 = k * Math.PI / 18, a1 = (k + 1) * Math.PI / 18, c = CxF.rgb([Math.cos(a0 + Math.PI / 36), Math.sin(a0 + Math.PI / 36)], false);
+    S.poly([[cx0, cy0], [cx0 + rr * Math.cos(a0), cy0 - rr * Math.sin(a0)], [cx0 + rr * Math.cos(a1), cy0 - rr * Math.sin(a1)]], { fill: 'rgb(' + c.join(',') + ')', col: 'rgb(' + c.join(',') + ')', lw: 1, close: true }); }
+  shlC(S, 'wheel', cx0, cy0, rr + 6);
+  if (okw && Math.hypot(w[0], w[1]) > 1e-12) { const ph = Cx.arg(w[0], w[1]); S.line(cx0, cy0, cx0 + rr * Math.cos(ph), cy0 - rr * Math.sin(ph), { col: 'T', lw: 2.4 }); S.circ(cx0 + rr * Math.cos(ph), cy0 - rr * Math.sin(ph), 4, { fill: 'T', stroke: 'W', lw: 1.2 }); }
+  kitDragPt(S, m, C, 'z', P.a, P.b, { col: '#ffffff', hl: 'z', step: 0.1, r: 7 }, (x, y) => { P.a = kitClamp(x, -20, 20); P.b = kitClamp(y, -20, 20); });
+}
+
 kitDefine({
   id: 'cx', icon: 'ℂ', title: 'Komplexe Zahlen', group: 'alg',
-  desc: 'Gauss-Ebene mit Betrag und Argument, Addieren und Subtrahieren als Zeiger, Multiplizieren und Dividieren als Drehstreckung, Potenzen (Moivre), Wurzeln und Einheitswurzeln, quadratische Gleichungen mit komplexen Lösungen',
+  desc: 'Gauss-Ebene mit Betrag und Argument, Addieren und Subtrahieren als Zeiger, Multiplizieren und Dividieren als Drehstreckung, Potenzen (Moivre), Wurzeln und Einheitswurzeln, quadratische Gleichungen mit komplexen Lösungen, komplexe Funktionen als Farbbild',
   about: 'Komplexe Zahlen in der Gauss-Ebene: Betrag und Argument, die vier Grundrechenarten, Potenzen und Wurzeln. Welche Lösungen hat x²\u00a0=\u00a0−1?',
   tip: 'Ziehe die farbigen Punkte in der Gauss-Ebene: Zeiger, Winkel und Rechenweg rechnen mit. Links wählst du die Ansicht.',
   help: ['Die Punkte rasten beim Ziehen auf runden Werten ein; genaue Werte tippst du links in die Felder.',
     'Winkel werden von der positiven reellen Achse aus im Gegenuhrzeigersinn gemessen. Mit «Winkel im Bogenmass» wechselst du in allen Ansichten zwischen Grad und Bogenmass.',
     'Bei «Wurzeln» kannst du jede Lösung ziehen: Die Zahl w wird dann als n-te Potenz dieser Lösung neu berechnet.'],
-  kw: { plane: 'komplexe Zahl Gauss-Ebene Gausssche Zahlenebene Realteil Imaginärteil Betrag Argument Polarform konjugiert imaginäre Einheit', add: 'komplexe Zahlen addieren subtrahieren Zeiger Parallelogramm Abstand', mul: 'komplexe Zahlen multiplizieren dividieren Drehstreckung Winkel addieren Beträge multiplizieren konjugiert erweitern', pow: 'Potenz komplexe Zahl Moivre Spirale Einheitskreis', root: 'Wurzel komplexe Zahl Einheitswurzeln n-Eck Kreisteilung', quad: 'quadratische Gleichung komplexe Lösungen Diskriminante negativ konjugiert komplex Vieta' },
-  views: [['plane', 'Zahl in der Gauss-Ebene'], ['add', 'Addieren und Subtrahieren'], ['mul', 'Multiplizieren und Dividieren'], ['pow', 'Potenzen (Formel von Moivre)'], ['root', 'Wurzeln und Einheitswurzeln'], ['quad', 'Quadratische Gleichungen']],
-  quiz: ['plane', 'add', 'mul', 'pow', 'root', 'quad'], shared: ['rad'],
+  kw: { plane: 'komplexe Zahl Gauss-Ebene Gausssche Zahlenebene Realteil Imaginärteil Betrag Argument Polarform konjugiert imaginäre Einheit', add: 'komplexe Zahlen addieren subtrahieren Zeiger Parallelogramm Abstand', mul: 'komplexe Zahlen multiplizieren dividieren Drehstreckung Winkel addieren Beträge multiplizieren konjugiert erweitern', pow: 'Potenz komplexe Zahl Moivre Spirale Einheitskreis', root: 'Wurzel komplexe Zahl Einheitswurzeln n-Eck Kreisteilung', quad: 'quadratische Gleichung komplexe Lösungen Diskriminante negativ konjugiert komplex Vieta', color: 'komplexe Funktion Farbbild Phasenbild Domain Coloring Nullstelle Polstelle Ordnung Argument Betrag Höhenlinien Joukowski Exponentialfunktion' },
+  views: [['plane', 'Zahl in der Gauss-Ebene'], ['add', 'Addieren und Subtrahieren'], ['mul', 'Multiplizieren und Dividieren'], ['pow', 'Potenzen (Formel von Moivre)'], ['root', 'Wurzeln und Einheitswurzeln'], ['quad', 'Quadratische Gleichungen'], ['color', 'Funktionen als Farbbild']],
+  quiz: ['plane', 'add', 'mul', 'pow', 'root', 'quad', 'color'], shared: ['rad'],
   descs: {
     plane: ['Ziehe die {{Zahl z|z}} in der Gauss-Ebene: Ihr {{Realteil|re}} ist die Koordinate nach rechts, ihr {{Imaginärteil|im}} die Koordinate nach oben. Der {{Betrag von z|abs}} ist die Länge des Zeigers, das {{Argument φ|arg}} sein Winkel zur positiven reellen Achse. Die {{konjugierte Zahl|conj}} liegt gespiegelt an der reellen Achse.', 'Eine komplexe Zahl z = a + bi besteht aus zwei reellen Zahlen: dem Realteil a und dem Imaginärteil b. Die imaginäre Einheit i erfüllt i² = −1. Man zeichnet z als Punkt (a | b) oder als Zeiger vom Ursprung aus. Die Polarform beschreibt denselben Punkt durch Betrag und Winkel.'],
     add: ['Ziehe {{z₁|z1}} und {{z₂|z2}}: Die {{Summe oder Differenz|res}} entsteht, indem man den zweiten Zeiger an die Spitze des ersten hängt ({{Parallelogramm|par}}). Beim Subtrahieren wird die Gegenzahl −z₂ angehängt.', 'Komplexe Zahlen addiert und subtrahiert man getrennt nach Realteil und Imaginärteil, genau wie Vektoren in der Ebene. Der Betrag der Differenz ist der Abstand der beiden Punkte.'],
     mul: ['Ziehe {{z₁|z1}} und {{z₂|z2}}: Beim {{Produkt|res}} werden die Beträge multipliziert und die {{Winkel addiert|arg}}. Die beiden {{Dreiecke|tri}} sind ähnlich, denn Multiplizieren mit z₂ dreht um den Winkel von z₂ und streckt mit dessen Betrag. «▶ Drehen und strecken» zeigt die Bewegung.', 'Gerechnet wird wie mit Klammern, mit i² = −1. In der Polarform ist das Produkt eine Drehstreckung: Beträge multiplizieren, Winkel addieren. Beim Dividieren ist es umgekehrt: Beträge dividieren, Winkel subtrahieren; in der Normalform erweitert man mit der konjugierten Zahl des Nenners.'],
     pow: ['Ziehe {{z|z}} und wähle den Exponenten: Jede {{Potenz|pw}} dreht um den {{Winkel von z|arg}} weiter und streckt mit demselben Faktor. Liegt z auf dem {{gestrichelten Einheitskreis|unit}}, bleiben alle Potenzen darauf.', 'Formel von Moivre: Die n-te Potenz hat den n-fachen Winkel, und ihr Betrag ist die n-te Potenz des Betrags. Ist der Betrag grösser als 1, laufen die Potenzen auf einer Spirale nach aussen, ist er kleiner als 1, nach innen.'],
     root: ['Wähle den Grad n und die Zahl w: Die {{n Lösungen|roots}} von zⁿ = w liegen auf einem {{Kreis um den Ursprung|circ}} und bilden ein {{regelmässiges n-Eck|poly}}. Ziehe die {{Lösung z₀|z0}}: Die anderen wandern mit.', 'Aus der Formel von Moivre folgt: Alle n-ten Wurzeln von w haben denselben Betrag, und ihre Winkel unterscheiden sich um den n-ten Teil des Vollwinkels. Für w = 1 heissen sie Einheitswurzeln.'],
-    quad: ['Stelle a, b und c ein: Hat die {{zugehörige Parabel|par}} keine Nullstelle, so hat die Gleichung zwei {{konjugiert komplexe Lösungen|sol}}. Ihr Realteil ist die {{Stelle des Scheitels|vx}}; in der Gauss-Ebene liegen sie spiegelbildlich zur reellen Achse.', 'Ist die Diskriminante negativ, zieht man die Wurzel mit Hilfe der imaginären Einheit. Jede quadratische Gleichung mit reellen Koeffizienten hat damit zwei Lösungen (oder eine doppelte). Die Sätze von Vieta für Summe und Produkt der Lösungen gelten weiter.']
+    quad: ['Stelle a, b und c ein: Hat die {{zugehörige Parabel|par}} keine Nullstelle, so hat die Gleichung zwei {{konjugiert komplexe Lösungen|sol}}. Ihr Realteil ist die {{Stelle des Scheitels|vx}}; in der Gauss-Ebene liegen sie spiegelbildlich zur reellen Achse.', 'Ist die Diskriminante negativ, zieht man die Wurzel mit Hilfe der imaginären Einheit. Jede quadratische Gleichung mit reellen Koeffizienten hat damit zwei Lösungen (oder eine doppelte). Die Sätze von Vieta für Summe und Produkt der Lösungen gelten weiter.'],
+    color: ['Jeder Punkt z wird so eingefärbt wie sein Funktionswert f(z): Die Farbe zeigt das Argument, die Helligkeit den Betrag ({{Farbkreis unten rechts|wheel}}). An einer {{Nullstelle (weisser Kreis)|zero}} laufen alle Farben im Gegenuhrzeigersinn herum, an einer {{Polstelle (schwarzes Kreuz)|pole}} im Uhrzeigersinn. Ziehe den {{weissen Punkt z|z}} durch das {{Farbbild|img}}.', 'Eine komplexe Funktion bildet eine Ebene auf eine Ebene ab; einen Graphen wie bei reellen Funktionen kann man nicht zeichnen. Das Farbbild ersetzt ihn: Gleiche Farbe heisst gleiches Argument. Helle und dunkle Ringe markieren, wo sich der Betrag verdoppelt. So sieht man Nullstellen, Polstellen und Symmetrien auf einen Blick.']
   },
   def: {
     plane: { a: 3, b: 2, conj: true, neg: false, rad: false, win: null },
@@ -312,7 +418,8 @@ kitDefine({
     mul: { op: '*', a1: 2, b1: 1, a2: 1, b2: 1, tri: true, rad: false, win: null },
     pow: { a: 1, b: 1, n: 4, rad: false, win: null },
     root: { n: 3, a: 8, b: 0, rad: false, win: null },
-    quad: { a: 1, b: -2, c: 5 }
+    quad: { a: 1, b: -2, c: 5 },
+    color: { f: 'rat', a: 0.5, b: 0.5, lines: true, rad: false, win: null }
   },
   controls(v, P) {
     const z = (k, l, lim, st) => ({ k, t: 'num', l, min: -(lim || 20), max: lim || 20, step: st || 0.5 });
@@ -323,6 +430,7 @@ kitDefine({
     if (v === 'mul') return [{ k: 'op', t: 'select', l: 'Rechnung', o: [['*', 'Multiplizieren'], ['/', 'Dividieren']] }].concat(two(), [{ k: 'tri', t: 'check', l: 'Ähnliche Dreiecke zeigen' }, rad]);
     if (v === 'pow') return [{ k: 'n', t: 'range', l: 'Exponent n', min: 2, max: 12, step: 1, d: 0 }, z('a', 'Realteil a', 5, 0.1), z('b', 'Imaginärteil b', 5, 0.1), rad];
     if (v === 'root') return [{ k: 'n', t: 'range', l: 'Grad n der Wurzel', min: 2, max: 12, step: 1, d: 0 }, z('a', 'w: Realteil', 1000, 1), z('b', 'w: Imaginärteil', 1000, 1), rad];
+    if (v === 'color') return [{ k: 'f', t: 'select', l: 'Funktion f(z)', o: CxF.F.map(q => [q[0], q[1]]) }, z('a', 'z: Realteil', 20, 0.1), z('b', 'z: Imaginärteil', 20, 0.1), { k: 'lines', t: 'check', l: 'Höhenlinien des Betrags' }, rad];
     return [{ k: 'a', t: 'range', l: 'a', min: -5, max: 5, step: 0.5 }, { k: 'b', t: 'range', l: 'b', min: -10, max: 10, step: 0.5 }, { k: 'c', t: 'range', l: 'c', min: -10, max: 20, step: 0.5 }];
   },
   presets: {
@@ -331,15 +439,18 @@ kitDefine({
     mul: [['(2 + i) · (1 + i)', { a1: 2, b1: 1, a2: 1, b2: 1 }], ['Multiplizieren mit i: Drehung um 90°', { a1: 3, b1: 1, a2: 0, b2: 1 }], ['Zahl mal konjugierte Zahl: reell', { a1: 2, b1: 1, a2: 2, b2: -1 }], ['i · i = −1', { a1: 0, b1: 1, a2: 0, b2: 1 }], ['(3 + 4i) : (1 + 2i)', { op: '/', a1: 3, b1: 4, a2: 1, b2: 2 }], ['Dividieren durch i: Drehung um −90°', { op: '/', a1: 2, b1: 3, a2: 0, b2: 1 }]],
     pow: [['(1 + i)⁴ = −4', { a: 1, b: 1, n: 4 }], ['Potenzen von i', { a: 0, b: 1, n: 4 }], ['Auf dem Einheitskreis: Winkel 30°', { a: 0.866025, b: 0.5, n: 12 }], ['Spirale nach innen', { a: 0.8, b: 0.4, n: 10 }], ['Spirale nach aussen', { a: 1.1, b: 0.4, n: 8 }]],
     root: [['z³ = 8', { n: 3, a: 8, b: 0 }], ['z² = −4', { n: 2, a: -4, b: 0 }], ['z⁴ = −16', { n: 4, a: -16, b: 0 }], ['z² = i', { n: 2, a: 0, b: 1 }], ['z³ = −8i', { n: 3, a: 0, b: -8 }], ['Einheitswurzeln: z⁵ = 1', { n: 5, a: 1, b: 0 }], ['Einheitswurzeln: z⁶ = 1', { n: 6, a: 1, b: 0 }]],
-    quad: [['z² − 2z + 5 = 0', { a: 1, b: -2, c: 5 }], ['z² + 4 = 0', { a: 1, b: 0, c: 4 }], ['z² + 2z + 2 = 0', { a: 1, b: 2, c: 2 }], ['2z² − 4z + 10 = 0', { a: 2, b: -4, c: 10 }], ['−z² + 2z − 3 = 0', { a: -1, b: 2, c: -3 }], ['z² − 4z + 4 = 0 (doppelte Lösung)', { a: 1, b: -4, c: 4 }], ['z² − 2z − 3 = 0 (reelle Lösungen)', { a: 1, b: -2, c: -3 }]]
+    quad: [['z² − 2z + 5 = 0', { a: 1, b: -2, c: 5 }], ['z² + 4 = 0', { a: 1, b: 0, c: 4 }], ['z² + 2z + 2 = 0', { a: 1, b: 2, c: 2 }], ['2z² − 4z + 10 = 0', { a: 2, b: -4, c: 10 }], ['−z² + 2z − 3 = 0', { a: -1, b: 2, c: -3 }], ['z² − 4z + 4 = 0 (doppelte Lösung)', { a: 1, b: -4, c: 4 }], ['z² − 2z − 3 = 0 (reelle Lösungen)', { a: 1, b: -2, c: -3 }]],
+    color: [['(z² − 1)/(z² + 1): zwei Nullstellen, zwei Polstellen', { f: 'rat' }], ['f(z) = z: der Farbkreis selbst', { f: 'id', a: 1, b: 1 }], ['z²: Farben laufen zweimal herum', { f: 'z2', a: 1, b: 1 }], ['z³ − 1: Nullstellen sind die Einheitswurzeln', { f: 'z3m1', a: 1, b: 0.5 }], ['1/z: Umlauf im Uhrzeigersinn', { f: 'inv', a: 1, b: 1 }], ['1/z²: Polstelle der Ordnung 2', { f: 'pole2', a: 1, b: 1 }], ['Joukowski: z + 1/z', { f: 'jouk', a: 1, b: 1 }], ['eᶻ: Streifen der Höhe 2π', { f: 'exp', a: 0, b: 3.1, win: { x0: -4, x1: 4, y0: -7, y1: 7 } }], ['sin z: Nullstellen bei kπ', { f: 'sin', a: 3.1, b: 0, win: { x0: -7, x1: 7, y0: -4, y1: 4 } }]]
   },
   fix(v, P) {
     if (v === 'pow' || v === 'root') P.n = kitClamp(Math.round(P.n), 2, 12);
     if (v === 'quad' && !P.a) P.a = 0.5;
+    if (v === 'color') { if (!CxF.F.some(q => q[0] === P.f)) P.f = 'rat'; P.lines = !!P.lines; }
   },
   anim: { mul: ['▶ Drehen und strecken', 3500] },
-  scene: { plane: cxScenePlane, add: cxSceneAdd, mul: cxSceneMul, pow: cxScenePow, root: cxSceneRoot, quad: cxSceneQuad },
-  doc: (v, P) => Cx.doc(v, P)
+  scene: { plane: cxScenePlane, add: cxSceneAdd, mul: cxSceneMul, pow: cxScenePow, root: cxSceneRoot, quad: cxSceneQuad, color: cxSceneColor },
+  tex: (v, P) => (v === 'color' ? CxF.tex(P) : ''),
+  doc: (v, P) => (v === 'color' ? CxF.doc(P) : Cx.doc(v, P))
 });
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { Cx };
