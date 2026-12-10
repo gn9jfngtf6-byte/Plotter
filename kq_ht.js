@@ -1,0 +1,267 @@
+// kq_ht.js — Kurzquiz zum Dossier «Hypothesentests» (nur KG, 4. Jahr; wird von 117_kurzquiz.js bei Bedarf geladen)
+// Aufbau wie kq_quad.js: 10 Fragen je Kapitel (fünf Stichworte × Fassung A, B). c: Kontrollrechnungen (Binomialverteilung exakt). Mit der Quelldatei abgeglichen (tr129).
+(function () {
+  const r = String.raw, near = (x, y, t = 0.0006) => Math.abs(x - y) < t;
+  const C = (n, k) => { let v = 1; for (let i = 1; i <= k; i++) v = v * (n - k + i) / i; return v; };
+  const P = (n, p, k) => C(n, k) * p ** k * (1 - p) ** (n - k), F = (n, p, k) => { let s = 0; for (let i = 0; i <= k; i++) s += P(n, p, i); return s; };
+  const R = (n, p, k) => 1 - F(n, p, k - 1);                                         // P(X ≥ k)
+  const rk = (n, p, a) => { for (let k = 0; k <= n; k++) if (R(n, p, k) <= a) return k; }, lk = (n, p, a) => { let b = -1; for (let k = 0; k <= n; k++) if (F(n, p, k) <= a) b = k; return b; };
+  (window.KQ_DATA = window.KQ_DATA || {}).ht = {
+
+    // ───────────────────────── Kapitel «Die Idee des Hypothesentests» ─────────────────────────
+    it: {
+      goal: r`Du formulierst Nullhypothese und Alternative, wählst die Testgrösse und bestimmst einen Verwerfungsbereich.`,
+      view: 'test',
+      ks: [r`Nullhypothese und Alternative`, r`Testgrösse und ihre Verteilung`, r`Signifikanzniveau $\alpha$`, r`Verwerfungsbereich bestimmen`, r`Typische Fehler beim Deuten des Ergebnisses`],
+      us: [r`Zusammenfassung «Ablauf eines Tests», Schritt 1`, r`Zusammenfassung «Ablauf eines Tests», Schritt 2`, r`Zusammenfassung «Ablauf eines Tests», Schritt 3`, r`Zusammenfassung «Ablauf eines Tests», Schritt 4`, r`Übung «Finden Sie den Fehler» im Kapitel «Die Idee des Hypothesentests»`],
+      qs: [
+        { q: r`Man vermutet, dass ein Würfel zu oft eine Sechs zeigt. Welche Hypothesen passen?`,
+          a: [r`$H_0$: $p=\frac16$, $H_1$: $p>\frac16$`, r`$H_0$: $p>\frac16$, $H_1$: $p=\frac16$`, r`$H_0$: $p=\frac12$, $H_1$: $p>\frac12$`, r`$H_0$: $p\neq\frac16$, $H_1$: $p=\frac16$`],
+          f: [r`Die Nullhypothese ist der bisherige Zustand (fairer Würfel); die Vermutung gehört in $H_1$.`, r`$\frac12$ hat mit dem Würfel nichts zu tun; die Trefferwahrscheinlichkeit für eine Sechs ist $\frac16$.`, r`$H_0$ muss einen festen Wert enthalten, damit man die Verteilung der Testgrösse kennt.`],
+          s: [r`Bisher: fairer Würfel, $p=\frac16$.`, r`Vermutung: mehr Sechsen, $p>\frac16$.`, r`$H_0$: $p=\frac16$, $H_1$: $p>\frac16$.`],
+          c: [true] },
+        { q: r`Eine Partei hatte bisher $30\,\%$ Wähleranteil und glaubt, zugelegt zu haben. Welche Hypothesen passen?`,
+          a: [r`$H_0$: $p=0.3$, $H_1$: $p>0.3$`, r`$H_0$: $p>0.3$, $H_1$: $p=0.3$`, r`$H_0$: $p=0.3$, $H_1$: $p<0.3$`, r`$H_0$: $p=0.5$, $H_1$: $p>0.5$`],
+          f: [r`Die Nullhypothese ist der bisherige Zustand; die Vermutung «zugelegt» gehört in $H_1$.`, r`$p<0.3$ hiesse verloren; die Partei vermutet aber einen Zuwachs.`, r`$0.5$ hat mit der Frage nichts zu tun; der bisherige Anteil ist $0.3$.`],
+          s: [r`Bisher: $p=0.3$.`, r`Vermutung: $p>0.3$.`, r`$H_0$: $p=0.3$, $H_1$: $p>0.3$.`],
+          c: [true] },
+
+        { q: r`Ein Würfel wird $60$-mal geworfen, um $H_0$: $p=\frac16$ zu testen. Welche Testgrösse passt?`,
+          a: [r`$X$: Anzahl Sechsen, unter $H_0$ binomialverteilt mit $n=60$, $p=\frac16$`, r`$X$: Augensumme aller Würfe`, r`$X$: Anteil der Sechsen, unter $H_0$ normalverteilt mit $\mu=\frac16$`, r`$X$: die Wahrscheinlichkeit $p$`],
+          f: [r`Die Augensumme hängt von allen Augenzahlen ab; getestet wird nur die Häufigkeit der Sechs.`, r`Gezählt wird die Anzahl; sie ist unter $H_0$ exakt binomialverteilt.`, r`$p$ ist unbekannt und wird getestet; die Testgrösse ist eine beobachtbare Anzahl.`],
+          s: [r`Treffer: Sechs.`, r`$X$ zählt die Treffer.`, r`Unter $H_0$: $X\sim B\left(60;\,\frac16\right)$.`],
+          c: [true] },
+        { q: r`$200$ Personen werden befragt, um $H_0$: $p=0.3$ zu testen. Welche Testgrösse passt?`,
+          a: [r`$X$: Anzahl Wähler der Partei, unter $H_0$ binomialverteilt mit $n=200$, $p=0.3$`, r`$X$: Anzahl Wähler, binomialverteilt mit $p=0.5$`, r`$X$: der Anteil $p$`, r`$X=200$`],
+          f: [r`Die Verteilung unter $H_0$ verwendet den Wert aus $H_0$, also $p=0.3$.`, r`$p$ ist unbekannt und wird getestet; die Testgrösse ist eine beobachtbare Anzahl.`, r`$200$ ist die Anzahl Befragter, keine zufällige Grösse; sie steht vorher fest.`],
+          s: [r`Treffer: Person wählt die Partei.`, r`$X$ zählt die Treffer.`, r`Unter $H_0$: $X\sim B(200;\,0.3)$.`],
+          c: [true] },
+
+        { q: r`Was bedeutet das Signifikanzniveau $\alpha=5\,\%$?`,
+          a: [r`Die Wahrscheinlichkeit, $H_0$ zu verwerfen, obwohl $H_0$ stimmt, ist höchstens $5\,\%$.`, r`$H_0$ stimmt mit Wahrscheinlichkeit $5\,\%$.`, r`$5\,\%$ der Stichprobe werden verworfen.`, r`$H_1$ stimmt mit Wahrscheinlichkeit $95\,\%$.`],
+          f: [r`Ob $H_0$ stimmt, ist keine Zufallsfrage; $\alpha$ begrenzt die Irrtumswahrscheinlichkeit beim Verwerfen.`, r`Es wird nichts aus der Stichprobe entfernt; $\alpha$ bestimmt die Grösse des Verwerfungsbereichs.`, r`Über die Wahrscheinlichkeit von $H_1$ sagt der Test nichts aus.`],
+          s: [r`$\alpha$: Grenze für den Fehler 1. Art.`, r`Unter $H_0$: $P(X\in V)\le\alpha$.`, r`Höchstens $5\,\%$ Irrtum beim Verwerfen.`],
+          c: [true] },
+        { q: r`Man wählt $\alpha=1\,\%$ statt $5\,\%$. Wie ändert sich der Verwerfungsbereich?`,
+          a: [r`Er wird kleiner.`, r`Er wird grösser.`, r`Er bleibt gleich.`, r`Er verschwindet.`],
+          f: [r`Kleineres $\alpha$ heisst: Man verwirft seltener, also braucht es extremere Ergebnisse.`, r`$\alpha$ bestimmt den Verwerfungsbereich direkt; eine Änderung wirkt sich aus.`, r`Auch bei $1\,\%$ gibt es extreme Ergebnisse mit kleiner Wahrscheinlichkeit; der Bereich wird nur kleiner.`],
+          s: [r`$P(X\in V)\le\alpha$.`, r`Kleineres $\alpha$: weniger Werte passen.`, r`Kleinerer Verwerfungsbereich.`],
+          c: [rk(60, 1 / 6, 0.01) > rk(60, 1 / 6, 0.05)] },
+
+        { q: r`Würfel: $n=60$, $H_0$: $p=\frac16$, $H_1$: $p>\frac16$, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{16, \ldots, 60\}$`, r`$\{15, \ldots, 60\}$`, r`$\{10, \ldots, 60\}$`, r`$\{0, \ldots, 4\}$`],
+          f: [r`$P(X\ge15)\approx6.5\,\%>5\,\%$; die Grenze $15$ ist zu klein.`, r`$10=np$ ist der Erwartungswert; ab dort verwirft man viel zu oft.`, r`$H_1$: $p>\frac16$ verlangt einen Bereich rechts, bei vielen Sechsen.`],
+          s: [r`Gesucht: kleinstes $k$ mit $P(X\ge k)\le0.05$.`, r`$P(X\ge15)\approx6.5\,\%$, $P(X\ge16)\approx3.4\,\%$.`, r`$V=\{16, \ldots, 60\}$.`],
+          c: [rk(60, 1 / 6, 0.05) === 16 && near(R(60, 1 / 6, 15), 0.065, 0.001)] },
+        { q: r`Partei: $n=200$, $H_0$: $p=0.3$, $H_1$: $p>0.3$, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{72, \ldots, 200\}$`, r`$\{71, \ldots, 200\}$`, r`$\{60, \ldots, 200\}$`, r`$\{0, \ldots, 48\}$`],
+          f: [r`$P(X\ge71)\approx5.4\,\%>5\,\%$; die Grenze $71$ ist zu klein.`, r`$60=np$ ist der Erwartungswert; ab dort verwirft man viel zu oft.`, r`$H_1$: $p>0.3$ verlangt einen Bereich rechts, bei vielen Wählern.`],
+          s: [r`Gesucht: kleinstes $k$ mit $P(X\ge k)\le0.05$.`, r`$P(X\ge71)\approx5.4\,\%$, $P(X\ge72)\approx4.0\,\%$.`, r`$V=\{72, \ldots, 200\}$.`],
+          c: [rk(200, 0.3, 0.05) === 72 && near(R(200, 0.3, 71), 0.054, 0.001)] },
+
+        { q: r`Würfeltest mit $V=\{16, \ldots, 60\}$: Jemand erhält $12$ Sechsen und schreibt: «Damit ist bewiesen, dass der Würfel in Ordnung ist.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $H_0$ wird nur nicht verworfen; bewiesen ist nichts.`, r`Richtig.`, r`Falsch: Damit ist bewiesen, dass der Würfel gezinkt ist.`, r`Falsch: Der Test ist ungültig.`],
+          f: [r`Auch ein leicht gezinkter Würfel liefert oft $12$ Sechsen; das Ergebnis spricht nur nicht gegen $H_0$.`, r`$12$ liegt nicht im Verwerfungsbereich; gegen $H_0$ spricht das Ergebnis also nicht.`, r`Der Test ist gültig; er liefert nur keinen Grund, $H_0$ zu verwerfen.`],
+          s: [r`$12\notin V$.`, r`$H_0$ wird nicht verworfen.`, r`Das ist kein Beweis für $H_0$.`],
+          c: [true] },
+        { q: r`Ein Ergebnis liegt im Verwerfungsbereich. Jemand schreibt: «Damit ist $H_1$ sicher wahr.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Man verwirft $H_0$, kann sich aber mit Wahrscheinlichkeit bis $\alpha$ irren.`, r`Richtig.`, r`Falsch: Dann ist $H_0$ sicher wahr.`, r`Falsch: Man darf daraus nichts schliessen.`],
+          f: [r`Auch unter $H_0$ treten Ergebnisse im Verwerfungsbereich auf, mit Wahrscheinlichkeit bis $\alpha$.`, r`Im Verwerfungsbereich spricht das Ergebnis gegen $H_0$, nicht für $H_0$.`, r`Man darf $H_0$ verwerfen; man muss nur die Irrtumswahrscheinlichkeit $\alpha$ im Kopf behalten.`],
+          s: [r`Ergebnis in $V$: $H_0$ verwerfen.`, r`Irrtum möglich (Fehler 1. Art).`, r`Wahrscheinlichkeit höchstens $\alpha$.`],
+          c: [true] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Rechts- und linksseitige Tests» ─────────────────────────
+    rl: {
+      goal: r`Du wählst zwischen rechts- und linksseitigem Test und bestimmst den Verwerfungsbereich.`,
+      view: 'test',
+      ks: [r`Rechts- oder linksseitig?`, r`Rechtsseitiger Verwerfungsbereich`, r`Linksseitiger Verwerfungsbereich`, r`Entscheiden`, r`Typische Fehler bei einseitigen Tests`],
+      us: [r`Zusammenfassung «Ein- und zweiseitige Tests»`, r`Zusammenfassung «Ein- und zweiseitige Tests» (rechtsseitig)`, r`Zusammenfassung «Ein- und zweiseitige Tests» (linksseitig)`, r`Einstieg und Übungen im Kapitel «Rechts- und linksseitige Tests»`, r`Übung «Finden Sie den Fehler» im Kapitel «Rechts- und linksseitige Tests»`],
+      qs: [
+        { q: r`Ein neues Medikament soll besser wirken als das alte (Heilungsrate $70\,\%$). Welcher Test passt?`,
+          a: [r`rechtsseitig`, r`linksseitig`, r`zweiseitig`, r`kein Test nötig`],
+          f: [r`Linksseitig prüft man, ob $p$ kleiner geworden ist; hier soll $p$ grösser sein.`, r`Zweiseitig prüft man jede Abweichung; hier interessiert nur eine Verbesserung.`, r`Aus einer Stichprobe ist nichts sicher; der Test begrenzt die Irrtumswahrscheinlichkeit.`],
+          s: [r`$H_1$: $p>0.7$.`, r`Gegen $H_0$ sprechen viele Heilungen.`, r`Rechtsseitig.`],
+          c: [true] },
+        { q: r`Eine Firma will zeigen, dass ihr Ausschuss unter $10\,\%$ gesunken ist. Welcher Test passt?`,
+          a: [r`linksseitig`, r`rechtsseitig`, r`zweiseitig`, r`kein Test nötig`],
+          f: [r`Rechtsseitig prüft man, ob $p$ grösser geworden ist; hier soll $p$ kleiner sein.`, r`Zweiseitig prüft man jede Abweichung; hier interessiert nur eine Abnahme.`, r`Aus einer Stichprobe ist nichts sicher; der Test begrenzt die Irrtumswahrscheinlichkeit.`],
+          s: [r`$H_1$: $p<0.1$.`, r`Gegen $H_0$ sprechen wenige defekte Teile.`, r`Linksseitig.`],
+          c: [true] },
+
+        { q: r`Medikament: $n=50$, $H_0$: $p=0.7$, $H_1$: $p>0.7$, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{41, \ldots, 50\}$`, r`$\{40, \ldots, 50\}$`, r`$\{35, \ldots, 50\}$`, r`$\{0, \ldots, 29\}$`],
+          f: [r`$P(X\ge40)\approx7.9\,\%>5\,\%$; die Grenze $40$ ist zu klein.`, r`$35=np$ ist der Erwartungswert; ab dort verwirft man viel zu oft.`, r`$H_1$: $p>0.7$ verlangt einen Bereich rechts, bei vielen Heilungen.`],
+          s: [r`Kleinstes $k$ mit $P(X\ge k)\le0.05$.`, r`$P(X\ge40)\approx7.9\,\%$, $P(X\ge41)\approx4.0\,\%$.`, r`$V=\{41, \ldots, 50\}$.`],
+          c: [rk(50, 0.7, 0.05) === 41 && near(R(50, 0.7, 40), 0.079, 0.001)] },
+        { q: r`Münze: $n=50$, $H_0$: $p=0.5$, $H_1$: $p>0.5$, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{32, \ldots, 50\}$`, r`$\{31, \ldots, 50\}$`, r`$\{25, \ldots, 50\}$`, r`$\{0, \ldots, 18\}$`],
+          f: [r`$P(X\ge31)\approx5.9\,\%>5\,\%$; die Grenze $31$ ist zu klein.`, r`$25=np$ ist der Erwartungswert; ab dort verwirft man in der Hälfte der Fälle.`, r`$H_1$: $p>0.5$ verlangt einen Bereich rechts, bei vielen Köpfen.`],
+          s: [r`Kleinstes $k$ mit $P(X\ge k)\le0.05$.`, r`$P(X\ge31)\approx5.9\,\%$, $P(X\ge32)\approx3.2\,\%$.`, r`$V=\{32, \ldots, 50\}$.`],
+          c: [rk(50, 0.5, 0.05) === 32 && near(R(50, 0.5, 31), 0.059, 0.001)] },
+
+        { q: r`Ausschuss: $n=100$, $H_0$: $p=0.1$, $H_1$: $p<0.1$, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{0, \ldots, 4\}$`, r`$\{0, \ldots, 5\}$`, r`$\{0, \ldots, 10\}$`, r`$\{16, \ldots, 100\}$`],
+          f: [r`$P(X\le5)\approx5.8\,\%>5\,\%$; die Grenze $5$ ist zu gross.`, r`$10=np$ ist der Erwartungswert; bis dort verwirft man viel zu oft.`, r`$H_1$: $p<0.1$ verlangt einen Bereich links, bei wenigen defekten Teilen.`],
+          s: [r`Grösstes $k$ mit $P(X\le k)\le0.05$.`, r`$P(X\le4)\approx2.4\,\%$, $P(X\le5)\approx5.8\,\%$.`, r`$V=\{0, \ldots, 4\}$.`],
+          c: [lk(100, 0.1, 0.05) === 4 && near(F(100, 0.1, 5), 0.058, 0.001)] },
+        { q: r`$n=50$, $H_0$: $p=0.4$, $H_1$: $p<0.4$, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{0, \ldots, 13\}$`, r`$\{0, \ldots, 14\}$`, r`$\{0, \ldots, 20\}$`, r`$\{27, \ldots, 50\}$`],
+          f: [r`$P(X\le14)\approx5.4\,\%>5\,\%$; die Grenze $14$ ist zu gross.`, r`$20=np$ ist der Erwartungswert; bis dort verwirft man viel zu oft.`, r`$H_1$: $p<0.4$ verlangt einen Bereich links, bei wenigen Treffern.`],
+          s: [r`Grösstes $k$ mit $P(X\le k)\le0.05$.`, r`$P(X\le13)\approx2.8\,\%$, $P(X\le14)\approx5.4\,\%$.`, r`$V=\{0, \ldots, 13\}$.`],
+          c: [lk(50, 0.4, 0.05) === 13 && near(F(50, 0.4, 14), 0.054, 0.001)] },
+
+        { q: r`Medikamententest mit $V=\{41, \ldots, 50\}$: Von $50$ Behandelten werden $43$ geheilt. Wie lautet die Entscheidung?`,
+          a: [r`$H_0$ wird verworfen: Das neue Medikament wirkt (auf dem $5\,\%$-Niveau) besser.`, r`$H_0$ wird nicht verworfen.`, r`Damit ist bewiesen, dass das Medikament besser ist.`, r`Man kann nicht entscheiden.`],
+          f: [r`$43$ liegt im Verwerfungsbereich $\{41, \ldots, 50\}$; also wird $H_0$ verworfen.`, r`Bewiesen ist nichts; man irrt sich mit Wahrscheinlichkeit bis $5\,\%$.`, r`Der Verwerfungsbereich ist festgelegt; die Entscheidung folgt direkt daraus.`],
+          s: [r`$43\in V$.`, r`$H_0$ verwerfen.`, r`Signifikant besser, mit Irrtumswahrscheinlichkeit höchstens $5\,\%$.`],
+          c: [43 >= rk(50, 0.7, 0.05)] },
+        { q: r`Medikamententest mit $V=\{41, \ldots, 50\}$: Von $50$ Behandelten werden $39$ geheilt. Wie lautet die Entscheidung?`,
+          a: [r`$H_0$ wird nicht verworfen: Eine Verbesserung ist nicht nachgewiesen.`, r`$H_0$ wird verworfen.`, r`Damit ist bewiesen, dass das Medikament nicht besser ist.`, r`Man kann nicht entscheiden.`],
+          f: [r`$39$ liegt nicht im Verwerfungsbereich $\{41, \ldots, 50\}$.`, r`Nicht verwerfen heisst nicht beweisen; das Medikament könnte trotzdem etwas besser sein.`, r`Der Verwerfungsbereich ist festgelegt; die Entscheidung folgt direkt daraus.`],
+          s: [r`$39\notin V$.`, r`$H_0$ nicht verwerfen.`, r`Keine signifikante Verbesserung.`],
+          c: [39 < rk(50, 0.7, 0.05)] },
+
+        { q: r`Jemand schreibt: «Der Hersteller will zeigen, dass sein Medikament besser ist. Er wählt $H_0$: $p>0.7$ und $H_1$: $p=0.7$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Was man zeigen will, gehört in $H_1$: $H_0$: $p=0.7$, $H_1$: $p>0.7$.`, r`Richtig.`, r`Falsch: $H_0$: $p<0.7$.`, r`Falsch: Man muss zweiseitig testen.`],
+          f: [r`Unter $H_0$ muss die Verteilung bekannt sein; $p>0.7$ legt keinen Wert fest.`, r`$p<0.7$ wäre eine Verschlechterung; sie ist nicht die Ausgangslage.`, r`Den Hersteller interessiert nur eine Verbesserung; der Test ist rechtsseitig.`],
+          s: [r`$H_0$: bisheriger Zustand $p=0.7$.`, r`$H_1$: Behauptung $p>0.7$.`, r`Rechtsseitiger Test.`],
+          c: [true] },
+        { q: r`Jemand schreibt: «Beim rechtsseitigen Test wählt man $k$ möglichst gross, sodass $P(X\ge k)\le\alpha$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $k$ wird möglichst klein gewählt.`, r`Richtig.`, r`Falsch: Es muss $P(X\ge k)\ge\alpha$ gelten.`, r`Falsch: Man wählt immer $k=n$.`],
+          f: [r`Ein unnötig grosses $k$ macht den Verwerfungsbereich klein; der Test erkennt dann Abweichungen schlechter.`, r`Mit $\ge\alpha$ würde man zu oft irrtümlich verwerfen; die Bedingung lautet $\le\alpha$.`, r`Mit $k=n$ verwirft man fast nie; der Test wäre wertlos für Abweichungen.`],
+          s: [r`Bedingung: $P(X\ge k)\le\alpha$.`, r`Darunter das kleinste $k$.`, r`So wird $V$ möglichst gross.`],
+          c: [true] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Zweiseitige Tests» ─────────────────────────
+    zs: {
+      goal: r`Du führst zweiseitige Tests durch und verteilst das Signifikanzniveau auf beide Seiten.`,
+      view: 'test',
+      ks: [r`Wann zweiseitig?`, r`$\alpha$ auf beide Seiten verteilen`, r`Verwerfungsbereich links und rechts`, r`Entscheiden`, r`Typische Fehler beim zweiseitigen Test`],
+      us: [r`Zusammenfassung «Ein- und zweiseitige Tests» (zweiseitig)`, r`Zusammenfassung «Ein- und zweiseitige Tests» (je $\frac\alpha2$)`, r`Übungen im Kapitel «Zweiseitige Tests»`, r`Übungen im Kapitel «Zweiseitige Tests»`, r`Übung «Finden Sie den Fehler» im Kapitel «Zweiseitige Tests»`],
+      qs: [
+        { q: r`Man will prüfen, ob eine Münze fair ist. Welcher Test passt?`,
+          a: [r`zweiseitig`, r`rechtsseitig`, r`linksseitig`, r`kein Test nötig`],
+          f: [r`Rechtsseitig erkennt man nur zu viel Kopf; unfair ist die Münze auch bei zu wenig Kopf.`, r`Linksseitig erkennt man nur zu wenig Kopf; unfair ist die Münze auch bei zu viel Kopf.`, r`Aus einer Stichprobe ist nichts sicher; der Test begrenzt die Irrtumswahrscheinlichkeit.`],
+          s: [r`$H_0$: $p=0.5$.`, r`$H_1$: $p\neq0.5$.`, r`Zweiseitig.`],
+          c: [true] },
+        { q: r`Man will prüfen, ob die Sechs eines Würfels zu häufig oder zu selten fällt. Welcher Test passt?`,
+          a: [r`zweiseitig`, r`rechtsseitig`, r`linksseitig`, r`kein Test nötig`],
+          f: [r`Rechtsseitig erkennt man nur zu viele Sechsen; gefragt sind beide Richtungen.`, r`Linksseitig erkennt man nur zu wenige Sechsen; gefragt sind beide Richtungen.`, r`Aus einer Stichprobe ist nichts sicher; der Test begrenzt die Irrtumswahrscheinlichkeit.`],
+          s: [r`$H_0$: $p=\frac16$.`, r`$H_1$: $p\neq\frac16$.`, r`Zweiseitig.`],
+          c: [true] },
+
+        { q: r`Wie wird $\alpha=5\,\%$ beim zweiseitigen Test verteilt?`,
+          a: [r`je $2.5\,\%$ links und rechts`, r`je $5\,\%$ links und rechts`, r`$5\,\%$ links, $0\,\%$ rechts`, r`je $10\,\%$ links und rechts`],
+          f: [r`Mit je $5\,\%$ wäre die gesamte Irrtumswahrscheinlichkeit $10\,\%$.`, r`So wäre es ein linksseitiger Test; beim zweiseitigen Test zählen beide Seiten.`, r`Mit je $10\,\%$ wäre die gesamte Irrtumswahrscheinlichkeit $20\,\%$.`],
+          s: [r`Gesamt höchstens $\alpha=5\,\%$.`, r`Auf zwei Seiten verteilt.`, r`Je $2.5\,\%$.`],
+          c: [true] },
+        { q: r`Wie wird $\alpha=1\,\%$ beim zweiseitigen Test verteilt?`,
+          a: [r`je $0.5\,\%$ links und rechts`, r`je $1\,\%$ links und rechts`, r`$1\,\%$ rechts, $0\,\%$ links`, r`je $2\,\%$ links und rechts`],
+          f: [r`Mit je $1\,\%$ wäre die gesamte Irrtumswahrscheinlichkeit $2\,\%$.`, r`So wäre es ein rechtsseitiger Test; beim zweiseitigen Test zählen beide Seiten.`, r`Mit je $2\,\%$ wäre die gesamte Irrtumswahrscheinlichkeit $4\,\%$.`],
+          s: [r`Gesamt höchstens $1\,\%$.`, r`Auf zwei Seiten verteilt.`, r`Je $0.5\,\%$.`],
+          c: [true] },
+
+        { q: r`Münze: $n=100$, $H_0$: $p=0.5$, zweiseitig, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{0, \ldots, 39\}\cup\{61, \ldots, 100\}$`, r`$\{0, \ldots, 41\}\cup\{59, \ldots, 100\}$`, r`$\{0, \ldots, 40\}\cup\{60, \ldots, 100\}$`, r`$\{61, \ldots, 100\}$`],
+          f: [r`$41$ und $59$ sind die Grenzen für je $5\,\%$; zweiseitig sind es je $2.5\,\%$.`, r`$P(X\le40)\approx2.8\,\%>2.5\,\%$; die Grenzen $40$ und $60$ sind zu weit innen.`, r`Nur rechts zu verwerfen ist ein einseitiger Test; die Münze kann auch zu wenig Kopf zeigen.`],
+          s: [r`Links: grösstes $k$ mit $P(X\le k)\le2.5\,\%$: $k=39$ ($1.8\,\%$).`, r`Rechts symmetrisch: ab $61$.`, r`$V=\{0..39\}\cup\{61..100\}$.`],
+          c: [lk(100, 0.5, 0.025) === 39 && rk(100, 0.5, 0.025) === 61 && near(F(100, 0.5, 40), 0.028, 0.001)] },
+        { q: r`Münze: $n=50$, $H_0$: $p=0.5$, zweiseitig, $\alpha=5\,\%$. Wie lautet der Verwerfungsbereich?`,
+          a: [r`$\{0, \ldots, 17\}\cup\{33, \ldots, 50\}$`, r`$\{0, \ldots, 18\}\cup\{32, \ldots, 50\}$`, r`$\{0, \ldots, 20\}\cup\{30, \ldots, 50\}$`, r`$\{33, \ldots, 50\}$`],
+          f: [r`$18$ und $32$ sind die Grenzen für je $5\,\%$; zweiseitig sind es je $2.5\,\%$.`, r`$20$ und $30$ sind viel zu weit innen; dort verwirft man viel zu oft.`, r`Nur rechts zu verwerfen ist ein einseitiger Test; die Münze kann auch zu wenig Kopf zeigen.`],
+          s: [r`Links: grösstes $k$ mit $P(X\le k)\le2.5\,\%$: $k=17$.`, r`Rechts symmetrisch: ab $33$.`, r`$V=\{0..17\}\cup\{33..50\}$.`],
+          c: [lk(50, 0.5, 0.025) === 17 && rk(50, 0.5, 0.025) === 33] },
+
+        { q: r`Münztest mit $V=\{0, \ldots, 39\}\cup\{61, \ldots, 100\}$: Es fällt $62$-mal Kopf. Wie lautet die Entscheidung?`,
+          a: [r`$H_0$ wird verworfen: Die Münze ist (auf dem $5\,\%$-Niveau) nicht fair.`, r`$H_0$ wird nicht verworfen.`, r`Damit ist bewiesen, dass die Münze fair ist.`, r`Man müsste erst ab $70$ verwerfen.`],
+          f: [r`$62$ liegt im rechten Teil des Verwerfungsbereichs; $H_0$ wird also verworfen.`, r`$62\in V$ spricht gegen die Fairness, nicht dafür; bewiesen ist ohnehin nichts.`, r`Die Grenze $61$ ist aus $\alpha$ berechnet; eine willkürliche Grenze wie $70$ ist nicht begründet.`],
+          s: [r`$62\in\{61, \ldots, 100\}$.`, r`$H_0$ verwerfen.`, r`Die Münze ist signifikant unfair.`],
+          c: [62 >= rk(100, 0.5, 0.025)] },
+        { q: r`Münztest mit $V=\{0, \ldots, 39\}\cup\{61, \ldots, 100\}$: Es fällt $58$-mal Kopf. Wie lautet die Entscheidung?`,
+          a: [r`$H_0$ wird nicht verworfen.`, r`$H_0$ wird verworfen.`, r`Damit ist bewiesen, dass die Münze fair ist.`, r`Damit ist bewiesen, dass die Münze unfair ist.`],
+          f: [r`$58$ liegt zwischen $40$ und $60$, also nicht im Verwerfungsbereich.`, r`Nicht verwerfen heisst nicht beweisen; die Münze könnte leicht unfair sein.`, r`Ein Ergebnis ausserhalb von $V$ beweist keine Unfairness, im Gegenteil.`],
+          s: [r`$58\notin V$.`, r`$H_0$ nicht verwerfen.`, r`Keine signifikante Abweichung.`],
+          c: [58 < rk(100, 0.5, 0.025) && 58 > lk(100, 0.5, 0.025)] },
+
+        { q: r`Jemand schreibt: «Für den zweiseitigen Münztest ($\alpha=5\,\%$) wählt man links und rechts je die Grenze zu $5\,\%$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Links und rechts je $2.5\,\%$, zusammen $5\,\%$.`, r`Richtig.`, r`Falsch: Je $10\,\%$.`, r`Falsch: Man verwirft nur auf einer Seite.`],
+          f: [r`Mit je $5\,\%$ wäre die gesamte Irrtumswahrscheinlichkeit bis zu $10\,\%$.`, r`Je $10\,\%$ ergäbe zusammen bis zu $20\,\%$ Irrtumswahrscheinlichkeit.`, r`Beim zweiseitigen Test gibt es auf beiden Seiten einen Verwerfungsbereich.`],
+          s: [r`Gesamt $\alpha=5\,\%$.`, r`Zwei Seiten.`, r`Je $2.5\,\%$.`],
+          c: [true] },
+        { q: r`Jemand schreibt: «Beim zweiseitigen Test ist jeder der beiden Verwerfungsbereiche grösser als beim einseitigen Test mit gleichem $\alpha$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Jeder Teil ist kleiner, weil pro Seite nur $\frac\alpha2$ zur Verfügung steht.`, r`Richtig.`, r`Falsch: Sie sind gleich gross.`, r`Falsch: Man kann sie nicht vergleichen.`],
+          f: [r`Pro Seite steht nur die Hälfte von $\alpha$ zur Verfügung; die Grenze rückt nach aussen.`, r`Im Beispiel: einseitig ab $59$, zweiseitig erst ab $61$; die Grenzen unterscheiden sich.`, r`Man kann sie vergleichen: einseitig $\{59..100\}$, zweiseitig rechts $\{61..100\}$.`],
+          s: [r`Einseitig: ganzes $\alpha$ auf einer Seite.`, r`Zweiseitig: $\frac\alpha2$ pro Seite.`, r`Jeder Teil ist kleiner.`],
+          c: [rk(100, 0.5, 0.05) === 59 && rk(100, 0.5, 0.025) === 61] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Fehler 1. und 2. Art» ─────────────────────────
+    fa: {
+      goal: r`Du unterscheidest Fehler 1. und 2. Art und berechnest ihre Wahrscheinlichkeiten.`,
+      view: 'test',
+      ks: [r`Fehler 1. Art`, r`Fehler 2. Art im Sachzusammenhang`, r`Wahrscheinlichkeit des Fehlers 1. Art`, r`Wahrscheinlichkeit $\beta$ des Fehlers 2. Art`, r`Zusammenhang von $\alpha$, $\beta$ und $n$`],
+      us: [r`Zusammenfassung «Fehler 1. und 2. Art»`, r`Einstieg im Kapitel «Fehler 1. und 2. Art»`, r`Übungen im Kapitel «Fehler 1. und 2. Art»`, r`Zusammenfassung «Fehler 1. und 2. Art» ($\beta$ für einen angenommenen $p$)`, r`Zusammenfassung «Fehler 1. und 2. Art» (kleineres $\alpha$, grösseres $n$)`],
+      qs: [
+        { q: r`Was ist ein Fehler 1. Art?`,
+          a: [r`$H_0$ wird verworfen, obwohl $H_0$ stimmt.`, r`$H_0$ wird nicht verworfen, obwohl $H_0$ falsch ist.`, r`Ein Rechenfehler beim Verwerfungsbereich.`, r`Die Stichprobe ist zu klein.`],
+          f: [r`Das ist der Fehler 2. Art: Man übersieht eine Abweichung von $H_0$.`, r`Fehler 1. und 2. Art sind keine Rechenfehler, sondern falsche Entscheidungen durch den Zufall.`, r`Auch mit grosser Stichprobe kann ein Fehler 1. Art passieren, mit Wahrscheinlichkeit bis $\alpha$.`],
+          s: [r`$H_0$ stimmt.`, r`Das Ergebnis liegt zufällig in $V$.`, r`$H_0$ wird zu Unrecht verworfen.`],
+          c: [true] },
+        { q: r`Ein neues Medikament wird getestet ($H_0$: nicht besser als das alte). Was ist ein Fehler 2. Art?`,
+          a: [r`Ein wirklich besseres Medikament wird nicht als besser erkannt.`, r`Ein nicht besseres Medikament wird für besser erklärt.`, r`Die Patienten werden falsch ausgewählt.`, r`Das Medikament hat Nebenwirkungen.`],
+          f: [r`Das ist der Fehler 1. Art: $H_0$ stimmt, wird aber verworfen.`, r`Die Auswahl der Patienten ist ein Problem der Stichprobe, kein Fehler 1. oder 2. Art.`, r`Nebenwirkungen werden hier nicht getestet; der Fehler betrifft die Entscheidung über $H_0$.`],
+          s: [r`$H_0$ ist falsch: Das Medikament ist besser.`, r`Das Ergebnis liegt nicht in $V$.`, r`$H_0$ wird nicht verworfen: Fehler 2. Art.`],
+          c: [true] },
+
+        { q: r`Münztest mit $V=\{0, \ldots, 39\}\cup\{61, \ldots, 100\}$. Wie gross ist die Wahrscheinlichkeit für einen Fehler 1. Art?`,
+          a: [r`$\approx3.5\,\%$`, r`$5\,\%$`, r`$\approx1.8\,\%$`, r`$\approx96.5\,\%$`],
+          f: [r`$5\,\%$ ist die obere Grenze $\alpha$; die tatsächliche Wahrscheinlichkeit ist kleiner.`, r`$1.8\,\%$ ist nur eine Seite; beide Teile des Verwerfungsbereichs zählen.`, r`$96.5\,\%$ ist die Wahrscheinlichkeit, $H_0$ zu Recht nicht zu verwerfen.`],
+          s: [r`$P(X\le39)\approx1.76\,\%$.`, r`$P(X\ge61)\approx1.76\,\%$.`, r`Zusammen $\approx3.5\,\%$.`],
+          c: [near(F(100, 0.5, 39) + R(100, 0.5, 61), 0.0352, 0.0005)] },
+        { q: r`Würfeltest mit $V=\{16, \ldots, 60\}$ ($n=60$, $H_0$: $p=\frac16$). Wie gross ist die Wahrscheinlichkeit für einen Fehler 1. Art?`,
+          a: [r`$\approx3.4\,\%$`, r`$5\,\%$`, r`$\approx6.5\,\%$`, r`$\approx96.6\,\%$`],
+          f: [r`$5\,\%$ ist die obere Grenze $\alpha$; die tatsächliche Wahrscheinlichkeit ist kleiner.`, r`$6.5\,\%=P(X\ge15)$ gehört zur Grenze $15$; der Verwerfungsbereich beginnt bei $16$.`, r`$96.6\,\%$ ist die Wahrscheinlichkeit, $H_0$ zu Recht nicht zu verwerfen.`],
+          s: [r`Fehler 1. Art: $X\in V$, obwohl $p=\frac16$.`, r`$P(X\ge16)$ unter $H_0$.`, r`$\approx3.4\,\%$.`],
+          c: [near(R(60, 1 / 6, 16), 0.034, 0.001)] },
+
+        { q: r`Medikamententest: $n=50$, $V=\{41, \ldots, 50\}$. Wie gross ist $\beta$, wenn die Heilungsrate in Wahrheit $p=0.8$ ist?`,
+          a: [r`$\approx55.6\,\%$`, r`$\approx44.4\,\%$`, r`$95\,\%$`, r`$\approx4.0\,\%$`],
+          f: [r`$44.4\,\%=P(X\ge41)$ bei $p=0.8$ ist die Wahrscheinlichkeit, das bessere Medikament zu erkennen.`, r`$95\,\%=1-\alpha$ hat mit $\beta$ nichts zu tun; $\beta$ hängt vom wahren $p$ ab.`, r`$4.0\,\%$ ist der Fehler 1. Art bei $p=0.7$; $\beta$ rechnet man mit $p=0.8$.`],
+          s: [r`Fehler 2. Art: $X\notin V$, obwohl $p=0.8$.`, r`$\beta=P(X\le40)$ bei $p=0.8$.`, r`$\approx55.6\,\%$.`],
+          c: [near(F(50, 0.8, 40), 0.556, 0.001)] },
+        { q: r`Münztest mit $V=\{0, \ldots, 39\}\cup\{61, \ldots, 100\}$. Wie gross ist $\beta$, wenn die Münze in Wahrheit $p=0.6$ hat?`,
+          a: [r`$\approx53.8\,\%$`, r`$\approx46.2\,\%$`, r`$\approx96.5\,\%$`, r`$\approx3.5\,\%$`],
+          f: [r`$46.2\,\%$ ist die Wahrscheinlichkeit, die unfaire Münze zu erkennen.`, r`$96.5\,\%$ ist $1-\alpha$ bei der fairen Münze; $\beta$ rechnet man mit $p=0.6$.`, r`$3.5\,\%$ ist der Fehler 1. Art bei $p=0.5$; $\beta$ rechnet man mit $p=0.6$.`],
+          s: [r`Fehler 2. Art: $40\le X\le60$, obwohl $p=0.6$.`, r`$P(40\le X\le60)$ bei $p=0.6$.`, r`$\approx53.8\,\%$.`],
+          c: [near(F(100, 0.6, 60) - F(100, 0.6, 39), 0.538, 0.001)] },
+
+        { q: r`Man verkleinert $\alpha$ bei gleichem $n$. Wie ändert sich $\beta$?`,
+          a: [r`$\beta$ wird grösser.`, r`$\beta$ wird kleiner.`, r`$\beta$ bleibt gleich.`, r`$\beta$ wird $0$.`],
+          f: [r`Mit kleinerem $\alpha$ wird der Verwerfungsbereich kleiner; man übersieht Abweichungen öfter.`, r`$\beta$ hängt vom Verwerfungsbereich ab, und der ändert sich mit $\alpha$.`, r`$\beta=0$ hiesse, man übersieht nie eine Abweichung; das ist mit kleinerem $\alpha$ noch weniger erreichbar.`],
+          s: [r`Kleineres $\alpha$: kleineres $V$.`, r`Seltener verwerfen.`, r`Fehler 2. Art wird wahrscheinlicher.`],
+          c: [F(50, 0.8, rk(50, 0.7, 0.01) - 1) > F(50, 0.8, rk(50, 0.7, 0.05) - 1)] },
+        { q: r`Man vergrössert den Stichprobenumfang $n$. Was gilt im Allgemeinen?`,
+          a: [r`Man kann $\alpha$ und $\beta$ zugleich klein halten.`, r`$\alpha$ und $\beta$ werden beide grösser.`, r`Nur $\alpha$ wird grösser.`, r`Es ändert sich nichts.`],
+          f: [r`Mehr Daten machen den Test genauer; beide Fehler lassen sich verkleinern.`, r`$\alpha$ wird vorher festgelegt und steigt nicht mit $n$ an.`, r`Mit grösserem $n$ unterscheidet der Test besser; $\beta$ sinkt.`],
+          s: [r`Grösseres $n$: Verteilungen schmaler (relativ).`, r`$H_0$ und $H_1$ trennen sich besser.`, r`Beide Fehler werden kleiner.`],
+          c: [true] },
+
+        { q: r`Jemand schreibt: «Die Wahrscheinlichkeit für den Fehler 1. Art ist $2.1\,\%$. Also ist die Wahrscheinlichkeit für den Fehler 2. Art $100\,\%-2.1\,\%$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\beta$ hängt vom wahren $p$ ab und hat mit $1-\alpha$ nichts zu tun.`, r`Richtig.`, r`Falsch: $\beta=2.1\,\%$.`, r`Falsch: $\beta=0$.`],
+          f: [r`$1-\alpha$ ist die Wahrscheinlichkeit, $H_0$ zu Recht nicht zu verwerfen, falls $H_0$ stimmt.`, r`Fehler 1. und 2. Art gehören zu verschiedenen Annahmen über $p$; sie sind nicht gleich.`, r`Ein Fehler 2. Art ist bei endlichem $n$ fast immer möglich; $\beta=0$ ist unrealistisch.`],
+          s: [r`$\alpha$: berechnet mit $p_0$.`, r`$\beta$: berechnet mit einem angenommenen $p_1$.`, r`Kein einfacher Zusammenhang.`],
+          c: [true] },
+        { q: r`Jemand schreibt: «Mit $\alpha=0$ vermeidet man jeden Fehler.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Dann verwirft man $H_0$ nie, und der Fehler 2. Art wird sehr wahrscheinlich.`, r`Richtig.`, r`Falsch: Dann wird $H_0$ immer verworfen.`, r`Falsch: Dann ist $\beta=\alpha=0$.`],
+          f: [r`Ohne Verwerfungsbereich erkennt man keine Abweichung; jede falsche $H_0$ bleibt stehen.`, r`Mit $\alpha=0$ ist der Verwerfungsbereich leer; man verwirft nie.`, r`$\beta$ wird nicht $0$, sondern im Gegenteil sehr gross, nämlich $1$.`],
+          s: [r`$\alpha=0$: $V$ leer.`, r`$H_0$ wird nie verworfen.`, r`$\beta=1$: jede Abweichung wird übersehen.`],
+          c: [true] }
+      ]
+    }
+  };
+})();

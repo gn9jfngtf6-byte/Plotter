@@ -16,7 +16,7 @@ const AlgLearn = (function () {
     expand: 'Ein Produkt ist eine Fläche: Jede Klammer ist eine Seite des Rechtecks, die Teilrechtecke sind die Teilprodukte.',
     factor: 'Faktorisieren heisst: aus der Fläche wieder ein Rechteck legen. Die Seitenlängen sind die Faktoren.',
     complete: 'Fehlt dem Quadrat nur noch ein kleines Eckquadrat, dann ergänzt man genau dieses – und hat ein vollständiges Quadrat.',
-    binom: 'Die Zeilen des Pascal\'schen Dreiecks sind die Koeffizienten von (a + b)ⁿ.',
+    binom: 'Die Zeilen des Pascal\'schen Dreiecks sind die Koeffizienten von (a + b)ⁿ, die Schichten der Pascal-Pyramide die von (a + b + c)ⁿ.',
     pow: 'Jede Hochzahl ist eine Reihe von Bausteinen: Multiplizieren legt Reihen aneinander, Dividieren kürzt Bausteine weg. Eine Hochzahl m/n besteht aus m Bruchbausteinen der Breite 1/n.',
     log: 'Der Logarithmus fragt nach der Hochzahl: «2 hoch wie viel ergibt 8?» Er ist die Umkehrung des Potenzierens. Unten steht der Rechenweg Schritt für Schritt.',
     frac: 'Gleiche Faktoren in Zähler und Nenner kürzt man. Die Definitionsmenge sagt, wo der Nenner null würde. Unten steht der Rechenweg Schritt für Schritt.',
@@ -49,7 +49,8 @@ const AlgLearn = (function () {
       ['Mit Faktor vor x²', '2x^2-8x+3', 'Zuerst die 2 ausklammern, dann ergänzen: 2(x − 2)² − 5. Der Scheitelpunkt ist S(2 | −5).']
     ],
     // nur (a + b)ⁿ: Der Name ist die Formel selbst (wird nicht übersetzt); andere Zeilen wählt man durch Klick ins Dreieck
-    binom: [2, 3, 4, 5, 6, 7, 8].map(n => ['(a + b)' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[n], '(a+b)^' + n, 'Die Vorzahlen stehen in der Zeile n = ' + n + ' des Pascal\'schen Dreiecks. Von Glied zu Glied nimmt die Hochzahl von a um 1 ab, die von b um 1 zu.']),
+    binom: [2, 3, 4, 5, 6, 7, 8].map(n => ['(a + b)' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[n], '(a+b)^' + n, 'Die Vorzahlen stehen in der Zeile n = ' + n + ' des Pascal\'schen Dreiecks. Von Glied zu Glied nimmt die Hochzahl von a um 1 ab, die von b um 1 zu.'])
+      .concat([2, 3, 4].map(n => ['(a + b + c)' + '⁰¹²³⁴⁵⁶⁷⁸⁹'[n], '(a+b+c)^' + n, 'Die Vorzahlen stehen in der Schicht n = ' + n + ' der Pascal-Pyramide. Zeile r der Schicht ist Zeile r des Pascal\'schen Dreiecks mal (' + n + ' über r); das steht rechts neben dem Dreieck.'])),   // Pascal-Pyramide (tr114)
     pow: [
       ['Produktregel', 'x^3*x^4', 'Gleiche Basis: Die Reihen werden aneinandergelegt, die Hochzahlen addieren sich.'],
       ['Quotientenregel', 'x^5/x^2', 'Gleiche Bausteine oben und unten werden gekürzt: Die Hochzahlen werden subtrahiert.'],
@@ -160,7 +161,8 @@ const AlgLearn = (function () {
     ],
     binom: [
       ['Binomischer Lehrsatz', '(a+b)^{n}=\\sum_{k=0}^{n}\\binom{n}{k}a^{n-k}b^{k}', '(a+b)^5'],
-      ['Pascal\'sches Dreieck', '\\binom{n}{k}=\\binom{n-1}{k-1}+\\binom{n-1}{k}', '(a+b)^6']
+      ['Pascal\'sches Dreieck', '\\binom{n}{k}=\\binom{n-1}{k-1}+\\binom{n-1}{k}', '(a+b)^6'],
+      ['Pascal-Pyramide', '(a+b+c)^{n}=\\sum_{i+j+k=n}\\binom{n}{i,j,k}a^{i}b^{j}c^{k}', '(a+b+c)^3']
     ],
     pow: [
       ['Produktregel', 'a^{m}\\cdot a^{n}=a^{m+n}', 'x^3*x^4'],

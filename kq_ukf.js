@@ -1,0 +1,200 @@
+// kq_ukf.js — Kurzquiz zum Dossier «Umkehrfunktionen» (nur KG, 2. Jahr; wird von 117_kurzquiz.js bei Bedarf geladen)
+// Aufbau wie kq_quad.js: 10 Fragen je Kapitel (fünf Stichworte × Fassung A, B). c: Kontrollrechnungen. Mit der Quelldatei abgeglichen (tr118).
+(function () {
+  const r = String.raw, near = (x, y, t = 0.006) => Math.abs(x - y) < t;
+  const same = (f, g) => [-3, -1.5, 0, 0.5, 2, 7].every(x => near(f(x), g(x), 1e-9));
+  (window.KQ_DATA = window.KQ_DATA || {}).ukf = {
+
+    // ───────────────────────── Kapitel «Verknüpfungen» ─────────────────────────
+    vk: {
+      goal: r`Du bildest Verknüpfungen von Funktionen und wertest sie aus.`,
+      view: null,
+      ks: [r`Verknüpfung an einer Stelle auswerten`, r`Term einer Verknüpfung`, r`Reihenfolge in Sachsituationen`, r`In zwei einfache Funktionen zerlegen`, r`Verknüpfen ist nicht multiplizieren`],
+      us: [r`Merke «Verknüpfung» und die Übung «Gegeben sind $f(x)=x^2$ und $g(x)=x+3$»`, r`Übung «Gegeben sind $f(x)=3x-1$, $g(x)=\frac x2$, $h(x)=-x^2$»`, r`Einstieg «Rabatt und Mehrwertsteuer»`, r`Übung «Schreiben Sie als Verknüpfung $f(g(x))$ zweier einfacher Funktionen»`, r`Übung «Finden Sie den Fehler»`],
+      qs: [
+        { q: r`Es ist $f(x)=x^2$ und $g(x)=x+3$. Berechne $f(g(2))$.`,
+          a: [r`$25$`, r`$7$`, r`$10$`, r`$20$`],
+          f: [r`$7=g(f(2))$: Du hast die Reihenfolge vertauscht. Bei $f(g(2))$ rechnet man zuerst $g(2)$.`, r`Du hast $g(2)=5$ mit $2$ multipliziert statt quadriert. $f$ quadriert: $f(5)=5^2$.`, r`$20=f(2)\cdot g(2)$ ist ein Produkt. Verknüpfen heisst: das Resultat von $g$ in $f$ einsetzen.`],
+          s: [r`Zuerst innen: $g(2)=2+3=5$.`, r`Dann aussen: $f(5)=5^2$.`, r`$f(g(2))=25$.`],
+          c: [(2 + 3) ** 2 === 25, 2 ** 2 + 3 === 7] },
+        { q: r`Es ist $f(x)=3x-1$ und $g(x)=\frac x2$. Berechne $f(g(4))$.`,
+          a: [r`$5$`, r`$5.5$`, r`$2$`, r`$22$`],
+          f: [r`$5.5=g(f(4))$: Du hast die Reihenfolge vertauscht. Bei $f(g(4))$ rechnet man zuerst $g(4)$.`, r`$g(4)=2$ ist erst der innere Schritt. Danach wird $2$ in $f$ eingesetzt.`, r`$22=f(4)\cdot g(4)$ ist ein Produkt. Verknüpfen heisst: das Resultat von $g$ in $f$ einsetzen.`],
+          s: [r`Zuerst innen: $g(4)=\frac42=2$.`, r`Dann aussen: $f(2)=3\cdot2-1$.`, r`$f(g(4))=5$.`],
+          c: [3 * (4 / 2) - 1 === 5, (3 * 4 - 1) / 2 === 5.5, (3 * 4 - 1) * 2 === 22] },
+
+        { q: r`Es ist $f(x)=x^2$ und $g(x)=x-3$. Wie lautet $f(g(x))$?`,
+          a: [r`$(x-3)^2$`, r`$x^2-3$`, r`$x^2\cdot(x-3)$`, r`$x-9$`],
+          f: [r`$x^2-3=g(f(x))$: Hier wird zuerst quadriert. Bei $f(g(x))$ wird $g(x)$ in $f$ eingesetzt.`, r`Das ist das Produkt $f(x)\cdot g(x)$. Verknüpfen heisst: $g(x)$ an die Stelle von $x$ in $f$ setzen.`, r`Hier wird $x-3^2$ gerechnet. Quadriert wird der ganze Term $x-3$, also mit Klammer.`],
+          s: [r`In $f(x)=x^2$ wird $x$ durch $g(x)=x-3$ ersetzt.`, r`$f(g(x))=(x-3)^2$.`, r`Ausmultipliziert: $x^2-6x+9$.`],
+          c: [same(x => (x - 3) ** 2, x => x * x - 6 * x + 9), !same(x => (x - 3) ** 2, x => x * x - 3)] },
+        { q: r`Es ist $f(x)=3x-1$ und $g(x)=\frac x2$. Wie lautet $f(g(x))$?`,
+          a: [r`$\frac{3x}{2}-1$`, r`$\frac{3x-1}{2}$`, r`$\frac{(3x-1)\,x}{2}$`, r`$\frac{3x}{2}-\frac12$`],
+          f: [r`$\frac{3x-1}{2}=g(f(x))$: Hier wird zuerst $f$ gerechnet. Bei $f(g(x))$ wird $\frac x2$ in $f$ eingesetzt.`, r`Das ist das Produkt $f(x)\cdot g(x)$. Verknüpfen heisst: $g(x)$ an die Stelle von $x$ in $f$ setzen.`, r`Die $-1$ wird nicht halbiert; nur das $x$ in $f$ wird durch $\frac x2$ ersetzt.`],
+          s: [r`In $f(x)=3x-1$ wird $x$ durch $\frac x2$ ersetzt.`, r`$f(g(x))=3\cdot\frac x2-1$.`, r`$=\frac{3x}{2}-1$.`],
+          c: [same(x => 3 * (x / 2) - 1, x => 1.5 * x - 1), !same(x => 1.5 * x - 1, x => (3 * x - 1) / 2)] },
+
+        { q: r`Ein Gerät kostet $300$ Fr. Zuerst gibt es $20$ Fr. Rabatt ($g(x)=x-20$), dann kommt die Mehrwertsteuer dazu ($f(x)=1.081x$). Welche Rechnung passt?`,
+          a: [r`$f(g(300))=302.68$ Fr.`, r`$g(f(300))=304.30$ Fr.`, r`$f(g(300))=304.30$ Fr.`, r`$g(f(300))=302.68$ Fr.`],
+          f: [r`$g(f(300))$ heisst: zuerst Mehrwertsteuer, dann Rabatt. Hier kommt der Rabatt zuerst, also steht $g$ innen.`, r`Die Schreibweise $f(g(300))$ stimmt, aber $304.30$ gehört zur anderen Reihenfolge. $f(280)=1.081\cdot280=302.68$.`, r`Der Betrag stimmt, die Schreibweise nicht: Was zuerst geschieht, steht innen. Der Rabatt $g$ kommt zuerst.`],
+          s: [r`Zuerst der Rabatt (innen): $g(300)=280$.`, r`Dann die Mehrwertsteuer: $f(280)=1.081\cdot280$.`, r`$f(g(300))=302.68$ Fr.`],
+          c: [near(1.081 * 280, 302.68), near(1.081 * 300 - 20, 304.30)] },
+        { q: r`Eine Bestellung kostet $500$ Fr. Zuerst kommen $15$ Fr. Versand dazu ($v(x)=x+15$), dann gibt es $10\,\%$ Rabatt ($r(x)=0.9x$). Welche Rechnung passt?`,
+          a: [r`$r(v(500))=463.50$ Fr.`, r`$v(r(500))=465$ Fr.`, r`$r(v(500))=465$ Fr.`, r`$v(r(500))=463.50$ Fr.`],
+          f: [r`$v(r(500))$ heisst: zuerst Rabatt, dann Versand. Hier kommt der Versand zuerst, also steht $v$ innen.`, r`Die Schreibweise $r(v(500))$ stimmt, aber $465$ gehört zur anderen Reihenfolge. $r(515)=0.9\cdot515=463.50$.`, r`Der Betrag stimmt, die Schreibweise nicht: Was zuerst geschieht, steht innen. Der Versand $v$ kommt zuerst.`],
+          s: [r`Zuerst der Versand (innen): $v(500)=515$.`, r`Dann der Rabatt: $r(515)=0.9\cdot515$.`, r`$r(v(500))=463.50$ Fr.`],
+          c: [near(0.9 * 515, 463.5), near(0.9 * 500 + 15, 465)] },
+
+        { q: r`Welche Zerlegung passt zu $(2x+1)^3=f(g(x))$?`,
+          a: [r`$g(x)=2x+1$, $f(x)=x^3$`, r`$g(x)=x^3$, $f(x)=2x+1$`, r`$g(x)=x+1$, $f(x)=(2x)^3$`, r`$g(x)=2x+1$, $f(x)=3x$`],
+          f: [r`So ergibt $f(g(x))=2x^3+1$. Innen steht, was zuerst gerechnet wird: $2x+1$.`, r`So ergibt $f(g(x))=\left(2(x+1)\right)^3=(2x+2)^3$, nicht $(2x+1)^3$.`, r`$f(x)=3x$ verdreifacht nur. Der Exponent $3$ verlangt $f(x)=x^3$.`],
+          s: [r`Zuerst wird $2x+1$ gerechnet: $g(x)=2x+1$.`, r`Dann wird hoch $3$ genommen: $f(x)=x^3$.`, r`Kontrolle: $f(g(x))=(2x+1)^3$.`],
+          c: [same(x => (2 * x + 1) ** 3, x => (2 * x + 1) ** 3), !same(x => 2 * x ** 3 + 1, x => (2 * x + 1) ** 3), !same(x => (2 * (x + 1)) ** 3, x => (2 * x + 1) ** 3)] },
+        { q: r`Welche Zerlegung passt zu $\sqrt{x-5}=f(g(x))$?`,
+          a: [r`$g(x)=x-5$, $f(x)=\sqrt x$`, r`$g(x)=\sqrt x$, $f(x)=x-5$`, r`$g(x)=x$, $f(x)=\sqrt x-5$`, r`$g(x)=x-5$, $f(x)=x^2$`],
+          f: [r`So ergibt $f(g(x))=\sqrt x-5$. Innen steht, was zuerst gerechnet wird: $x-5$.`, r`So ergibt $f(g(x))=\sqrt x-5$, nicht $\sqrt{x-5}$. Die $-5$ gehört unter die Wurzel.`, r`$x^2$ ist die Umkehrung der Wurzel, nicht die Wurzel selbst. Aussen steht $f(x)=\sqrt x$.`],
+          s: [r`Zuerst wird $x-5$ gerechnet: $g(x)=x-5$.`, r`Dann wird die Wurzel gezogen: $f(x)=\sqrt x$.`, r`Kontrolle: $f(g(x))=\sqrt{x-5}$.`],
+          c: [!near(Math.sqrt(9) - 5, Math.sqrt(9 - 5), 1e-3)] },
+
+        { q: r`Jemand schreibt: «Mit $f(x)=x^2$ und $g(x)=x+1$ ist $f(g(x))=x^2\cdot(x+1)$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $f(g(x))=(x+1)^2$.`, r`Richtig: Man multipliziert $f(x)$ mit $g(x)$.`, r`Falsch: $f(g(x))=x^2+1$.`, r`Falsch: $f(g(x))=x^2+x+1$.`],
+          f: [r`Verknüpfen ist kein Multiplizieren: $g(x)$ wird an die Stelle von $x$ in $f$ gesetzt.`, r`$x^2+1=g(f(x))$: Hier wird zuerst quadriert, dann $1$ addiert.`, r`Beim Quadrieren von $x+1$ entsteht $2x$: $(x+1)^2=x^2+2x+1$.`],
+          s: [r`$x$ in $f(x)=x^2$ durch $x+1$ ersetzen.`, r`$f(g(x))=(x+1)^2$.`, r`$=x^2+2x+1$.`],
+          c: [same(x => (x + 1) ** 2, x => x * x + 2 * x + 1), !same(x => (x + 1) ** 2, x => x * x * (x + 1))] },
+        { q: r`Jemand sagt: «Mit $f(x)=x^2$ und $g(x)=x-3$ gilt $f(g(x))=g(f(x))$; die Reihenfolge ist egal.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $(x-3)^2\neq x^2-3$, z.B. bei $x=0$: $9\neq-3$.`, r`Richtig: Beide ergeben $x^2-3$.`, r`Falsch: Es gilt nie $f(g(x))=g(f(x))$.`, r`Falsch: Beide sind $f(x)\cdot g(x)$.`],
+          f: [r`$f(g(x))=(x-3)^2$, nicht $x^2-3$. Nur $g(f(x))$ ist $x^2-3$.`, r`«Nie» stimmt nicht: Für $f=g$ sind beide Reihenfolgen gleich. Im Allgemeinen sind sie aber verschieden.`, r`Verknüpfen ist kein Multiplizieren: Das Resultat der inneren Funktion wird in die äussere eingesetzt.`],
+          s: [r`$f(g(x))=(x-3)^2$.`, r`$g(f(x))=x^2-3$.`, r`Bei $x=0$: $9$ und $-3$; die Reihenfolge ist nicht egal.`],
+          c: [(0 - 3) ** 2 === 9 && 0 ** 2 - 3 === -3] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Die Umkehrfunktion» ─────────────────────────
+    uf: {
+      goal: r`Du weisst, wann eine Funktion umkehrbar ist, und bestimmst die Gleichung der Umkehrfunktion.`,
+      view: 'calc',
+      ks: [r`Umkehrfunktion bestimmen`, r`Was wurde eingesetzt?`, r`Umkehrbar oder nicht?`, r`Anwendung: Fahrenheit und Celsius`, r`Umkehrfunktion ist nicht der Kehrwert`],
+      us: [r`Merke «Umkehrfunktion bestimmen» und die Übung «Bestimmen Sie die Umkehrfunktion»`, r`Einstieg «Was wurde eingesetzt?»`, r`Merke «Umkehrfunktion und Umkehrbarkeit» und die Übung «Ist die Funktion umkehrbar?»`, r`Übung «Die Temperatur in Fahrenheit»`, r`Übung «Finden Sie den Fehler»`],
+      qs: [
+        { q: r`Wie lautet die Umkehrfunktion von $f(x)=\frac x2-1$?`,
+          a: [r`$f^{-1}(x)=2x+2$`, r`$f^{-1}(x)=2x+1$`, r`$f^{-1}(x)=2x-2$`, r`$f^{-1}(x)=\frac{1}{\frac x2-1}$`],
+          f: [r`Aus $x=\frac y2-1$ folgt $x+1=\frac y2$; beim Multiplizieren mit $2$ wird auch die $1$ verdoppelt.`, r`Rückgängig machen heisst $1$ addieren, nicht subtrahieren: $x+1=\frac y2$.`, r`Der Kehrwert der Funktionswerte ist nicht die Umkehrfunktion. $f^{-1}$ macht $f$ rückgängig.`],
+          s: [r`$x$ und $y$ vertauschen: $x=\frac y2-1$.`, r`$x+1=\frac y2$, also $y=2(x+1)$.`, r`$f^{-1}(x)=2x+2$.`],
+          c: [same(x => 2 * (x / 2 - 1) + 2, x => x)] },
+        { q: r`Wie lautet die Umkehrfunktion von $f(x)=-2x+1$?`,
+          a: [r`$f^{-1}(x)=\frac{1-x}{2}$`, r`$f^{-1}(x)=\frac{x-1}{2}$`, r`$f^{-1}(x)=-2x-1$`, r`$f^{-1}(x)=\frac{1}{-2x+1}$`],
+          f: [r`Beim Teilen durch $-2$ ändern sich beide Vorzeichen: Aus $x-1=-2y$ folgt $y=\frac{1-x}{2}$.`, r`Rückgängig machen heisst durch $-2$ teilen, nicht mit $-2$ multiplizieren.`, r`Der Kehrwert der Funktionswerte ist nicht die Umkehrfunktion. $f^{-1}$ macht $f$ rückgängig.`],
+          s: [r`$x$ und $y$ vertauschen: $x=-2y+1$.`, r`$x-1=-2y$, also $y=\frac{x-1}{-2}$.`, r`$f^{-1}(x)=\frac{1-x}{2}$.`],
+          c: [same(x => (1 - (-2 * x + 1)) / 2, x => x), !same(x => ((-2 * x + 1) - 1) / 2, x => x)] },
+
+        { q: r`Es ist $f(x)=3\sqrt x-1$. Das Resultat ist $5$. Welche Zahl wurde eingesetzt?`,
+          a: [r`$4$`, r`$2$`, r`$36$`, r`$14$`],
+          f: [r`$2=\sqrt x$ ist erst ein Zwischenschritt. Für $x$ muss man noch quadrieren.`, r`Du hast nicht durch $3$ geteilt: Aus $3\sqrt x=6$ folgt $\sqrt x=2$, nicht $6$.`, r`Du hast $5$ in $f$ eingesetzt. Gesucht ist das $x$, das $5$ ergibt.`],
+          s: [r`$3\sqrt x-1=5$, also $3\sqrt x=6$.`, r`$\sqrt x=2$.`, r`$x=4$.`],
+          c: [3 * Math.sqrt(4) - 1 === 5] },
+        { q: r`Es ist $f(x)=\frac{4}{x-2}$. Das Resultat ist $8$. Welche Zahl wurde eingesetzt?`,
+          a: [r`$2.5$`, r`$0.5$`, r`$4$`, r`$1.5$`],
+          f: [r`$0.5$ ist der Wert von $x-2$. Für $x$ muss man noch $2$ addieren.`, r`Du hast $x-2=8:4=2$ gerechnet. Aus $\frac{4}{x-2}=8$ folgt $x-2=\frac48$.`, r`Du hast $2$ subtrahiert statt addiert. Aus $x-2=0.5$ folgt $x=0.5+2$.`],
+          s: [r`$\frac{4}{x-2}=8$, also $x-2=\frac48=0.5$.`, r`$x=0.5+2$.`, r`$x=2.5$.`],
+          c: [4 / (2.5 - 2) === 8] },
+
+        { q: r`Welche Funktion ist auf ganz $\mathbb{R}$ umkehrbar?`,
+          a: [r`$f(x)=x^3$`, r`$f(x)=x^2$`, r`$f(x)=x^4+1$`, r`$f(x)=|x|$`],
+          f: [r`Bei $x^2$ kommt jeder positive Wert zweimal vor: $f(2)=f(-2)=4$.`, r`Bei $x^4+1$ kommt fast jeder Wert zweimal vor: $f(1)=f(-1)=2$.`, r`Bei $|x|$ kommt jeder positive Wert zweimal vor: $|3|=|-3|=3$.`],
+          s: [r`Umkehrbar heisst: Jeder Funktionswert kommt nur einmal vor.`, r`$x^3$ ist streng steigend; jede waagrechte Gerade schneidet einmal.`, r`$x^3$ ist umkehrbar, mit $f^{-1}(x)=\sqrt[3]{x}$.`],
+          c: [2 ** 2 === (-2) ** 2, 1 ** 4 + 1 === (-1) ** 4 + 1] },
+        { q: r`Welche Funktion ist auf ganz $\mathbb{R}$ nicht umkehrbar?`,
+          a: [r`$f(x)=x^2+4$`, r`$f(x)=2x-7$`, r`$f(x)=x^3$`, r`$f(x)=1.8x+32$`],
+          f: [r`$2x-7$ ist eine steigende Gerade; jeder Wert kommt genau einmal vor.`, r`$x^3$ ist streng steigend; jeder Wert kommt genau einmal vor, auch negative.`, r`$1.8x+32$ ist eine steigende Gerade; jeder Wert kommt genau einmal vor.`],
+          s: [r`$f(3)=13$ und $f(-3)=13$.`, r`Aus dem Resultat $13$ kann man nicht eindeutig zurückschliessen.`, r`$x^2+4$ ist auf $\mathbb{R}$ nicht umkehrbar.`],
+          c: [3 ** 2 + 4 === (-3) ** 2 + 4] },
+
+        { q: r`Es ist $F(c)=1.8c+32$ ($c$ in °C, $F$ in °F). Ein Thermometer zeigt $77$ °F. Wie viele °C sind das?`,
+          a: [r`$25$ °C`, r`$170.6$ °C`, r`$60.56$ °C`, r`$42.78$ °C`],
+          f: [r`Du hast $77$ in $F$ eingesetzt. Gesucht ist das $c$, das $77$ ergibt: $F^{-1}(77)$.`, r`Du hast $32$ addiert statt subtrahiert. Rückgängig machen: $\frac{77-32}{1.8}$.`, r`Du hast die $32$ vergessen. Zuerst $32$ abziehen, dann durch $1.8$ teilen.`],
+          s: [r`Umkehrfunktion: $c=\frac{F-32}{1.8}$.`, r`$c=\frac{77-32}{1.8}=\frac{45}{1.8}$.`, r`$c=25$ °C.`],
+          c: [near((77 - 32) / 1.8, 25, 1e-9), near(1.8 * 77 + 32, 170.6, 1e-9), near((77 + 32) / 1.8, 60.56), near(77 / 1.8, 42.78)] },
+        { q: r`Es ist $F(c)=1.8c+32$ ($c$ in °C, $F$ in °F). Ein Thermometer zeigt $50$ °F. Wie viele °C sind das?`,
+          a: [r`$10$ °C`, r`$122$ °C`, r`$45.56$ °C`, r`$27.78$ °C`],
+          f: [r`Du hast $50$ in $F$ eingesetzt. Gesucht ist das $c$, das $50$ ergibt: $F^{-1}(50)$.`, r`Du hast $32$ addiert statt subtrahiert. Rückgängig machen: $\frac{50-32}{1.8}$.`, r`Du hast die $32$ vergessen. Zuerst $32$ abziehen, dann durch $1.8$ teilen.`],
+          s: [r`Umkehrfunktion: $c=\frac{F-32}{1.8}$.`, r`$c=\frac{50-32}{1.8}=\frac{18}{1.8}$.`, r`$c=10$ °C.`],
+          c: [near((50 - 32) / 1.8, 10, 1e-9), near(1.8 * 50 + 32, 122, 1e-9), near((50 + 32) / 1.8, 45.56), near(50 / 1.8, 27.78)] },
+
+        { q: r`Jemand sagt: «$f(x)=2x+6$ hat die Umkehrfunktion $f^{-1}(x)=\frac{1}{2x+6}$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $f^{-1}(x)=\frac{x-6}{2}$.`, r`Richtig: $f^{-1}$ ist der Kehrwert.`, r`Falsch: $f^{-1}(x)=\frac{x}{2}-6$.`, r`Falsch: $f^{-1}(x)=-2x-6$.`],
+          f: [r`Das hochgestellte $-1$ bedeutet hier «rückgängig machen», nicht Kehrwert: $f^{-1}(x)\neq\frac{1}{f(x)}$.`, r`Die Reihenfolge stimmt nicht: Zuerst $6$ abziehen, dann durch $2$ teilen.`, r`Rückgängig machen heisst durch $2$ teilen, nicht mit $-2$ multiplizieren.`],
+          s: [r`$x$ und $y$ vertauschen: $x=2y+6$.`, r`$x-6=2y$.`, r`$f^{-1}(x)=\frac{x-6}{2}$.`],
+          c: [same(x => (2 * x + 6 - 6) / 2, x => x)] },
+        { q: r`Jemand sagt: «$f(x)=x-5$ hat die Umkehrfunktion $f^{-1}(x)=\frac{1}{x-5}$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $f^{-1}(x)=x+5$.`, r`Richtig: $f^{-1}$ ist der Kehrwert.`, r`Falsch: $f^{-1}(x)=5-x$.`, r`Falsch: $f^{-1}(x)=-x-5$.`],
+          f: [r`Das hochgestellte $-1$ bedeutet hier «rückgängig machen», nicht Kehrwert: $f^{-1}(x)\neq\frac{1}{f(x)}$.`, r`$5-x$ macht $f$ nicht rückgängig: Für $x=7$ ist $f(7)=2$, aber $5-2=3$.`, r`$-x-5$ macht $f$ nicht rückgängig: Für $x=7$ ist $f(7)=2$, aber $-2-5=-7$.`],
+          s: [r`$x$ und $y$ vertauschen: $x=y-5$.`, r`$y=x+5$.`, r`$f^{-1}(x)=x+5$.`],
+          c: [same(x => x - 5 + 5, x => x)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Graph und Einschränkung» ─────────────────────────
+    ge: {
+      goal: r`Du zeichnest den Graphen der Umkehrfunktion durch Spiegeln an $y=x$, schränkst die Definitionsmenge ein und gibst Definitions- und Wertemengen an.`,
+      view: 'test',
+      ks: [r`Punkte an $y=x$ spiegeln`, r`Definitionsmenge einschränken`, r`Umkehrfunktion einer eingeschränkten Parabel`, r`Definitions- und Wertemenge tauschen`, r`Typische Fehler bei der Einschränkung`],
+      us: [r`Einstieg «Spiegeln an $y=x$» und Merke «Graph der Umkehrfunktion»`, r`Merke «Einschränken der Definitionsmenge»`, r`Übung «Schränken Sie $\mathbb{D}_f$ so ein, dass $f$ umkehrbar ist»`, r`Merke «Umkehrfunktion und Umkehrbarkeit» ($\mathbb{D}$ und $\mathbb{W}$ tauschen)`, r`Übung «Finden Sie den Fehler»`],
+      qs: [
+        { q: r`Der Punkt $(3\,|\,4)$ liegt auf dem Graphen von $f$. Welcher Punkt liegt auf dem Graphen von $f^{-1}$?`,
+          a: [r`$(4\,|\,3)$`, r`$(-3\,|\,-4)$`, r`$(3\,|\,-4)$`, r`$(-4\,|\,-3)$`],
+          f: [r`$(-3\,|\,-4)$ ist am Ursprung gespiegelt. Bei der Umkehrfunktion wird an $y=x$ gespiegelt: $x$ und $y$ tauschen.`, r`$(3\,|\,-4)$ ist an der $x$-Achse gespiegelt. Bei der Umkehrfunktion tauschen $x$ und $y$ ihre Plätze.`, r`Hier sind die Koordinaten getauscht und zusätzlich die Vorzeichen geändert; das ist die Spiegelung an $y=-x$.`],
+          s: [r`$f(3)=4$ heisst $f^{-1}(4)=3$.`, r`Spiegeln an $y=x$: $(a\,|\,b)\to(b\,|\,a)$.`, r`Punkt $(4\,|\,3)$.`],
+          c: [true] },
+        { q: r`Der Punkt $(0\,|\,-2)$ liegt auf dem Graphen von $f$. Welcher Punkt liegt auf dem Graphen von $f^{-1}$?`,
+          a: [r`$(-2\,|\,0)$`, r`$(0\,|\,2)$`, r`$(2\,|\,0)$`, r`$(0\,|\,-2)$`],
+          f: [r`$(0\,|\,2)$ ist an der $x$-Achse gespiegelt. Bei der Umkehrfunktion tauschen $x$ und $y$ ihre Plätze.`, r`Hier sind die Koordinaten getauscht und zusätzlich das Vorzeichen geändert; das ist keine Spiegelung an $y=x$.`, r`Der Punkt liegt nicht auf der Geraden $y=x$; beim Spiegeln bleibt er deshalb nicht am selben Ort.`],
+          s: [r`$f(0)=-2$ heisst $f^{-1}(-2)=0$.`, r`Spiegeln an $y=x$: $(a\,|\,b)\to(b\,|\,a)$.`, r`Punkt $(-2\,|\,0)$.`],
+          c: [true] },
+
+        { q: r`Die Parabel $f(x)=(x-2)^2+3$ soll umkehrbar werden. Welche Einschränkung (rechts vom Scheitel) passt?`,
+          a: [r`$\mathbb{D}_f=[2;\infty[$`, r`$\mathbb{D}_f=[3;\infty[$`, r`$\mathbb{D}_f=[0;\infty[$`, r`$\mathbb{D}_f=[-2;\infty[$`],
+          f: [r`$3$ ist die $y$-Koordinate des Scheitels. Eingeschränkt wird bei der $x$-Koordinate $2$.`, r`Auf $[0;\infty[$ liegt der Scheitel bei $x=2$ mittendrin; $f(1)=f(3)=4$ kommt zweimal vor.`, r`$(x-2)$ verschiebt nach rechts: Der Scheitel liegt bei $x=2$, nicht bei $x=-2$.`],
+          s: [r`Scheitel $S(2\,|\,3)$.`, r`Rechts vom Scheitel steigt $f$ streng.`, r`$\mathbb{D}_f=[2;\infty[$.`],
+          c: [(1 - 2) ** 2 + 3 === (3 - 2) ** 2 + 3] },
+        { q: r`Die Parabel $f(x)=\frac12(x-1)^2+2$ soll umkehrbar werden. Welche Einschränkung (rechts vom Scheitel) passt?`,
+          a: [r`$\mathbb{D}_f=[1;\infty[$`, r`$\mathbb{D}_f=[2;\infty[$`, r`$\mathbb{D}_f=[0;\infty[$`, r`$\mathbb{D}_f=[-1;\infty[$`],
+          f: [r`$2$ ist die $y$-Koordinate des Scheitels. Eingeschränkt wird bei der $x$-Koordinate $1$.`, r`Auf $[0;\infty[$ liegt der Scheitel bei $x=1$ mittendrin; $f(0)=f(2)$ kommt zweimal vor.`, r`$(x-1)$ verschiebt nach rechts: Der Scheitel liegt bei $x=1$, nicht bei $x=-1$.`],
+          s: [r`Scheitel $S(1\,|\,2)$.`, r`Rechts vom Scheitel steigt $f$ streng.`, r`$\mathbb{D}_f=[1;\infty[$.`],
+          c: [0.5 * (0 - 1) ** 2 + 2 === 0.5 * (2 - 1) ** 2 + 2] },
+
+        { q: r`Wie lautet die Umkehrfunktion von $f(x)=x^2-1$ mit $x\geq0$?`,
+          a: [r`$f^{-1}(x)=\sqrt{x+1}$`, r`$f^{-1}(x)=\sqrt x+1$`, r`$f^{-1}(x)=\sqrt{x-1}$`, r`$f^{-1}(x)=-\sqrt{x+1}$`],
+          f: [r`Die $+1$ gehört unter die Wurzel: Aus $x=y^2-1$ folgt zuerst $y^2=x+1$, dann wird die Wurzel gezogen.`, r`Rückgängig machen heisst $1$ addieren: $y^2=x+1$, nicht $x-1$.`, r`Mit $x\geq0$ ist $f^{-1}$ nicht negativ. Das Minus gehört zum linken Ast.`],
+          s: [r`$x$ und $y$ vertauschen: $x=y^2-1$ mit $y\geq0$.`, r`$y^2=x+1$, also $y=\sqrt{x+1}$.`, r`$f^{-1}(x)=\sqrt{x+1}$.`],
+          c: [[0, 1, 2.5, 4].every(x => near(Math.sqrt(x * x - 1 + 1), x, 1e-12))] },
+        { q: r`Wie lautet die Umkehrfunktion von $f(x)=(x-2)^2+3$ mit $x\geq2$?`,
+          a: [r`$f^{-1}(x)=\sqrt{x-3}+2$`, r`$f^{-1}(x)=\sqrt{x-2}+3$`, r`$f^{-1}(x)=\sqrt{x+3}-2$`, r`$f^{-1}(x)=-\sqrt{x-3}+2$`],
+          f: [r`Die Zahlen sind vertauscht: Aus $x=(y-2)^2+3$ folgt zuerst $x-3=(y-2)^2$.`, r`Rückgängig machen heisst $3$ abziehen und $2$ addieren, nicht umgekehrt.`, r`Mit $x\geq2$ ist $f^{-1}(x)\geq2$. Das Minus vor der Wurzel gehört zum linken Ast.`],
+          s: [r`$x$ und $y$ vertauschen: $x=(y-2)^2+3$ mit $y\geq2$.`, r`$x-3=(y-2)^2$, also $y-2=\sqrt{x-3}$.`, r`$f^{-1}(x)=\sqrt{x-3}+2$.`],
+          c: [[2, 3, 4.5, 7].every(x => near(Math.sqrt((x - 2) ** 2 + 3 - 3) + 2, x, 1e-12))] },
+
+        { q: r`Es ist $f(x)=\sqrt{x-3}+2$ mit $\mathbb{D}_f=[3;\infty[$ und $\mathbb{W}_f=[2;\infty[$. Welche Definitionsmenge hat $f^{-1}$?`,
+          a: [r`$\mathbb{D}_{f^{-1}}=[2;\infty[$`, r`$\mathbb{D}_{f^{-1}}=[3;\infty[$`, r`$\mathbb{D}_{f^{-1}}=\mathbb{R}$`, r`$\mathbb{D}_{f^{-1}}=[0;\infty[$`],
+          f: [r`$[3;\infty[$ ist $\mathbb{D}_f$. Die Umkehrfunktion bekommt die Wertemenge von $f$ als Definitionsmenge.`, r`$f^{-1}$ kann nur Zahlen verarbeiten, die bei $f$ herauskommen; das sind die Zahlen ab $2$.`, r`Die Wurzel beginnt bei $0$, aber $f$ hat noch $+2$; die Werte von $f$ beginnen bei $2$.`],
+          s: [r`Es gilt $\mathbb{D}_{f^{-1}}=\mathbb{W}_f$.`, r`$\mathbb{W}_f=[2;\infty[$.`, r`$\mathbb{D}_{f^{-1}}=[2;\infty[$.`],
+          c: [Math.sqrt(3 - 3) + 2 === 2] },
+        { q: r`Es ist $f(x)=2^x$ mit $\mathbb{D}_f=\mathbb{R}$ und $\mathbb{W}_f=\,]0;\infty[$. Welche Definitionsmenge hat $f^{-1}$?`,
+          a: [r`$\mathbb{D}_{f^{-1}}=\,]0;\infty[$`, r`$\mathbb{D}_{f^{-1}}=\mathbb{R}$`, r`$\mathbb{D}_{f^{-1}}=[0;\infty[$`, r`$\mathbb{D}_{f^{-1}}=\,]1;\infty[$`],
+          f: [r`$\mathbb{R}$ ist $\mathbb{D}_f$. Die Umkehrfunktion bekommt die Wertemenge von $f$ als Definitionsmenge.`, r`$2^x$ wird nie $0$; also gehört $0$ nicht zur Wertemenge und nicht zu $\mathbb{D}_{f^{-1}}$.`, r`Auch Zahlen zwischen $0$ und $1$ sind Werte von $2^x$, z.B. $2^{-1}=\frac12$.`],
+          s: [r`Es gilt $\mathbb{D}_{f^{-1}}=\mathbb{W}_f$.`, r`$\mathbb{W}_f=\,]0;\infty[$.`, r`$\mathbb{D}_{f^{-1}}=\,]0;\infty[$ (Logarithmus $\log_2$).`],
+          c: [2 ** -1 === 0.5] },
+
+        { q: r`Jemand sagt: «Die Umkehrfunktion von $f(x)=x^2$ mit $\mathbb{D}_f=\,]-\infty;0]$ ist $\sqrt x$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Sie ist $-\sqrt x$, denn $f^{-1}$ muss Werte $\leq0$ liefern.`, r`Richtig: Die Umkehrung von $x^2$ ist immer $\sqrt x$.`, r`Falsch: Auf $]-\infty;0]$ ist $x^2$ nicht umkehrbar.`, r`Falsch: Sie ist $\frac{1}{x^2}$.`],
+          f: [r`$\sqrt x$ liefert nur Werte $\geq0$. Hier wurden aber Zahlen $\leq0$ eingesetzt, also muss $f^{-1}$ sie zurückgeben.`, r`Auf $]-\infty;0]$ fällt $x^2$ streng; jeder Wert kommt nur einmal vor. Also ist $f$ dort umkehrbar.`, r`$\frac{1}{x^2}$ ist ein Kehrwert, keine Umkehrfunktion. Gesucht ist $y\leq0$ mit $y^2=x$.`],
+          s: [r`$\mathbb{W}_{f^{-1}}=\mathbb{D}_f=\,]-\infty;0]$.`, r`Aus $x=y^2$ mit $y\leq0$ folgt $y=-\sqrt x$.`, r`$f^{-1}(x)=-\sqrt x$.`],
+          c: [-Math.sqrt((-3) ** 2) === -3] },
+        { q: r`Jemand sagt: «$f(x)=x^2$ hat auf ganz $\mathbb{R}$ die Umkehrfunktion $\sqrt x$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Auf $\mathbb{R}$ ist $x^2$ nicht umkehrbar; erst nach Einschränkung auf $x\geq0$ ist $\sqrt x$ die Umkehrfunktion.`, r`Richtig: $\sqrt{x^2}=x$ für alle $x$.`, r`Falsch: Die Umkehrfunktion ist $\pm\sqrt x$.`, r`Falsch: Die Umkehrfunktion ist $\frac{x}{2}$.`],
+          f: [r`$\sqrt{x^2}=|x|$, nicht $x$: Für $x=-3$ ergibt sich $3$. Die Umkehrung funktioniert nur für $x\geq0$.`, r`$\pm\sqrt x$ ist keine Funktion: Jedem $x$ muss genau ein Wert zugeordnet werden.`, r`$\frac x2$ macht das Verdoppeln rückgängig, nicht das Quadrieren.`],
+          s: [r`$f(-3)=f(3)=9$: Werte kommen zweimal vor.`, r`Auf $\mathbb{R}$ ist $x^2$ nicht umkehrbar.`, r`Mit $\mathbb{D}_f=[0;\infty[$ ist $f^{-1}(x)=\sqrt x$.`],
+          c: [Math.sqrt((-3) ** 2) === 3] }
+      ]
+    }
+  };
+})();

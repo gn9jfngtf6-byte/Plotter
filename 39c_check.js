@@ -20,6 +20,8 @@ const JCheck = (function () {
   function clean(s) {
     s = String(s == null ? '' : s);
     for (let g = 0; g < 8; g++) { const t = s.replace(/\\cancel\{([^{}]*)\}/g, '$1'); if (t === s) break; s = t; }
+    // Multinomialkoeffizient (tr114): \binom{n}{i,j,k} = n!/(i!·j!·k!)
+    s = s.replace(/\\binom\s*\{([^{}]*)\}\s*\{([^{},]*(?:,[^{},]*)+)\}/g, (m, n, ks) => '\\frac{(' + n + ')!}{' + ks.split(',').map(k => '(' + k.replace(/\\[,;:! ]/g, '').trim() + ')!').join('\\cdot ') + '}');
     return s.replace(/\\[dt]frac/g, '\\frac').replace(/\\left\s*\|/g, '\\labs ').replace(/\\right\s*\|/g, '\\rabs ').replace(/\\left|\\right|\\displaystyle|\\big+[lr]?|\\Big+[lr]?/g, '')
       .replace(/(\d)\\,(?=\d{3}(?!\d))/g, '$1').replace(/\\[,;!:]|\\ |~/g, ' ').replace(/[−–]/g, '-').replace(/[·⋅]/g, '\\cdot ').replace(/\\mathrm\{e\}/g, '\\econst ').replace(/\\operatorname\{(\w+)\}/g, '\\$1 ');
   }
@@ -142,7 +144,7 @@ const JCheck = (function () {
     if (!T.length) throw new Error('leer');
     const f = expr(); if (p < T.length) throw new Error('Rest');
     const bare = T.filter(t => t.t !== '-' && t.t !== 'pct').length === 1 && lits.length === 1 && T.every(t => t.t === 'num' || t.t === '-' || t.t === 'pct');
-    return { f, vars, lits, bare, calls, callSl, pct: bare && T.some(t => t.t === 'pct') };
+    return { f, vars, lits, bare, calls, callSl, pct: bare && T.some(t => t.t === 'pct'), src: tex, strict, defs };
   }
   function simpson(f, a, b) { const n = 2000, h = (b - a) / n; let s = f(a) + f(b); for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2); return s * h / 3; }
   const tryParse = (tex, strict, defs) => {
@@ -201,6 +203,21 @@ const JCheck = (function () {
     P.lits.forEach((l, i) => { if (l.int) return; const L2 = base.slice(); L2[i] = l.v + 0.5 * Math.pow(10, -l.d); const v = P.f(env, L2); if (!fin(v) || !fin(v0)) return; const t = Math.abs(v - v0) * 1.0001; const u = 0.5 * Math.pow(10, -l.d); if (l.exp || (l.d >= 3 && !(l.d <= 4 && l.v >= 1 && l.v < 1.25))) hard += t; else soft += Math.min(t, 20 * u); });   // wohl genaue Zahl: höchstens das Zwanzigfache ihrer halben letzten Stelle
     return [hard, soft];
   }
+  // Grösse der Summanden (tr112): dieselbe Zeile mit «+» statt «−» und Beträgen der Variablen. Bei langen Summen mit Vorzeichenwechsel
+  // (z. B. (2x − 3)¹² ausmultipliziert) heben sich grosse Glieder auf; die Rundungsfehler richten sich nach dieser Grösse, nicht nach dem Ergebnis.
+  const _mag = new Map();
+  function magTol(A, B, env) {
+    if (!A.src || !B.src) return 0;
+    const ab = {}; Object.keys(env).forEach(k => { ab[k] = typeof env[k] === 'number' ? Math.abs(env[k]) : env[k]; });
+    let M = 0;
+    for (const X of [A, B]) {
+      const key = X.src; let P = _mag.get(key);
+      if (P === undefined) { try { P = parse(String(X.src).replace(/-/g, '+').replace(/−/g, '+'), X.strict, X.defs); } catch (e) { P = null; } if (_mag.size > 500) _mag.clear(); _mag.set(key, P); }
+      if (!P) continue; let v; try { v = P.f(ab); } catch (e) { v = NaN; }
+      if (typeof v === 'number' && isFinite(v)) M = Math.max(M, Math.abs(v));
+    }
+    return 1e-12 * M;
+  }
   function same(A, B, rel, env) {
     let a = A.f(env), b = B.f(env);
     if (isC(a) || isC(b)) {   // komplex: Real- und Imaginärteil vergleichen
@@ -217,7 +234,7 @@ const JCheck = (function () {
       const sa = slack2(A, env), sb2 = slack2(B, env), hard = sa[0] + sb2[0], soft = sa[1] + sb2[1];
       if (rel === '\\approx') { const lt = A.bare ? A : B.bare ? B : null; unit += lt ? (lt.lits[0].int && !lt.pct ? 1.5000001 : 0) : 2e-3 * sc; }   // auf Ganze gerundet (Franken): dazu Rundung der eingesetzten Beträge
       const tol = 1e-9 * sc + unit + (A.extra || 0) + (B.extra || 0) + hard + soft;
-      return Math.abs(a - b) <= tol;
+      return Math.abs(a - b) <= tol || (rel === '=' && Math.abs(a - b) <= tol + magTol(A, B, env));
     }
     const e = 1e-9 * sc + slack(A, env) + slack(B, env);
     if (rel === '<') return a < b + e; if (rel === '>') return a > b - e;

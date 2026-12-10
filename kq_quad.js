@@ -346,6 +346,135 @@
           f: [r`Du hast $x=2$ eingesetzt. Der Ursprung liegt aber in der Mitte: Der rechte Fusspunkt ist bei $x=8$, $2$ m davon entfernt ist $x=6$.`, r`Vermutlich hast du nur $\frac18\cdot36$ gerechnet. Das ist der Abstand zum Scheitel nach unten; die Höhe ist $8-4.5$.`, r`Vermutlich ein Vorzeichenfehler: Es heisst $-4.5+8$. Kontrolle am Sachverhalt: Höher als der Scheitelpunkt ($8$ m) kann der Bogen nicht sein.`],
           s: [r`Fusspunkte: $-\frac18x^2+8=0$ gibt $x^2=64$, also $x=\pm8$.`, r`$2$ m vom rechten Fusspunkt: $x=8-2=6$.`, r`$f(6)=-\frac{36}{8}+8=-4.5+8=3.5$. Der Bogen ist dort $3.5$ m hoch.`] }
       ]
+    },
+
+    // ───────────────────────── Kapitel «Parabel durch drei Punkte» (nur KG, tr121) ─────────────────────────
+    pd: {
+      goal: r`Du bestimmst die Gleichung einer Parabel durch drei Punkte, auch in Anwendungen.`,
+      view: 'cmb',
+      ks: [r`Drei Punkte für drei Unbekannte`, r`Punkt einsetzen ergibt eine Gleichung`, r`Gleichungssystem lösen`, r`Anwendung mit Messwerten`, r`Koordinatensystem geschickt legen`],
+      us: [r`Einstieg «Parabel trifft Gerade» c) und Merke «Parabel durch drei Punkte»`, r`Merke «Parabel durch drei Punkte»`, r`Übung «Bestimmen Sie die Gleichung der Parabel durch die drei Punkte»`, r`Übungen «Anwendungen und Extremwertprobleme» (Ball, Thermometer)`, r`Übungen «Anwendungen und Extremwertprobleme» (Brücke, Hochspannungsleitung)`],
+      qs: [
+        { q: r`Warum braucht man drei Punkte, um eine Parabel $y=ax^2+bx+c$ festzulegen?`,
+          a: [r`Es gibt drei Unbekannte $a$, $b$, $c$; jeder Punkt liefert eine Gleichung.`, r`Weil eine Parabel drei Nullstellen hat.`, r`Weil der Scheitelpunkt zweimal zählt.`, r`Zwei Punkte würden genügen; der dritte dient nur zur Kontrolle.`],
+          f: [r`Eine Parabel hat höchstens zwei Nullstellen. Es geht um die drei unbekannten Zahlen $a$, $b$ und $c$.`, r`Der Scheitelpunkt spielt hier keine besondere Rolle; jeder Punkt liefert genau eine Gleichung.`, r`Durch zwei Punkte gehen unendlich viele Parabeln; erst der dritte legt sie fest.`],
+          s: [r`Unbekannt sind $a$, $b$, $c$.`, r`Jeder Punkt eingesetzt ergibt eine Gleichung.`, r`Drei Gleichungen für drei Unbekannte.`],
+          c: [true] },
+        { q: r`Eine Parabel $y=ax^2+bx+c$ geht durch $(0\,|\,2)$. Was folgt daraus?`,
+          a: [r`$c=2$`, r`$a=2$`, r`$b=2$`, r`$a+b+c=2$`],
+          f: [r`Für $x=0$ fallen $ax^2$ und $bx$ weg; übrig bleibt $c=2$, über $a$ sagt der Punkt nichts.`, r`Für $x=0$ fällt auch $bx$ weg; nur $c$ bleibt stehen, also $c=2$.`, r`$a+b+c=2$ ergibt sich beim Einsetzen von $x=1$, nicht von $x=0$.`],
+          s: [r`$x=0$, $y=2$ einsetzen.`, r`$a\cdot0+b\cdot0+c=2$.`, r`$c=2$.`],
+          c: [true] },
+
+        { q: r`Die Parabel $y=ax^2+bx+c$ geht durch $B(1\,|\,1)$. Welche Gleichung liefert dieser Punkt?`,
+          a: [r`$a+b+c=1$`, r`$a+b=1$`, r`$a\cdot1^2+b=1$`, r`$1=c$`],
+          f: [r`$c$ fällt nicht weg; nur bei $x=0$ verschwinden $a$ und $b$.`, r`Auch $c$ gehört dazu; es fällt nur bei keinem $x$ weg: $a\cdot1^2+b\cdot1+c=1$.`, r`$c=1$ gälte für einen Punkt mit $x=0$. Bei $x=1$ bleiben $a$, $b$ und $c$ stehen.`],
+          s: [r`$x=1$, $y=1$ einsetzen.`, r`$a\cdot1^2+b\cdot1+c=1$.`, r`$a+b+c=1$.`],
+          c: [true] },
+        { q: r`Die Parabel $y=ax^2+bx+c$ geht durch $C(2\,|\,2)$. Welche Gleichung liefert dieser Punkt?`,
+          a: [r`$4a+2b+c=2$`, r`$2a+2b+c=2$`, r`$4a+2b=2$`, r`$2a+b+c=2$`],
+          f: [r`$x^2=4$, nicht $2$: Vor $a$ steht $2^2=4$, vor $b$ steht $2$.`, r`Auch $c$ gehört dazu; es fällt nur bei $x=0$ nicht weg: $a\cdot4+b\cdot2+c=2$.`, r`Hier fehlen die Quadrate und der Faktor $2$ bei $b$: $a\cdot2^2+b\cdot2+c$.`],
+          s: [r`$x=2$, $y=2$ einsetzen.`, r`$a\cdot2^2+b\cdot2+c=2$.`, r`$4a+2b+c=2$.`],
+          c: [true] },
+
+        { q: r`Welche Parabel geht durch $(0\,|\,2)$, $(1\,|\,1)$ und $(2\,|\,2)$?`,
+          a: [r`$y=x^2-2x+2$`, r`$y=x^2+2x+2$`, r`$y=2x^2-3x+2$`, r`$y=-x^2+2$`],
+          f: [r`Probe mit $(1\,|\,1)$: $1+2+2=5\neq1$. Das Vorzeichen von $b$ stimmt nicht.`, r`Probe mit $(2\,|\,2)$: $8-6+2=4\neq2$; dieser Punkt liegt nicht darauf.`, r`Probe mit $(1\,|\,1)$: $-1+2=1$ stimmt, aber mit $(2\,|\,2)$: $-4+2=-2\neq2$.`],
+          s: [r`$c=2$; $a+b=-1$; $4a+2b=0$.`, r`Aus $b=-2a$: $a-2a=-1$, also $a=1$, $b=-2$.`, r`$y=x^2-2x+2$.`],
+          c: [[[0, 2], [1, 1], [2, 2]].every(([x, y]) => x * x - 2 * x + 2 === y), 4 + 4 + 2 !== 2, 8 - 6 + 2 !== 2] },
+        { q: r`Welche Parabel geht durch $(0\,|\,1)$, $(1\,|\,4)$ und $(-1\,|\,0)$?`,
+          a: [r`$y=x^2+2x+1$`, r`$y=x^2+3x+1$`, r`$y=2x^2+x+1$`, r`$y=-x^2+4x+1$`],
+          f: [r`Probe mit $(-1\,|\,0)$: $1-3+1=-1\neq0$; dieser Punkt liegt nicht darauf.`, r`Probe mit $(-1\,|\,0)$: $2-1+1=2\neq0$; dieser Punkt liegt nicht darauf.`, r`Probe mit $(-1\,|\,0)$: $-1-4+1=-4\neq0$; dieser Punkt liegt nicht darauf.`],
+          s: [r`$c=1$; $a+b=3$; $a-b=-1$.`, r`Addieren: $2a=2$, $a=1$, $b=2$.`, r`$y=x^2+2x+1$.`],
+          c: [[[0, 1], [1, 4], [-1, 0]].every(([x, y]) => x * x + 2 * x + 1 === y), 1 - 3 + 1 !== 0, 2 - 1 + 1 !== 0, -1 - 4 + 1 !== 0] },
+
+        { q: r`Ein Ball wird aus $1.8$ m Höhe abgeworfen; in $3$ m Entfernung ist er $3.9$ m hoch, in $10$ m Entfernung $1.8$ m. Welche Gleichung hat die Flugbahn?`,
+          a: [r`$y=-0.1x^2+x+1.8$`, r`$y=-0.1x^2+x+3.9$`, r`$y=0.1x^2-x+1.8$`, r`$y=-0.1x^2+0.7x+1.8$`],
+          f: [r`$c$ ist die Höhe beim Abwurf ($x=0$): $1.8$, nicht $3.9$; $3.9$ gilt bei $x=3$.`, r`Diese Parabel ist nach oben offen; eine Flugbahn ist nach unten offen. Probe: $y(3)=0.9-3+1.8<0$.`, r`Probe mit $(10\,|\,1.8)$: $-10+7+1.8=-1.2\neq1.8$; dieser Punkt liegt nicht darauf.`],
+          s: [r`$c=1.8$; $9a+3b=2.1$; $100a+10b=0$.`, r`Aus $b=-10a$: $9a-30a=2.1$, also $a=-0.1$, $b=1$.`, r`$y=-0.1x^2+x+1.8$.`],
+          c: [Math.abs(-0.9 + 3 + 1.8 - 3.9) < 1e-9, Math.abs(-10 + 10 + 1.8 - 1.8) < 1e-9, Math.abs(-10 + 7 + 1.8 + 1.2) < 1e-9] },
+        { q: r`Ein Thermometer zeigt um 10 Uhr $18$ °C, um 13 Uhr $25$ °C und um 19 Uhr $21$ °C ($t$: Stunden nach 10 Uhr). Welche Funktion passt?`,
+          a: [r`$T(t)=-\frac13t^2+\frac{10}{3}t+18$`, r`$T(t)=-\frac13t^2+3t+18$`, r`$T(t)=\frac13t^2+\frac{10}{3}t+18$`, r`$T(t)=-\frac13t^2+\frac{10}{3}t+25$`],
+          f: [r`Probe mit $t=3$: $-3+9+18=24\neq25$; um 13 Uhr stimmt die Temperatur nicht.`, r`Probe mit $t=3$: $3+10+18=31\neq25$. Die Temperatur steigt und fällt wieder: $a<0$.`, r`$T(0)$ ist die Temperatur um 10 Uhr: $18$, nicht $25$; also ist $c=18$.`],
+          s: [r`$c=18$; $9a+3b=7$; $81a+9b=3$.`, r`$a=-\frac13$, $b=\frac{10}{3}$.`, r`$T(t)=-\frac13t^2+\frac{10}{3}t+18$.`],
+          c: [(() => { const T = t => -t * t / 3 + 10 * t / 3 + 18; return Math.abs(T(0) - 18) + Math.abs(T(3) - 25) + Math.abs(T(9) - 21) < 1e-9; })()] },
+
+        { q: r`Ein Brückenbogen hat $64$ m Spannweite und $16$ m Höhe. Der Scheitel liegt im Ursprung. Welche Gleichung hat der Bogen?`,
+          a: [r`$y=-\frac{1}{64}x^2$`, r`$y=-\frac12x^2$`, r`$y=\frac{1}{64}x^2$`, r`$y=-\frac{1}{4}x^2$`],
+          f: [r`Du hast $16:32$ gerechnet. Der Fusspunkt $(32\,|\,-16)$ ergibt $a\cdot32^2=-16$.`, r`Vom Scheitel aus geht der Bogen nach unten zu den Fusspunkten: $a<0$.`, r`Du hast $16:64$ gerechnet. Eingesetzt wird die halbe Spannweite im Quadrat: $32^2=1024$.`],
+          s: [r`Fusspunkt $(32\,|\,-16)$ in $y=ax^2$.`, r`$a\cdot1024=-16$.`, r`$a=-\frac{1}{64}$.`],
+          c: [-(32 * 32) / 64 === -16] },
+        { q: r`Zwei Masten stehen $100$ m auseinander; das Kabel hängt in $20$ m Höhe und in der Mitte $5$ m durch. Der tiefste Punkt liegt auf der $y$-Achse. Welche Gleichung passt?`,
+          a: [r`$y=0.002x^2+15$`, r`$y=0.1x^2+15$`, r`$y=-0.002x^2+20$`, r`$y=0.002x^2+20$`],
+          f: [r`Du hast $5:50$ gerechnet. Eingesetzt wird $x=50$ im Quadrat: $a\cdot2500=5$.`, r`Das Kabel hängt durch: Die Parabel ist nach oben offen, der tiefste Punkt liegt bei $20-5=15$.`, r`Der tiefste Punkt liegt $5$ m unter den Aufhängepunkten, also bei $15$ m, nicht bei $20$ m.`],
+          s: [r`Scheitel $(0\,|\,15)$: $y=ax^2+15$.`, r`Mast $(50\,|\,20)$: $2500a=5$, $a=0.002$.`, r`$y=0.002x^2+15$.`],
+          c: [Math.abs(0.002 * 2500 + 15 - 20) < 1e-9] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Extremwertprobleme» (nur KG, tr121) ─────────────────────────
+    ex: {
+      goal: r`Du beschreibst Sachsituationen mit quadratischen Funktionen und löst Extremwertprobleme mit dem Scheitelpunkt.`,
+      view: 'opt',
+      ks: [r`Grösste Fläche mit einem Zaun`, r`Zwei Zahlen: grösstes oder kleinstes Produkt`, r`Höchster Punkt einer Flugbahn`, r`Einnahmen bei Preiserhöhung`, r`Scheitelpunkt, nicht Nullstelle`],
+      us: [r`Einstieg «Der grösste Garten» und Merke «Extremwertprobleme»`, r`Übung «Zwei Zahlen haben die Summe 20»`, r`Übung zu Pablos Sprung`, r`Übung zum Kino`, r`Übung «Finden Sie den Fehler»`],
+      qs: [
+        { q: r`Mit $200$ m Zaun soll ein möglichst grosses Rechteck eingezäunt werden. Wie gross wird die Fläche höchstens?`,
+          a: [r`$2500$ m² (Quadrat $50$ m $\times$ $50$ m)`, r`$10\,000$ m² ($100$ m $\times$ $100$ m)`, r`$2400$ m² ($60$ m $\times$ $40$ m)`, r`$5000$ m² ($100$ m $\times$ $50$ m)`],
+          f: [r`$100\times100$ braucht $400$ m Zaun. Länge und Breite zusammen sind nur $100$ m.`, r`$60\times40$ ist erlaubt, aber nicht am grössten: $A(x)=x(100-x)$ ist bei $x=50$ maximal.`, r`$100\times50$ braucht $2\cdot100+2\cdot50=300$ m Zaun, mehr als vorhanden.`],
+          s: [r`$2x+2z=200$, also $z=100-x$; $A(x)=x(100-x)$.`, r`Nullstellen $0$ und $100$, Scheitel bei $x=50$.`, r`$A(50)=2500$ m².`],
+          c: [50 * 50 === 2500, 60 * 40 < 2500] },
+        { q: r`Ein Garten an einer Hausmauer wird mit $60$ m Zaun auf drei Seiten begrenzt. Wie lang sind die Seiten bei grösster Fläche ($x$: Seite senkrecht zur Mauer)?`,
+          a: [r`$x=15$ m, Fläche $450$ m²`, r`$x=30$ m, Fläche $0$ m²`, r`$x=20$ m, Fläche $400$ m²`, r`$x=15$ m, Fläche $675$ m²`],
+          f: [r`Bei $x=30$ ist $60-2x=0$: Das ist eine Nullstelle, nicht das Maximum.`, r`$x=20$ ergibt $20\cdot20=400$, weniger als $450$. Der Scheitel liegt in der Mitte der Nullstellen $0$ und $30$.`, r`Die parallele Seite ist $60-2\cdot15=30$ m, nicht $45$ m: Fläche $15\cdot30=450$ m².`],
+          s: [r`$A(x)=x(60-2x)$.`, r`Nullstellen $0$ und $30$; Scheitel bei $x=15$.`, r`$A(15)=15\cdot30=450$ m².`],
+          c: [15 * (60 - 30) === 450, 20 * 20 === 400] },
+
+        { q: r`Zwei Zahlen haben die Summe $20$. Für welche Zahlen ist das Produkt am grössten?`,
+          a: [r`$10$ und $10$, Produkt $100$`, r`$0$ und $20$, Produkt $0$`, r`$19$ und $1$, Produkt $19$`, r`$15$ und $5$, Produkt $75$`],
+          f: [r`$0\cdot20=0$ ist das kleinste Produkt mit nicht negativen Zahlen, nicht das grösste.`, r`$19\cdot1=19$ ist weit weg vom Maximum $P(x)=x(20-x)$ bei $x=10$.`, r`$15\cdot5=75$ ist weniger als $10\cdot10=100$; das Maximum liegt bei gleichen Zahlen.`],
+          s: [r`$P(x)=x(20-x)=-x^2+20x$.`, r`Scheitel bei $x=10$.`, r`$10\cdot10=100$.`],
+          c: [10 * 10 === 100] },
+        { q: r`Zwei Zahlen haben die Differenz $8$. Für welche Zahlen ist das Produkt am kleinsten?`,
+          a: [r`$4$ und $-4$, Produkt $-16$`, r`$8$ und $0$, Produkt $0$`, r`$12$ und $4$, Produkt $48$`, r`$-4$ und $-12$, Produkt $48$`],
+          f: [r`$0$ ist nicht das kleinste: Mit einer negativen Zahl wird das Produkt negativ.`, r`$48$ ist positiv; mit $4$ und $-4$ ist das Produkt $-16$, also kleiner.`, r`Auch dieses Produkt ist positiv. $P(x)=x(x-8)$ hat das Minimum bei $x=4$.`],
+          s: [r`$P(x)=x(x-8)=x^2-8x$.`, r`Scheitel bei $x=4$; die andere Zahl ist $4-8=-4$.`, r`$P(4)=-16$.`],
+          c: [4 * (4 - 8) === -16] },
+
+        { q: r`Pablos Flugbahn ist $y=-\frac12x^2+x+1$ (in m). Wie hoch über dem Wasser ist der höchste Punkt?`,
+          a: [r`$1.5$ m (bei $x=1$)`, r`$1$ m (bei $x=0$)`, r`$2$ m (bei $x=2$)`, r`$1.375$ m (bei $x=0.5$)`],
+          f: [r`$1$ m ist die Höhe des Sprungbretts ($x=0$). Danach steigt Pablo noch.`, r`$y(2)=-2+2+1=1$; bei $x=2$ ist er wieder auf Brettniveau, der höchste Punkt liegt davor.`, r`$y(0.5)=1.375$ liegt noch vor dem Scheitel bei $x=-\frac{1}{2\cdot(-\frac12)}=1$.`],
+          s: [r`$v=-\frac{b}{2a}=-\frac{1}{-1}=1$.`, r`$y(1)=-\frac12+1+1=1.5$.`, r`Höchster Punkt $1.5$ m.`],
+          c: [-0.5 + 1 + 1 === 1.5, -0.125 + 0.5 + 1 === 1.375] },
+        { q: r`Ein Feuerwerkskörper hat die Höhe $h(t)=-5t^2+30t+1.5$ (in m, $t$ in s). Wann und wie hoch steigt er am höchsten?`,
+          a: [r`nach $3$ s, $46.5$ m`, r`nach $3$ s, $45$ m`, r`nach $6$ s, $46.5$ m`, r`nach $0$ s, $1.5$ m`],
+          f: [r`Du hast die Abschusshöhe $1.5$ m vergessen: $h(3)=-45+90+1.5$.`, r`Nach $6$ s ist er wieder auf $1.5$ m; der Scheitel liegt in der Mitte bei $3$ s.`, r`$1.5$ m ist die Höhe beim Abschuss, nicht die grösste Höhe; danach steigt er noch.`],
+          s: [r`$v=-\frac{30}{2\cdot(-5)}=3$.`, r`$h(3)=-45+90+1.5=46.5$.`, r`Nach $3$ s, $46.5$ m hoch.`],
+          c: [-45 + 90 + 1.5 === 46.5, -180 + 180 + 1.5 === 1.5] },
+
+        { q: r`Ein Kino verkauft bei $15$ Fr. $200$ Billette; pro Franken mehr kommen $10$ Personen weniger. Bei welchem Preis sind die Einnahmen am grössten?`,
+          a: [r`$17.50$ Fr. (Einnahmen $3062.50$ Fr.)`, r`$15$ Fr. (Einnahmen $3000$ Fr.)`, r`$20$ Fr. (Einnahmen $3000$ Fr.)`, r`$35$ Fr. (Einnahmen $0$ Fr.)`],
+          f: [r`$15$ Fr. ist der alte Preis; eine kleine Erhöhung bringt mehr ein.`, r`Bei $20$ Fr. kommen $150$ Personen: $3000$ Fr., weniger als bei $17.50$ Fr.`, r`Bei $35$ Fr. kommt niemand mehr: Das ist eine Nullstelle, nicht das Maximum.`],
+          s: [r`$E(n)=(15+n)(200-10n)=-10n^2+50n+3000$.`, r`Scheitel bei $n=2.5$.`, r`Preis $17.50$ Fr., $E=17.5\cdot175=3062.50$ Fr.`],
+          c: [17.5 * 175 === 3062.5, 20 * 150 === 3000] },
+        { q: r`Ein Museum hat bei $12$ CHF $10\,000$ Besucher; jeder Franken mehr kostet $600$ Besucher. Bei welchem Preis sind die Einnahmen am grössten?`,
+          a: [r`bei etwa $14.33$ CHF`, r`bei $12$ CHF`, r`bei etwa $16.67$ CHF`, r`bei etwa $28.67$ CHF`],
+          f: [r`$12$ CHF ist der alte Preis; eine Erhöhung um gut $2$ Franken bringt mehr ein.`, r`Bei $16.67$ CHF wäre die Erhöhung $4.67$ Franken; der Scheitel von $E(n)$ liegt bei $n=2.\overline3$.`, r`Bei $28.67$ CHF kommt niemand mehr: Das ist eine Nullstelle.`],
+          s: [r`$E(n)=(12+n)(10\,000-600n)=-600n^2+2800n+120\,000$.`, r`$n=\frac{2800}{1200}\approx2.33$.`, r`Preis etwa $14.33$ CHF.`],
+          c: [Math.abs(2800 / 1200 - 2.333) < 0.001, Math.abs(10000 / 600 + 12 - 28.67) < 0.01] },
+
+        { q: r`Jemand schreibt: «$A(x)=x(60-2x)$ ist bei $x=30$ maximal, denn dort ist $60-2x=0$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Bei $x=30$ ist $A=0$ (Nullstelle). Das Maximum liegt in der Mitte bei $x=15$.`, r`Richtig: Bei $x=30$ ist die Klammer null.`, r`Falsch: Das Maximum liegt bei $x=60$.`, r`Falsch: Das Maximum liegt bei $x=0$.`],
+          f: [r`Wo ein Faktor null ist, ist die Fläche null. Gesucht ist der Scheitel zwischen den Nullstellen $0$ und $30$.`, r`Bei $x=60$ ist $A=60\cdot(-60)<0$; eine negative Fläche ist sinnlos.`, r`$x=0$ ist die andere Nullstelle; dort ist $A=0$, also sicher nicht maximal.`],
+          s: [r`Nullstellen: $x=0$ und $x=30$.`, r`Scheitel in der Mitte: $x=15$.`, r`$A(15)=15\cdot30=450$.`],
+          c: [30 * (60 - 60) === 0] },
+        { q: r`Jemand schreibt: «$f(x)=-2x^2+12x-10$ hat das Maximum $-10$, denn $c=-10$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $c$ ist nur $f(0)$. Das Maximum ist $f(3)=8$.`, r`Richtig: $c$ ist der grösste Wert.`, r`Falsch: Das Maximum ist $12$.`, r`Falsch: Die Funktion hat ein Minimum, kein Maximum.`],
+          f: [r`$c$ gibt den Schnittpunkt mit der $y$-Achse an, nicht den Scheitelpunkt.`, r`$12$ ist der Koeffizient $b$. Der Scheitel liegt bei $v=-\frac{12}{2\cdot(-2)}=3$.`, r`$a=-2<0$: Die Parabel ist nach unten offen und hat ein Maximum.`],
+          s: [r`$v=-\frac{12}{2\cdot(-2)}=3$.`, r`$f(3)=-18+36-10=8$.`, r`Maximum $8$ bei $x=3$.`],
+          c: [-2 * 9 + 36 - 10 === 8] }
+      ]
     }
+
   };
 })();

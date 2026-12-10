@@ -828,7 +828,12 @@ const AlgCore = (function () {
         prims.push({ k: 'cellnum', x: (k - r / 2), y: r * 0.9, s: String(c), hi: r === n, row: r, col: k });
       });
     }
-    return { prims, W: N + 1, H: (N + 1) * 0.9, N };
+    // Allgemeiner Fall als letzte Zeile (tr113): C(n,n), C(n,n−1), C(n,n−2), …, C(n,2), C(n,1), C(n,0) (unten die Hochzahl von a, tr115); in der Mitte Pünktchen
+    const G = N + 1, xg = k => k - G / 2, lo = ['n', 'n-1', 'n-2'], hi = ['2', '1', '0'];   // links aⁿ: C(n,n), rechts bⁿ: C(n,0)
+    lo.forEach((t, k) => prims.push({ k: 'cellgen', x: xg(k), y: G * 0.9, s: '\\binom{n}{' + t + '}', row: 'gen', col: k }));
+    hi.forEach((t, j) => prims.push({ k: 'cellgen', x: xg(G - 2 + j), y: G * 0.9, s: '\\binom{n}{' + t + '}', row: 'gen', col: G - 2 + j }));
+    prims.push({ k: 'cellgen', dots: true, x: 0, y: G * 0.9, s: '\\dots', row: 'gen' });
+    return { prims, W: N + 2, H: (N + 2) * 0.9, N, gen: true };
   }
 
   // ── Alles zusammen ─────────────────────────────────────────────────
@@ -937,10 +942,47 @@ const AlgCore = (function () {
     out.fig = fig;
   }
 
+  // Pascal-Pyramide (tr114): (a + b + c)ⁿ = Σ n!/(i!·j!·k!) aⁱ bʲ cᵏ, i + j + k = n. Schicht n als Dreieck: Zeile r hat aⁿ⁻ʳ,
+  // darin von links nach rechts b^(r−t) c^t; Zeile r der Schicht = C(n, r) · Zeile r des Pascal-Dreiecks.
+  function trinomCoef(n, i, j) { return binom(n, i) * binom(n - i, j); }
+  function pyrLayer(n) { const L = []; for (let r = 0; r <= n; r++) { const row = []; for (let t = 0; t <= r; t++) row.push(trinomCoef(n, n - r, r - t)); L.push(row); } return L; }
+  function buildTrinom(out, exp, poly, vals, opt) {
+    const pw = exp.pw, n = pw.n;
+    if (n > 8) fail('Für die Pascal-Pyramide bitte n ≤ 8 wählen.');
+    out.kind = 'binom'; out.tri = true; out.n = n;
+    const BIN = opt && opt.bk === 'bin', V = pw.p, NM = ['a', 'b', 'c'];
+    const sgn = V.map(t => t.c[0] < 0), PT = V.map((t, q) => (sgn[q] ? '(' + polyTex([t]) + ')' : termParTex(t)));
+    function sub(base, e) { return e === 0 ? '' : (e === 1 ? base : base + '^{' + e + '}'); }
+    const glue = (co, parts) => { let t = co; parts.filter(Boolean).forEach(q => { t += (t && /^[0-9]/.test(q) ? '\\cdot ' : '') + q; }); return t || '1'; };
+    const TT = []; for (let r = 0; r <= n; r++) for (let t = 0; t <= r; t++) TT.push([n - r, r - t, t]);   // Reihenfolge wie im Dreieck der Schicht
+    const mc = e => '\\binom{' + n + '}{' + e.join(',') + '}', val = e => trinomCoef(n, e[0], e[1]);
+    const coT = e => (BIN ? mc(e) : (val(e) === 1 ? '' : String(val(e))));
+    out.steps.push({ label: 'Allgemeiner Fall', tex: '(a+b+c)^{n} = \\sum_{i+j+k=n}\\binom{n}{i,j,k}\\,a^{i}b^{j}c^{k}' });
+    out.steps.push({ label: '', tex: '\\binom{n}{i,j,k} = \\frac{n!}{i!\\,j!\\,k!} = \\binom{n}{i}\\cdot\\binom{n-i}{j}' });
+    out.steps.push({ label: 'Pascal-Pyramide, Schicht n = ' + n, wrap: BIN ? 2 : 4, tex: '(a+b+c)^{' + n + '} = ' + TT.map(e => glue(coT(e), [sub('a', e[0]), sub('b', e[1]), sub('c', e[2])])).join(' + ') });
+    if (BIN) {                                                             // verschiedene Multinomialkoeffizienten ausrechnen (Hochzahlen der Grösse nach)
+      const seen = new Set(), eqs = [];
+      TT.forEach(e => { const q = e.slice().sort((x, y) => y - x), k = q.join(','); if (seen.has(k)) return; seen.add(k); eqs.push(mc(q) + ' = \\frac{' + n + '!}{' + q.map(x => x + '!').join('\\,') + '} = ' + val(q)); });
+      for (let i = 0; i < eqs.length; i += 2) out.steps.push({ label: i === 0 ? 'Multinomialkoeffizienten (gleiche Hochzahlen, gleiche Zahl)' : '', tex: eqs.slice(i, i + 2).join(',\\qquad ') });
+    }
+    out.steps.push({ label: 'Wähle', tex: V.map((t, q) => NM[q] + ' = ' + polyTex([t])).join(',\\quad ') });
+    const plain = TT.map(e => { const parts = []; e.forEach((x, q) => { if (x > 0) parts.push(sub(PT[q], x)); }); const co = BIN ? mc(e) + '\\cdot ' : (val(e) === 1 ? '' : val(e) + '\\cdot '); return co + (parts.join('\\cdot ') || '1'); });
+    out.steps.push({ label: 'Einsetzen', wrap: BIN ? 2 : 3, tex: '(' + polyTex(V) + ')^{' + n + '} = ' + plain.join(' + ') });
+    out.steps.push({ label: 'Ausrechnen', wrap: 4, tex: polyTex(poly) });
+    const simple = V.every((t, q) => !sgn[q] && /^[a-z](\^\{\d+\})?$/.test(polyTex([t])));
+    out.caption = '(' + polyTex(V) + ')^{' + n + '} = ' + (BIN ? TT.map(e => glue(mc(e), e.map((x, q) => sub(PT[q], x)))).join(' + ') + (simple ? '' : ' = ' + polyTex(poly)) : polyTex(poly));
+    out.capBin = BIN; out.simpleAB = simple; out.capWrap = BIN ? 2 : 4;
+    out.captionTxt = polyTxt(poly);
+    out.lineTxt = '(' + polyTxt(V) + ')' + sup(n) + ' = ' + polyTxt(poly);
+    const N = Math.min(8, Math.max(n + 1, 4)), layers = []; for (let m = 0; m <= N; m++) layers.push(pyrLayer(m));
+    out.fig = { pyr: true, n, N, layers, names: V.map((t, q) => polyTex([t])), prims: [], W: 1, H: 1 };
+  }
+
   function buildBinom(out, exp, poly, vals, opt) {
     const pw = exp.pw;
+    if (pw && pw.p.length === 3) return buildTrinom(out, exp, poly, vals, opt);   // (a + b + c)ⁿ: Pascal-Pyramide
     if (!pw || pw.p.length !== 2) {
-      out.hints.push('Gib eine Potenz mit einer Summe aus zwei Gliedern ein, z. B. (a + b)^5 oder (2x − 3)^6.');
+      out.hints.push('Gib eine Potenz mit einer Summe aus zwei oder drei Gliedern ein, z. B. (a + b)^5, (2x − 3)^6 oder (a + b + c)^3.');
       out.kind = 'none'; return;
     }
     const n = pw.n;
@@ -949,15 +991,31 @@ const AlgCore = (function () {
     let a = pw.p[0], b = pw.p[1];
     const row = pascalRow(n);
     out.row = row;
-    const sgnA = a.c[0] < 0, sgnB = b.c[0] < 0;
-    out.steps.push({ label: 'Binomischer Lehrsatz', tex: '(a+b)^{' + n + '} = ' + row.map((c, k) => (c === 1 ? '' : c) + (n - k > 0 ? 'a' + (n - k > 1 ? '^{' + (n - k) + '}' : '') : '') + (k > 0 ? 'b' + (k > 1 ? '^{' + k + '}' : '') : '')).join(' + ') });
+    const sgnA = a.c[0] < 0, sgnB = b.c[0] < 0, BIN = opt && opt.bk === 'bin';
+    // Vorzahl des Glieds mit a^(n−k) b^k: als Zahl oder als Binomialkoeffizient, unten die Hochzahl von a (Wunsch des Lehrers, tr115: 7a⁶b = C(7,6) a⁶b)
+    const bc = k => '\\binom{' + n + '}{' + (n - k) + '}';
+    function sub(base, e) { return e === 0 ? '' : (e === 1 ? base : base + '^{' + e + '}'); }
+    // Glied aus Vorzahl und Potenzen; ein Malpunkt nur vor einer Zahl (sonst liest man 2·3 als 23)
+    const glue = (co, parts) => { let t = co; parts.filter(Boolean).forEach(q => { t += (t && /^[0-9]/.test(q) ? '\\cdot ' : '') + q; }); return t || '1'; };
+    const abT = k => glue(BIN ? bc(k) : (row[k] === 1 ? '' : String(row[k])), [sub('a', n - k), sub('b', k)]);
+    out.steps.push({ label: 'Allgemeiner Fall', wrap: 3, tex: '(a+b)^{n} = \\binom{n}{n}a^{n} + \\binom{n}{n-1}a^{n-1}b + \\binom{n}{n-2}a^{n-2}b^{2} + \\dots + \\binom{n}{1}ab^{n-1} + \\binom{n}{0}b^{n}' });
+    out.steps.push({ label: '', tex: '(a+b)^{n} = \\sum_{k=0}^{n}\\binom{n}{k}a^{k}b^{n-k},\\qquad \\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!}' });
+    out.steps.push({ label: 'Binomischer Lehrsatz', wrap: BIN ? 3 : 4, tex: '(a+b)^{' + n + '} = ' + row.map((c, k) => abT(k)).join(' + ') });
+    if (BIN) {                                                             // Binomialkoeffizienten ausrechnen, je Zeile höchstens vier (ab n = 10 drei)
+      const eqs = row.map((c, k) => bc(k) + ' = ' + c), L = [];
+      const per = n >= 10 ? 3 : 4; for (let i = 0; i < eqs.length; i += per) L.push(eqs.slice(i, i + per).join(',\\quad '));
+      L.forEach((t, i) => out.steps.push({ label: i === 0 ? 'Binomialkoeffizienten (Zeile n = ' + n + ' im Pascal\'schen Dreieck)' : '', tex: t }));
+    }
     out.steps.push({ label: 'Wähle', tex: 'a = ' + polyTex([a]) + ',\\quad b = ' + polyTex([b]) });   // mit Vorzeichen: (2x − 1)ⁿ hat b = −1
     // Einsetzen
-    function sub(base, e) { return e === 0 ? '' : (e === 1 ? base : base + '^{' + e + '}'); }
-    const plain = row.map((c, k) => { let s = c === 1 ? '' : c + '\\cdot '; const parts = []; if (n - k > 0) parts.push(sub(sgnA ? '(' + polyTex([a]) + ')' : termParTex(a), n - k)); if (k > 0) parts.push(sub(sgnB ? '(' + polyTex([b]) + ')' : termParTex(b), k)); return s + parts.join('\\cdot '); });
-    out.steps.push({ label: 'Einsetzen', tex: '(' + polyTex(pw.p) + ')^{' + n + '} = ' + plain.join(' + ') });
-    out.steps.push({ label: 'Ausrechnen', tex: polyTex(poly) });
-    out.caption = '(' + polyTex(pw.p) + ')^{' + n + '} = ' + polyTex(poly);
+    const PA = sgnA ? '(' + polyTex([a]) + ')' : termParTex(a), PB = sgnB ? '(' + polyTex([b]) + ')' : termParTex(b);
+    const plain = row.map((c, k) => { let s = BIN ? bc(k) + '\\cdot ' : (c === 1 ? '' : c + '\\cdot '); const parts = []; if (n - k > 0) parts.push(sub(PA, n - k)); if (k > 0) parts.push(sub(PB, k)); return s + parts.join('\\cdot '); });
+    out.steps.push({ label: 'Einsetzen', wrap: BIN ? 2 : 3, tex: '(' + polyTex(pw.p) + ')^{' + n + '} = ' + plain.join(' + ') });
+    out.steps.push({ label: 'Ausrechnen', wrap: 4, tex: polyTex(poly) });
+    // Ergebniszeile: mit Binomialkoeffizienten die Summe der Glieder (bei a + b ist das schon das Ergebnis), sonst das ausgerechnete Polynom
+    const simpleAB = !sgnA && !sgnB && polyTex([a]) === termParTex(a) && polyTex([b]) === termParTex(b) && /^[a-z](\^\{\d+\})?$/.test(polyTex([a])) && /^[a-z](\^\{\d+\})?$/.test(polyTex([b]));
+    out.caption = '(' + polyTex(pw.p) + ')^{' + n + '} = ' + (BIN ? row.map((c, k) => glue(bc(k), [sub(PA, n - k), sub(PB, k)])).join(' + ') + (simpleAB ? '' : ' = ' + polyTex(poly)) : polyTex(poly));
+    out.capBin = BIN; out.simpleAB = simpleAB; out.capWrap = BIN ? (simpleAB ? 3 : 2) : 4;
     out.captionTxt = polyTxt(poly);
     out.lineTxt = '(' + polyTxt(pw.p) + ')' + sup(n) + ' = ' + polyTxt(poly);
     out.fig = figPascal(n, Math.min(12, Math.max(n + 1, 6)));              // immer eine Zeile mehr als nötig: Sie lässt sich anklicken
@@ -995,7 +1053,7 @@ const AlgCore = (function () {
     AlgError, q, qadd, qmul, qneg, qinv, qdiv, qsub, qeq, qzero, qnum, qabs, qsgn, qint, qpow, qTex, qTxt, ONE, ZERO,
     pNorm, pConst, pVar, pAdd, pNeg, pSub, pMul, pPow, pScale, pEq, pIsConst, pVars, pDegree, pEval, polyTex, polyTxt, termStr, termMag, termParTex,
     parse, evalAst, parsePoly, structure, expandInfo, factorPolyEx, factorTex, factorSteps, factorTxt, completeSquare, completeSteps,
-    pascalRow, binom, termVal, checked, figBox, figTiles, figSubSquare, figDiffSquares, figCube, figPascal, process, bigParens, sup, mkey, tmul
+    pascalRow, binom, trinomCoef, pyrLayer, termVal, checked, figBox, figTiles, figSubSquare, figDiffSquares, figCube, figPascal, process, bigParens, sup, mkey, tmul
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AlgCore;

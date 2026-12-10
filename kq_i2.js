@@ -1,0 +1,267 @@
+// kq_i2.js — Kurzquiz zum Dossier «Integralrechnung II» (nur KG, 4. Jahr; wird von 117_kurzquiz.js bei Bedarf geladen)
+// Aufbau wie kq_quad.js: 10 Fragen je Kapitel (fünf Stichworte × Fassung A, B). c: Kontrollrechnungen (Simpson-Regel, numerische Ableitung). Mit der Quelldatei abgeglichen (tr130).
+(function () {
+  const r = String.raw, near = (x, y, t = 1e-4) => Math.abs(x - y) < t;
+  const I = (f, a, b, n = 2000) => { const h = (b - a) / n; let s = f(a) + f(b); for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(a + i * h); return s * h / 3; };
+  const D = (f, x, h = 1e-5) => (f(x + h) - f(x - h)) / (2 * h);
+  const isF = (F, f, xs = [0.6, 1.3, 2.2]) => xs.every(x => near(D(F, x), f(x), 1e-3));
+  const { PI, exp, sin, cos, log } = Math;
+  (window.KQ_DATA = window.KQ_DATA || {}).i2 = {
+
+    // ───────────────────────── Kapitel «Flächen zwischen zwei Graphen» ─────────────────────────
+    fz: {
+      goal: r`Du berechnest Flächen zwischen zwei Graphen mit den Schnittstellen als Grenzen.`,
+      view: 'ar',
+      ks: [r`Schnittstellen bestimmen`, r`Obere minus untere Funktion`, r`Lage zur $x$-Achse spielt keine Rolle`, r`Mehrere Teilflächen`, r`Typische Fehler bei Flächen zwischen Graphen`],
+      us: [r`Zusammenfassung «Fläche zwischen zwei Graphen»`, r`Zusammenfassung «Fläche zwischen zwei Graphen» ($\int(f-g)$)`, r`Zusammenfassung «Fläche zwischen zwei Graphen» (unterhalb der $x$-Achse)`, r`Übungen im Kapitel «Flächen zwischen zwei Graphen»`, r`Übung «Finden Sie den Fehler» im Kapitel «Flächen zwischen zwei Graphen»`],
+      qs: [
+        { q: r`Wo schneiden sich die Graphen von $f(x)=x^2$ und $g(x)=x+2$?`,
+          a: [r`bei $x=-1$ und $x=2$`, r`bei $x=1$ und $x=-2$`, r`bei $x=0$ und $x=2$`, r`nur bei $x=2$`],
+          f: [r`$x^2-x-2=(x+1)(x-2)$; die Vorzeichen sind vertauscht. Richtig: bei $x=-1$ und $x=2$.`, r`Bei $x=0$ ist $f(0)=0\neq g(0)=2$; das ist keine Schnittstelle.`, r`$x^2-x-2=0$ hat zwei Lösungen; auch $x=-1$ gehört dazu. Richtig: bei $x=-1$ und $x=2$.`],
+          s: [r`$x^2=x+2$.`, r`$x^2-x-2=(x+1)(x-2)=0$.`, r`$x=-1$ und $x=2$.`],
+          c: [1 === -1 + 2 && 4 === 2 + 2] },
+        { q: r`Wo schneiden sich die Graphen von $f(x)=x^2$ und $g(x)=2x$?`,
+          a: [r`bei $x=0$ und $x=2$`, r`nur bei $x=0$`, r`nur bei $x=2$`, r`bei $x=-2$ und $x=0$`],
+          f: [r`$x^2=2x$ hat zwei Lösungen; durch $x$ teilen verliert $x=0$ nicht, sondern $x=2$ fehlt hier.`, r`Auch $x=0$ ist eine Lösung: $0^2=2\cdot0$; man darf nicht durch $x$ teilen.`, r`Bei $x=-2$ ist $f=4$, $g=-4$; das ist keine Schnittstelle. Richtig: bei $x=0$ und $x=2$.`],
+          s: [r`$x^2-2x=0$.`, r`$x(x-2)=0$.`, r`$x=0$ und $x=2$.`],
+          c: [true] },
+
+        { q: r`Wie gross ist die Fläche zwischen $f(x)=x^2$ und $g(x)=x+2$?`,
+          a: [r`$4.5$`, r`$-4.5$`, r`$7.5$`, r`$3$`],
+          f: [r`$\int(x^2-(x+2))$ ist negativ, weil $g$ oben liegt; die Fläche ist der Betrag.`, r`$7.5$ ist nur die Fläche unter $g$; die Fläche unter $f$ muss abgezogen werden.`, r`$3$ ist nur die Fläche unter $f$; gesucht ist die Fläche zwischen beiden.`],
+          s: [r`Oben: $g$, unten: $f$, von $-1$ bis $2$.`, r`$\int_{-1}^2(x+2-x^2)\,dx$.`, r`$=4.5$.`],
+          c: [near(I(x => x + 2 - x * x, -1, 2), 4.5) && near(I(x => x + 2, -1, 2), 7.5)] },
+        { q: r`Wie gross ist die Fläche zwischen $f(x)=x^2$ und $g(x)=2x$?`,
+          a: [r`$\frac43$`, r`$-\frac43$`, r`$4$`, r`$\frac83$`],
+          f: [r`$\int(x^2-2x)$ ist negativ, weil $g$ oben liegt; die Fläche ist der Betrag.`, r`$4$ ist nur die Fläche unter $g$; die Fläche unter $f$ muss abgezogen werden.`, r`$\frac83$ ist nur die Fläche unter $f$; gesucht ist die Fläche zwischen beiden.`],
+          s: [r`Oben: $2x$, unten: $x^2$, von $0$ bis $2$.`, r`$\int_0^2(2x-x^2)\,dx=4-\frac83$.`, r`$=\frac43$.`],
+          c: [near(I(x => 2 * x - x * x, 0, 2), 4 / 3)] },
+
+        { q: r`Wie gross ist die Fläche zwischen $f(x)=-x^2$ und $g(x)=-4$?`,
+          a: [r`$\frac{32}{3}$`, r`$-\frac{32}{3}$`, r`$16$`, r`$\frac{16}{3}$`],
+          f: [r`Eine Fläche ist positiv; mit oben minus unten ($-x^2-(-4)$) wird das Integral positiv.`, r`$16=4\cdot4$ ist das ganze Rechteck; die Parabel schneidet einen Teil davon ab.`, r`$\frac{16}{3}$ ist nur die Hälfte, von $0$ bis $2$. Richtig ist $\frac{32}{3}$.`],
+          s: [r`Schnittstellen $\pm2$; oben $f$, unten $g$.`, r`$\int_{-2}^2(4-x^2)\,dx$.`, r`$=\frac{32}{3}$.`],
+          c: [near(I(x => 4 - x * x, -2, 2), 32 / 3)] },
+        { q: r`$f$ liegt auf $[a,b]$ oberhalb von $g$, beide Graphen aber unterhalb der $x$-Achse. Wie gross ist die Fläche zwischen den Graphen?`,
+          a: [r`$\displaystyle\int_a^b\big(f(x)-g(x)\big)\,dx$`, r`$-\displaystyle\int_a^b\big(f(x)-g(x)\big)\,dx$`, r`$\displaystyle\int_a^b\big(g(x)-f(x)\big)\,dx$`, r`$\displaystyle\int_a^bf(x)\,dx+\int_a^bg(x)\,dx$`],
+          f: [r`$f-g\ge0$, also ist das Integral schon positiv; ein zusätzliches Minus macht es negativ.`, r`$g-f\le0$; dieses Integral ist negativ. Richtig ist $\displaystyle\int_a^b\big(f(x)-g(x)\big)\,dx$.`, r`Die Summe der Integrale hat mit der Fläche zwischen den Graphen nichts zu tun.`],
+          s: [r`Oben minus unten: $f-g\ge0$.`, r`Die Lage zur $x$-Achse spielt keine Rolle.`, r`$A=\int_a^b(f-g)\,dx$.`],
+          c: [true] },
+
+        { q: r`Wie gross ist die Fläche zwischen den Graphen von $x$ und $x^3$ über $[-1,1]$?`,
+          a: [r`$\frac12$`, r`$0$`, r`$\frac14$`, r`$1$`],
+          f: [r`Im Integral heben sich die beiden Teilflächen auf; man muss bei $0$ aufteilen.`, r`$\frac14$ ist nur eine der beiden Teilflächen. Richtig ist $\frac12$.`, r`$1$ ist doppelt so viel; jede Teilfläche ist $\frac14$. Richtig ist $\frac12$.`],
+          s: [r`Schnittstellen $-1$, $0$, $1$.`, r`Jede Teilfläche: $\int_0^1(x-x^3)=\frac14$.`, r`Zusammen $\frac12$.`],
+          c: [near(I(x => Math.abs(x - x ** 3), -1, 1, 20000), 0.5, 1e-4)] },
+        { q: r`Wie gross ist die Fläche zwischen den Graphen von $x^2$ und $x^3$ über $[0,1]$?`,
+          a: [r`$\frac{1}{12}$`, r`$-\frac{1}{12}$`, r`$\frac{7}{12}$`, r`$\frac13$`],
+          f: [r`$\int(x^3-x^2)$ ist negativ, weil $x^2$ oben liegt; die Fläche ist der Betrag.`, r`$\frac13+\frac14$ addiert die Flächen; zwischen den Graphen wird subtrahiert.`, r`$\frac13$ ist nur die Fläche unter $x^2$. Richtig ist $\frac{1}{12}$.`],
+          s: [r`Auf $[0,1]$: $x^2\ge x^3$.`, r`$\int_0^1(x^2-x^3)=\frac13-\frac14$.`, r`$=\frac{1}{12}$.`],
+          c: [near(I(x => x * x - x ** 3, 0, 1), 1 / 12)] },
+
+        { q: r`Jemand schreibt: «Weil $\displaystyle\int_{-1}^1(x-x^3)\,dx=0$ ist, schliessen die Graphen von $x$ und $x^3$ keine Fläche ein.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Die zwei Teilflächen heben sich im Integral auf; die Fläche ist $\frac12$.`, r`Richtig.`, r`Falsch: Die Fläche ist $\frac14$.`, r`Falsch: Die Fläche ist $2$.`],
+          f: [r`Auf $[-1,0]$ liegt $x^3$ oben, auf $[0,1]$ liegt $x$ oben; man muss bei $0$ aufteilen.`, r`$\frac14$ ist nur eine der beiden Teilflächen. Richtig ist $\frac12$.`, r`$2$ ist viel zu gross; jede Teilfläche ist $\frac14$, zusammen $\frac12$.`],
+          s: [r`Schnittstellen $-1$, $0$, $1$.`, r`Zwei Teilflächen von je $\frac14$.`, r`Fläche $\frac12$.`],
+          c: [near(I(x => x - x ** 3, -1, 1), 0)] },
+        { q: r`Jemand schreibt: «Die Fläche zwischen $x^2$ und $x+2$ ist $\displaystyle\int_{-1}^{2}(x^2-x-2)\,dx=-4.5$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Oben minus unten ergibt $\int(x+2-x^2)=4.5$; eine Fläche ist positiv.`, r`Richtig.`, r`Falsch: Die Fläche ist $0$.`, r`Falsch: Die Fläche ist $9$.`],
+          f: [r`Die Reihenfolge ist vertauscht; $x+2$ liegt oben und kommt im Integral zuerst.`, r`Zwischen den Graphen liegt eine echte Fläche; sie ist nicht $0$.`, r`$9$ ist doppelt so viel wie die richtige Fläche; sie beträgt nur $4.5$.`],
+          s: [r`Oben: $x+2$.`, r`$\int_{-1}^2(x+2-x^2)\,dx$.`, r`$=4.5$.`],
+          c: [near(I(x => x * x - x - 2, -1, 2), -4.5)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Rotationskörper» ─────────────────────────
+    rk: {
+      goal: r`Du berechnest Volumen von Körpern, die durch Drehung eines Graphen um die $x$-Achse entstehen.`,
+      view: 'rot',
+      ks: [r`Die Volumenformel`, r`Zylinder und Kegel`, r`Paraboloid und Kugel`, r`Ringkörper zwischen zwei Graphen`, r`Typische Fehler bei Rotationskörpern`],
+      us: [r`Zusammenfassung «Rotationsvolumen»`, r`Übungen im Kapitel «Rotationskörper»`, r`Übungen im Kapitel «Rotationskörper»`, r`Zusammenfassung «Rotationsvolumen» (Ring)`, r`Übung «Finden Sie den Fehler» im Kapitel «Rotationskörper»`],
+      qs: [
+        { q: r`Mit welcher Formel berechnet man das Volumen, wenn der Graph von $f$ über $[a,b]$ um die $x$-Achse rotiert?`,
+          a: [r`$V=\pi\displaystyle\int_a^bf(x)^2\,dx$`, r`$V=\pi\displaystyle\int_a^bf(x)\,dx$`, r`$V=\displaystyle\int_a^b\pi f(x)\,dx$`, r`$V=2\pi\displaystyle\int_a^bf(x)\,dx$`],
+          f: [r`Jede Scheibe ist ein Zylinder mit Volumen $\pi r^2\cdot\Delta x$; der Radius $f(x)$ wird quadriert.`, r`Das ist dasselbe wie $\pi\int f$; es fehlt das Quadrat des Radius.`, r`$2\pi f$ ist der Umfang eines Kreises; für Scheiben braucht man die Kreisfläche $\pi f^2$.`],
+          s: [r`Scheibe: Kreis mit Radius $f(x)$, Dicke $\Delta x$.`, r`Volumen $\pi f(x)^2\Delta x$.`, r`Summe: $V=\pi\int_a^bf^2\,dx$.`],
+          c: [true] },
+        { q: r`Der Graph von $f(x)=2$ über $[0,3]$ rotiert um die $x$-Achse. Wie gross ist das Volumen?`,
+          a: [r`$12\pi$`, r`$6\pi$`, r`$4\pi$`, r`$36\pi$`],
+          f: [r`$\pi\int2\,dx=6\pi$ vergisst das Quadrat des Radius. Richtig ist $12\pi$.`, r`$4\pi$ ist nur die Kreisfläche; sie wird noch mit der Höhe $3$ multipliziert.`, r`$36\pi$ quadriert auch die Höhe; nur der Radius wird quadriert.`],
+          s: [r`Zylinder mit $r=2$, $h=3$.`, r`$\pi\int_0^34\,dx$.`, r`$=12\pi$.`],
+          c: [near(PI * I(() => 4, 0, 3), 12 * PI)] },
+
+        { q: r`Der Graph von $f(x)=x$ über $[0,3]$ rotiert um die $x$-Achse. Wie gross ist das Volumen?`,
+          a: [r`$9\pi$`, r`$4.5\pi$`, r`$27\pi$`, r`$3\pi$`],
+          f: [r`$\pi\int x\,dx=4.5\pi$ vergisst das Quadrat des Radius. Richtig ist $9\pi$.`, r`$27\pi$ vergisst den Faktor $\frac13$ aus $\int x^2=\frac{x^3}{3}$.`, r`$3\pi$ teilt zu viel; $\pi\int_0^3x^2\,dx=\pi\cdot9$. Richtig ist $9\pi$.`],
+          s: [r`$V=\pi\int_0^3x^2\,dx$.`, r`$=\pi\cdot\frac{27}{3}$.`, r`$=9\pi$ (Kegel mit $r=h=3$).`],
+          c: [near(PI * I(x => x * x, 0, 3), 9 * PI)] },
+        { q: r`Der Graph von $f(x)=\frac x2$ über $[0,4]$ rotiert um die $x$-Achse. Wie gross ist das Volumen?`,
+          a: [r`$\frac{16\pi}{3}$`, r`$4\pi$`, r`$\frac{64\pi}{3}$`, r`$8\pi$`],
+          f: [r`$\pi\int\frac x2\,dx=4\pi$ vergisst das Quadrat des Radius. Richtig ist $\frac{16\pi}{3}$.`, r`$\frac{64\pi}{3}$ vergisst, $\frac x2$ ganz zu quadrieren: $\left(\frac x2\right)^2=\frac{x^2}{4}$.`, r`$8\pi$ entsteht ohne den Faktor $\frac13$; ein Kegel ist ein Drittel des Zylinders.`],
+          s: [r`$V=\pi\int_0^4\frac{x^2}{4}\,dx$.`, r`$=\pi\cdot\frac{64}{12}$.`, r`$=\frac{16\pi}{3}$ (Kegel mit $r=2$, $h=4$).`],
+          c: [near(PI * I(x => x * x / 4, 0, 4), 16 * PI / 3)] },
+
+        { q: r`Der Graph von $f(x)=\sqrt x$ über $[0,4]$ rotiert um die $x$-Achse. Wie gross ist das Volumen?`,
+          a: [r`$8\pi$`, r`$\frac{16\pi}{3}$`, r`$16\pi$`, r`$4\pi$`],
+          f: [r`$\pi\int\sqrt x\,dx=\frac{16\pi}{3}$ vergisst das Quadrat des Radius.`, r`$16\pi$ vergisst den Faktor $\frac12$ aus $\int x=\frac{x^2}{2}$.`, r`$4\pi$ teilt zu viel; $\pi\int_0^4x\,dx=\pi\cdot8$. Richtig ist $8\pi$.`],
+          s: [r`$f^2=x$.`, r`$V=\pi\int_0^4x\,dx=\pi\cdot\frac{16}{2}$.`, r`$=8\pi$.`],
+          c: [near(PI * I(x => x, 0, 4), 8 * PI)] },
+        { q: r`Der Graph von $f(x)=\sqrt{9-x^2}$ über $[-3,3]$ rotiert um die $x$-Achse. Wie gross ist das Volumen?`,
+          a: [r`$36\pi$`, r`$18\pi$`, r`$108\pi$`, r`$12\pi$`],
+          f: [r`$18\pi$ ist nur die Hälfte (Halbkugel, von $0$ bis $3$). Richtig ist $36\pi$.`, r`$108\pi$ vergisst den Faktor $\frac13$ bei $\int x^2$. Richtig ist $36\pi$.`, r`$12\pi$ rechnet $\frac{4}{3}\pi\cdot9$; der Radius kommt in der dritten Potenz vor.`],
+          s: [r`$f^2=9-x^2$.`, r`$\pi\int_{-3}^3(9-x^2)\,dx=\pi(54-18)$.`, r`$=36\pi=\frac43\pi\cdot3^3$.`],
+          c: [near(PI * I(x => 9 - x * x, -3, 3), 36 * PI)] },
+
+        { q: r`Die Fläche zwischen $f(x)=2$ und $g(x)=1$ über $[0,5]$ rotiert um die $x$-Achse. Wie gross ist das Volumen des Ringkörpers?`,
+          a: [r`$15\pi$`, r`$5\pi$`, r`$20\pi$`, r`$25\pi$`],
+          f: [r`$\pi\int(2-1)^2=5\pi$ quadriert die Differenz; richtig ist die Differenz der Quadrate.`, r`$20\pi$ ist der volle Zylinder; der innere Hohlraum ($5\pi$) muss abgezogen werden.`, r`$25\pi$ hat keinen Bezug; $\pi\int(4-1)\,dx=3\pi\cdot5$. Richtig ist $15\pi$.`],
+          s: [r`$V=\pi\int_0^5(f^2-g^2)\,dx$.`, r`$\pi\int_0^5(4-1)\,dx$.`, r`$=15\pi$.`],
+          c: [near(PI * I(() => 3, 0, 5), 15 * PI)] },
+        { q: r`Die Fläche zwischen $f(x)=x$ und $g(x)=x^2$ über $[0,1]$ rotiert um die $x$-Achse. Wie gross ist das Volumen?`,
+          a: [r`$\frac{2\pi}{15}$`, r`$\frac{\pi}{30}$`, r`$\frac{\pi}{3}$`, r`$\frac{\pi}{5}$`],
+          f: [r`$\pi\int(x-x^2)^2$ quadriert die Differenz; richtig ist die Differenz der Quadrate.`, r`$\frac\pi3$ ist der Kegel aus $f$ allein; der Hohlraum aus $g$ muss abgezogen werden.`, r`$\frac\pi5$ ist der Hohlraum aus $g$ allein; gesucht ist der Körper dazwischen.`],
+          s: [r`$V=\pi\int_0^1(x^2-x^4)\,dx$.`, r`$=\pi\left(\frac13-\frac15\right)$.`, r`$=\frac{2\pi}{15}$.`],
+          c: [near(PI * I(x => x * x - x ** 4, 0, 1), 2 * PI / 15) && near(PI * I(x => (x - x * x) ** 2, 0, 1), PI / 30)] },
+
+        { q: r`Jemand schreibt: «Das Volumen zwischen $x$ und $x^2$ über $[0,1]$ ist $\pi\displaystyle\int_0^1\left(x-x^2\right)^2dx=\frac{\pi}{30}$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Man rechnet mit der Differenz der Quadrate: $\pi\int(x^2-x^4)=\frac{2\pi}{15}$.`, r`Richtig.`, r`Falsch: Das Volumen ist $\frac\pi3$.`, r`Falsch: Das Volumen ist $\frac\pi6$.`],
+          f: [r`Jede Scheibe ist ein Ring mit Fläche $\pi(R^2-r^2)$, nicht $\pi(R-r)^2$.`, r`$\frac\pi3$ ist der volle Kegel ohne den Hohlraum; dieser muss noch abgezogen werden.`, r`$\frac\pi6$ hat keinen Bezug; die Ringfläche ist $\pi(x^2-x^4)$.`],
+          s: [r`Ring: $\pi(R^2-r^2)$.`, r`$\pi\int_0^1(x^2-x^4)\,dx$.`, r`$=\frac{2\pi}{15}$.`],
+          c: [near(PI * I(x => x * x - x ** 4, 0, 1), 2 * PI / 15)] },
+        { q: r`Jemand schreibt: «Das Rotationsvolumen ist $V=\pi\displaystyle\int_a^bf(x)\,dx$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Der Radius wird quadriert: $V=\pi\int_a^bf(x)^2\,dx$.`, r`Richtig.`, r`Falsch: $V=2\pi\int_a^bf(x)\,dx$.`, r`Falsch: $V=\pi\int_a^bf(x)^3\,dx$.`],
+          f: [r`Jede Scheibe hat die Fläche $\pi r^2$; ohne Quadrat stimmen nicht einmal die Einheiten.`, r`$2\pi f$ ist ein Umfang; für Scheiben braucht man die Fläche $\pi f^2$.`, r`Die dritte Potenz stimmt nicht; die Scheibe hat die Fläche $\pi f^2$ und die Dicke $dx$.`],
+          s: [r`Scheibenfläche: $\pi f(x)^2$.`, r`Dicke: $dx$.`, r`$V=\pi\int f^2\,dx$.`],
+          c: [true] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Partielle Integration» ─────────────────────────
+    pi: {
+      goal: r`Du integrierst Produkte mit der partiellen Integration und wählst die Faktoren geschickt.`,
+      view: 'pi',
+      ks: [r`Formel der partiellen Integration`, r`Faktoren geschickt wählen`, r`Produkte mit $e^x$ und $\cos x$`, r`$\int\ln x\,dx$ und bestimmte Integrale`, r`Typische Fehler bei der partiellen Integration`],
+      us: [r`Zusammenfassung «Partielle Integration»`, r`Zusammenfassung «Partielle Integration» (Wahl von $v$)`, r`Übungen im Kapitel «Partielle Integration»`, r`Übungen im Kapitel «Partielle Integration»`, r`Übung «Finden Sie den Fehler» im Kapitel «Partielle Integration»`],
+      qs: [
+        { q: r`Wie lautet die Formel der partiellen Integration?`,
+          a: [r`$\int u'v\,dx=uv-\int uv'\,dx$`, r`$\int u'v\,dx=uv+\int uv'\,dx$`, r`$\int u'v\,dx=u'v'$`, r`$\int u'v\,dx=\int u'\,dx\cdot\int v\,dx$`],
+          f: [r`Aus $(uv)'=u'v+uv'$ folgt $u'v=(uv)'-uv'$; der zweite Term wird abgezogen.`, r`Ableitungen allein ergeben keine Stammfunktion. Richtig ist $\int u'v\,dx=uv-\int uv'\,dx$.`, r`Ein Integral eines Produkts ist nicht das Produkt der Integrale.`],
+          s: [r`$(uv)'=u'v+uv'$.`, r`Integrieren: $uv=\int u'v+\int uv'$.`, r`$\int u'v=uv-\int uv'$.`],
+          c: [true] },
+        { q: r`Aus welcher Ableitungsregel folgt die partielle Integration?`,
+          a: [r`aus der Produktregel`, r`aus der Kettenregel`, r`aus der Quotientenregel`, r`aus der Potenzregel`],
+          f: [r`Aus der Kettenregel folgt die Substitution. Richtig: aus der Produktregel.`, r`Die Quotientenregel führt nicht auf eine eigene Integrationsregel.`, r`Aus der Potenzregel folgt nur die Stammfunktion von $x^r$. Richtig: aus der Produktregel.`],
+          s: [r`$(uv)'=u'v+uv'$: Produktregel.`, r`Integrieren und umstellen.`, r`Partielle Integration.`],
+          c: [true] },
+
+        { q: r`Bei $\displaystyle\int x\,e^x\,dx$: Welche Wahl ist geschickt?`,
+          a: [r`$v=x$, $u'=e^x$`, r`$v=e^x$, $u'=x$`, r`$v=x\,e^x$, $u'=1$`, r`Man braucht keine partielle Integration.`],
+          f: [r`Mit $u'=x$ wird $u=\frac{x^2}{2}$; das neue Integral $\int\frac{x^2}{2}e^x$ ist schwieriger.`, r`Mit $v=xe^x$ ändert sich nichts; das Integral bleibt gleich schwer.`, r`$x\,e^x$ hat keine Stammfunktion aus der Tabelle; man braucht eine Regel.`],
+          s: [r`$v=x$: $v'=1$ wird einfacher.`, r`$u'=e^x$: $u=e^x$ bleibt einfach.`, r`Neues Integral $\int e^x$: leicht.`],
+          c: [true] },
+        { q: r`Bei $\displaystyle\int x\ln x\,dx$: Welche Wahl ist geschickt?`,
+          a: [r`$v=\ln x$, $u'=x$`, r`$v=x$, $u'=\ln x$`, r`$v=x\ln x$, $u'=1$`, r`Man braucht keine partielle Integration.`],
+          f: [r`Mit $u'=\ln x$ braucht man schon eine Stammfunktion von $\ln x$; das macht es schwieriger.`, r`Mit $v=x\ln x$ ändert sich nichts Wesentliches. Richtig ist $v=\ln x$, $u'=x$.`, r`$x\ln x$ hat keine Stammfunktion aus der Tabelle; man braucht eine Regel.`],
+          s: [r`$v=\ln x$: $v'=\frac1x$ wird einfacher.`, r`$u'=x$: $u=\frac{x^2}{2}$.`, r`Neues Integral $\int\frac x2\,dx$: leicht.`],
+          c: [true] },
+
+        { q: r`Bestimme $\displaystyle\int x\,e^x\,dx$.`,
+          a: [r`$(x-1)e^x+C$`, r`$\frac{x^2}{2}e^x+C$`, r`$x\,e^x+C$`, r`$(x+1)e^x+C$`],
+          f: [r`Man darf die Faktoren nicht einzeln integrieren; die Ableitung davon ist nicht $xe^x$.`, r`$(xe^x)'=e^x+xe^x$; es bleibt ein $e^x$ zu viel. Richtig ist $(x-1)e^x+C$.`, r`$((x+1)e^x)'=(x+2)e^x$; das Vorzeichen ist falsch. Richtig ist $(x-1)e^x+C$.`],
+          s: [r`$\int xe^x=xe^x-\int1\cdot e^x$.`, r`$=xe^x-e^x+C$.`, r`$=(x-1)e^x+C$.`],
+          c: [isF(x => (x - 1) * exp(x), x => x * exp(x))] },
+        { q: r`Bestimme $\displaystyle\int x\cos x\,dx$.`,
+          a: [r`$x\sin x+\cos x+C$`, r`$x\sin x-\cos x+C$`, r`$\frac{x^2}{2}\sin x+C$`, r`$-x\sin x+\cos x+C$`],
+          f: [r`$(x\sin x-\cos x)'=2\sin x+x\cos x$; das Vorzeichen bei $\cos x$ stimmt nicht.`, r`Man integriert nicht jeden Faktor einzeln; ableiten ergibt nicht $x\cos x$.`, r`$(-x\sin x)'=-\sin x-x\cos x$; das Vorzeichen bei $x\sin x$ stimmt nicht.`],
+          s: [r`$v=x$, $u'=\cos x$, $u=\sin x$.`, r`$x\sin x-\int\sin x\,dx$.`, r`$=x\sin x+\cos x+C$.`],
+          c: [isF(x => x * sin(x) + cos(x), x => x * cos(x))] },
+
+        { q: r`Bestimme $\displaystyle\int\ln x\,dx$ (Tipp: $\ln x=1\cdot\ln x$).`,
+          a: [r`$x\ln x-x+C$`, r`$\frac1x+C$`, r`$x\ln x+C$`, r`$\frac{(\ln x)^2}{2}+C$`],
+          f: [r`$\frac1x$ ist die Ableitung von $\ln x$, keine Stammfunktion.`, r`$(x\ln x)'=\ln x+1$; es bleibt eine $1$ zu viel. Richtig ist $x\ln x-x+C$.`, r`$\left(\frac{(\ln x)^2}{2}\right)'=\frac{\ln x}{x}$; das ist nicht $\ln x$.`],
+          s: [r`$u'=1$, $v=\ln x$: $u=x$, $v'=\frac1x$.`, r`$x\ln x-\int x\cdot\frac1x\,dx$.`, r`$=x\ln x-x+C$.`],
+          c: [isF(x => x * log(x) - x, log)] },
+        { q: r`Berechne $\displaystyle\int_0^1x\,e^x\,dx$.`,
+          a: [r`$1$`, r`$e$`, r`$e-1$`, r`$0$`],
+          f: [r`$e$ entsteht, wenn man $1$ in $x\,e^x$ einsetzt; man braucht die Stammfunktion $(x-1)e^x$.`, r`$e-1=\int_0^1e^x\,dx$; dabei fehlt der Faktor $x$ im Integranden.`, r`$0=F(1)$ allein; $F(0)=-1$ muss noch abgezogen werden. Richtig ist $1$.`],
+          s: [r`$F(x)=(x-1)e^x$.`, r`$F(1)-F(0)=0-(-1)$.`, r`$=1$.`],
+          c: [near(I(x => x * exp(x), 0, 1), 1)] },
+
+        { q: r`Jemand schreibt: «$\displaystyle\int x\,e^x\,dx=\frac{x^2}{2}\cdot e^x+C$, denn man integriert jeden Faktor einzeln.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Für Produkte braucht man die partielle Integration; richtig ist $(x-1)e^x+C$.`, r`Richtig.`, r`Falsch: $x\,e^x+C$.`, r`Falsch: $(x+1)e^x+C$.`],
+          f: [r`Ableiten ergibt $xe^x+\frac{x^2}{2}e^x$; das ist nicht der Integrand.`, r`$(xe^x)'=e^x+xe^x$; es bleibt ein $e^x$ zu viel. Richtig ist $(x-1)e^x+C$.`, r`$((x+1)e^x)'=(x+2)e^x$; das Vorzeichen ist falsch. Richtig ist $(x-1)e^x+C$.`],
+          s: [r`$\int xe^x=xe^x-\int e^x$.`, r`$=xe^x-e^x+C$.`, r`Probe: $((x-1)e^x)'=xe^x$.`],
+          c: [!isF(x => x * x / 2 * exp(x), x => x * exp(x))] },
+        { q: r`Jemand schreibt: «$\displaystyle\int u'v\,dx=uv+\int uv'\,dx$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Das zweite Integral wird abgezogen: $uv-\int uv'\,dx$.`, r`Richtig.`, r`Falsch: $\int u'v=uv$.`, r`Falsch: $\int u'v=u'v'$.`],
+          f: [r`Aus $(uv)'=u'v+uv'$ folgt $u'v=(uv)'-uv'$; der zweite Term wird also abgezogen.`, r`$uv$ allein vergisst den Korrekturterm $-\int uv'$ der Formel.`, r`Ableitungen allein ergeben keine Stammfunktion. Richtig ist $\int u'v\,dx=uv-\int uv'\,dx$.`],
+          s: [r`Produktregel umstellen: $u'v=(uv)'-uv'$.`, r`Integrieren.`, r`$\int u'v=uv-\int uv'$.`],
+          c: [true] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Substitution» ─────────────────────────
+    su: {
+      goal: r`Du integrierst Verkettungen mit der Substitution und passt bei bestimmten Integralen die Grenzen an.`,
+      view: 'sub',
+      ks: [r`Innere Funktion erkennen`, r`Substitution durchführen`, r`Grenzen mitsubstituieren`, r`Spezialfall $\frac{g'}{g}$`, r`Typische Fehler bei der Substitution`],
+      us: [r`Zusammenfassung «Substitution»`, r`Zusammenfassung «Substitution» ($u=g(x)$, $du=g'(x)\,dx$)`, r`Zusammenfassung «Substitution» (bestimmte Integrale)`, r`Zusammenfassung «Substitution» (Spezialfall)`, r`Übung «Finden Sie den Fehler» im Kapitel «Substitution»`],
+      qs: [
+        { q: r`Welche Substitution ist bei $\displaystyle\int2x\,(x^2+1)^3\,dx$ geschickt?`,
+          a: [r`$u=x^2+1$`, r`$u=2x$`, r`$u=(x^2+1)^3$`, r`$u=x$`],
+          f: [r`$2x$ ist die Ableitung der inneren Funktion; sie verschwindet mit $du$.`, r`Mit $u=(x^2+1)^3$ bleibt kein einfaches Integral übrig. Richtig ist $u=x^2+1$.`, r`$u=x$ ändert nichts am Integral; man ersetzt die innere Funktion.`],
+          s: [r`Innere Funktion: $x^2+1$.`, r`$du=2x\,dx$ steht im Integral.`, r`$u=x^2+1$.`],
+          c: [true] },
+        { q: r`Welche Substitution ist bei $\displaystyle\int\cos x\,e^{\sin x}\,dx$ geschickt?`,
+          a: [r`$u=\sin x$`, r`$u=\cos x$`, r`$u=e^{\sin x}$`, r`$u=x$`],
+          f: [r`$\cos x$ ist die Ableitung der inneren Funktion; sie verschwindet mit $du$.`, r`Mit $u=e^{\sin x}$ geht es auch, aber die innere Funktion $\sin x$ ist der natürliche Ansatz.`, r`$u=x$ ändert nichts am Integral; man ersetzt die innere Funktion.`],
+          s: [r`Innere Funktion: $\sin x$.`, r`$du=\cos x\,dx$ steht im Integral.`, r`$u=\sin x$.`],
+          c: [true] },
+
+        { q: r`Bestimme $\displaystyle\int2x\,(x^2+1)^3\,dx$.`,
+          a: [r`$\frac{(x^2+1)^4}{4}+C$`, r`$\frac{(x^2+1)^4}{8}+C$`, r`$x^2\cdot\frac{(x^2+1)^4}{4}+C$`, r`$6x(x^2+1)^2+C$`],
+          f: [r`$\frac18$ ist zu klein; der Faktor $2x$ ist schon als $du$ vorhanden.`, r`$x^2$ ist nicht nötig; $2x\,dx$ wird zu $du$. Richtig ist $\frac{(x^2+1)^4}{4}+C$.`, r`$6x(x^2+1)^2$ ist eine Ableitung, keine Stammfunktion. Richtig ist $\frac{(x^2+1)^4}{4}+C$.`],
+          s: [r`$u=x^2+1$, $du=2x\,dx$.`, r`$\int u^3\,du=\frac{u^4}{4}$.`, r`$\frac{(x^2+1)^4}{4}+C$.`],
+          c: [isF(x => (x * x + 1) ** 4 / 4, x => 2 * x * (x * x + 1) ** 3)] },
+        { q: r`Bestimme $\displaystyle\int\cos x\,e^{\sin x}\,dx$.`,
+          a: [r`$e^{\sin x}+C$`, r`$\sin x\,e^{\sin x}+C$`, r`$e^{\cos x}+C$`, r`$-e^{\sin x}+C$`],
+          f: [r`Ableiten ergibt $\cos x\,e^{\sin x}+\sin x\cos x\,e^{\sin x}$; das ist zu viel.`, r`$(e^{\cos x})'=-\sin x\,e^{\cos x}$; das passt nicht. Richtig ist $e^{\sin x}+C$.`, r`$(-e^{\sin x})'=-\cos x\,e^{\sin x}$; das Vorzeichen stimmt nicht.`],
+          s: [r`$u=\sin x$, $du=\cos x\,dx$.`, r`$\int e^u\,du=e^u$.`, r`$e^{\sin x}+C$.`],
+          c: [isF(x => exp(sin(x)), x => cos(x) * exp(sin(x)))] },
+
+        { q: r`Berechne $\displaystyle\int_0^2x\,e^{x^2}\,dx$.`,
+          a: [r`$\frac12(e^4-1)\approx26.80$`, r`$\frac12(e^2-1)\approx3.19$`, r`$e^4-1\approx53.60$`, r`$\frac12e^4\approx27.30$`],
+          f: [r`Mit $u=x^2$ laufen die Grenzen von $0$ bis $4$, nicht bis $2$.`, r`Der Faktor $\frac12$ aus $du=2x\,dx$ fehlt. Richtig ist $\frac12(e^4-1)\approx26.80$.`, r`Die untere Grenze $u=0$ ergibt $e^0=1$; sie muss abgezogen werden.`],
+          s: [r`$u=x^2$, $du=2x\,dx$; Grenzen $0$ und $4$.`, r`$\frac12\int_0^4e^u\,du$.`, r`$=\frac12(e^4-1)\approx26.80$.`],
+          c: [near(I(x => x * exp(x * x), 0, 2, 20000), (exp(4) - 1) / 2, 1e-3)] },
+        { q: r`Berechne $\displaystyle\int_0^12x\,(x^2+1)^3\,dx$.`,
+          a: [r`$\frac{15}{4}$`, r`$\frac14$`, r`$4$`, r`$\frac{15}{8}$`],
+          f: [r`$\left[\frac{u^4}{4}\right]_0^1$ verwendet die alten Grenzen; mit $u=x^2+1$ laufen sie von $1$ bis $2$.`, r`$4=\frac{2^4}{4}$ vergisst, den Wert an der unteren Grenze $u=1$ abzuziehen.`, r`$\frac{15}{8}$ teilt zu viel; der Faktor $2x$ ist schon $du$.`],
+          s: [r`$u=x^2+1$; Grenzen $1$ und $2$.`, r`$\left[\frac{u^4}{4}\right]_1^2=\frac{16-1}{4}$.`, r`$=\frac{15}{4}$.`],
+          c: [near(I(x => 2 * x * (x * x + 1) ** 3, 0, 1), 15 / 4)] },
+
+        { q: r`Bestimme $\displaystyle\int\frac{2x}{x^2+1}\,dx$.`,
+          a: [r`$\ln(x^2+1)+C$`, r`$\frac{1}{x^2+1}+C$`, r`$2x\ln(x^2+1)+C$`, r`$\ln(2x)+C$`],
+          f: [r`$\left(\frac1{x^2+1}\right)'=-\frac{2x}{(x^2+1)^2}$; das passt nicht.`, r`Der Faktor $2x$ ist schon die Ableitung des Nenners; er bleibt nicht stehen.`, r`Im Logarithmus steht der Nenner $x^2+1$, nicht der Zähler. Richtig ist $\ln(x^2+1)+C$.`],
+          s: [r`Zähler $=$ Ableitung des Nenners.`, r`$\int\frac{g'}{g}=\ln|g|$.`, r`$\ln(x^2+1)+C$.`],
+          c: [isF(x => log(x * x + 1), x => 2 * x / (x * x + 1))] },
+        { q: r`Bestimme $\displaystyle\int\frac{3x^2}{x^3+5}\,dx$ für $x>0$.`,
+          a: [r`$\ln(x^3+5)+C$`, r`$\ln(3x^2)+C$`, r`$\frac{1}{x^3+5}+C$`, r`$3x^2\ln(x^3+5)+C$`],
+          f: [r`Im Logarithmus steht der Nenner $x^3+5$, nicht der Zähler. Richtig ist $\ln(x^3+5)+C$.`, r`$\left(\frac1{x^3+5}\right)'=-\frac{3x^2}{(x^3+5)^2}$; das passt nicht.`, r`Der Faktor $3x^2$ ist schon die Ableitung des Nenners; er bleibt nicht stehen.`],
+          s: [r`$(x^3+5)'=3x^2$.`, r`$\int\frac{g'}{g}=\ln|g|$.`, r`$\ln(x^3+5)+C$.`],
+          c: [isF(x => log(x ** 3 + 5), x => 3 * x * x / (x ** 3 + 5))] },
+
+        { q: r`Jemand rechnet: «$\displaystyle\int_0^2x\,e^{x^2}dx$: mit $u=x^2$ wird daraus $\frac12\int_0^2e^u\,du=\frac12\left(e^2-1\right)$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Die Grenzen müssen mitsubstituiert werden: $u$ läuft von $0$ bis $4$.`, r`Richtig.`, r`Falsch: Der Faktor $\frac12$ gehört nicht dazu.`, r`Falsch: Das Ergebnis ist $e^4$.`],
+          f: [r`Die alten Grenzen gehören zu $x$; für $u=x^2$ wird $x=2$ zu $u=4$.`, r`Der Faktor $\frac12$ stimmt: $x\,dx=\frac12du$; der Fehler liegt bei den Grenzen.`, r`Die untere Grenze $u=0$ liefert $e^0=1$; sie muss abgezogen werden.`],
+          s: [r`$x=0\Rightarrow u=0$; $x=2\Rightarrow u=4$.`, r`$\frac12\int_0^4e^u\,du$.`, r`$=\frac12(e^4-1)$.`],
+          c: [near(I(x => x * exp(x * x), 0, 2, 20000), (exp(4) - 1) / 2, 1e-3)] },
+        { q: r`Jemand schreibt: «$\displaystyle\int e^{x^2}\,dx=\frac{e^{x^2}}{2x}+C$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Ableiten ergibt nicht $e^{x^2}$; ohne den Faktor $2x$ geht die Substitution nicht.`, r`Richtig.`, r`Falsch: $\int e^{x^2}\,dx=e^{x^2}+C$.`, r`Falsch: $\int e^{x^2}\,dx=2x\,e^{x^2}+C$.`],
+          f: [r`Durch die innere Ableitung zu teilen funktioniert nur, wenn sie konstant ist.`, r`$(e^{x^2})'=2xe^{x^2}$; das ist nicht $e^{x^2}$, denn der Faktor $2x$ stört.`, r`$2xe^{x^2}$ ist die Ableitung von $e^{x^2}$, keine Stammfunktion.`],
+          s: [r`Substitution braucht $g'(x)$ im Integranden.`, r`Bei $e^{x^2}$ fehlt der Faktor $2x$.`, r`Diese Stammfunktion lässt sich nicht elementar angeben.`],
+          c: [!isF(x => exp(x * x) / (2 * x), x => exp(x * x), [0.6, 1.1, 1.4])] }
+      ]
+    }
+  };
+})();

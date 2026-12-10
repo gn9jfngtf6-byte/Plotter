@@ -10,7 +10,7 @@
 const ALG_MODES = [['expand', 'Ausmultiplizieren'], ['bbin1', 'Beweis der ersten binomischen Formel'], ['bbin2', 'Beweis der zweiten binomischen Formel'], ['bbin3', 'Beweis der dritten binomischen Formel'], ['factor', 'Faktorisieren'], ['complete', 'Quadratische Ergänzung'], ['bqe', 'Beweis der quadratischen Ergänzung und der Lösungsformel'], ['binom', 'Binomischer Lehrsatz'], ['pow', 'Potenzen und Wurzeln'], ['log', 'Logarithmen'], ['frac', 'Bruchterme'], ['eq', 'Gleichungen'], ['sys', 'Gleichungssysteme']];
 const ALG_MORE_MODES = ['pow', 'root', 'log', 'frac', 'eq', 'sys'];   // Darstellungen aus 35_alg_more.js
 const ALG_HINTS = {
-  binom: 'Gib eine Potenz mit einer Summe aus zwei Gliedern ein, z. B. (a + b)^5 oder (2x − 3)^6.',
+  binom: 'Gib eine Potenz mit einer Summe aus zwei oder drei Gliedern ein, z. B. (a + b)^5, (2x − 3)^6 oder (a + b + c)^3.',
   pow: 'Potenzen mit ^ schreiben, z. B. (a^2·b)^3 / (a·b^2), 2^3·2^4 oder x^-2. Auch Wurzeln und gebrochene Hochzahlen: sqrt(12), root(3, x), 8^(2/3), x^(3/2).',
   eq: 'Gleichungen mit = schreiben, z. B. 3x+2 = x+8, x^2-5x+6 = 0, 1/x + 1/(x+1) = 1, √(x+2) = x oder 2^x = 20.',
   log: 'Logarithmen mit log_2(8), log(100) oder ln(x). Auch Gleichungen wie 2^x = 20 oder log_2(x+1) = 3.',
@@ -22,7 +22,8 @@ const ALG_HEAD = {
   expand: 'Wähle links ein Beispiel oder tippe ein Produkt ein: Das {{Rechteck|fig}} hat die Klammern als Seiten, jedes Teilprodukt ist eine Teilfläche. Darunter steht die {{Ergebniszeile|cap}}.',
   factor: 'Wähle links ein Beispiel oder tippe eine Summe ein: Ihre Glieder werden als Teilflächen zu einem {{Rechteck|fig}} gelegt, dessen Seiten die Faktoren sind. Darunter steht die {{Ergebniszeile|cap}}.',
   complete: 'Wähle links ein Beispiel oder tippe einen quadratischen Term ein: Das {{Flächenbild|fig}} zeigt, welches Quadrat fehlt, damit ein vollständiges Quadrat entsteht. Darunter steht die {{Ergebniszeile|cap}}.',
-  binom: 'Klicke im {{Zahlendreieck|fig}} auf eine Zeile: Die {{markierte Zeile|row}} liefert die Vorzahlen von (a + b)ⁿ. Darunter steht die {{Ergebniszeile|cap}}.',
+  binom_tri: 'Klicke oben auf eine {{Schicht|fig}} der Pascal-Pyramide: Das {{grosse Dreieck|lay}} zeigt die Vorzahlen von (a + b + c)ⁿ, das {{Feld n|gen}} den allgemeinen Fall. Darunter steht die {{Ergebniszeile|cap}}.',
+  binom: 'Klicke im {{Zahlendreieck|fig}} auf eine Zeile: Die {{markierte Zeile|row}} liefert die Vorzahlen von (a + b)ⁿ, die {{Zeile n|gen}} zeigt sie allgemein als Binomialkoeffizienten. Darunter steht die {{Ergebniszeile|cap}}.',
   pow: 'Wähle links ein Beispiel oder tippe einen Term mit Potenzen oder Wurzeln ein: Die {{Bausteine|fig}} zeigen jede Potenz als Reihe gleicher Faktoren. Darunter steht die {{Ergebniszeile|cap}}.',
   pow_neg: 'Das {{Potenzschema|fig}} zeigt oben Potenzen und unten ihre Hochzahlen. Ein Schritt nach links teilt oben durch die Basis und zieht unten 1 ab. Überlege, welche Zahl beim Fragezeichen steht, und decke sie dann auf (Klick ins Bild oder Knopf links). Die {{Rechnung zum neuen Schritt|calc}} hat dieselbe Farbe wie der Schritt im Schema. Was bedeuten die Hochzahl 0 und negative Hochzahlen?',
   pow_rat: 'Im {{Potenzschema|fig}} wächst die Hochzahl unten in gleichen Teilschritten. Bekannt sind nur die Potenzen mit ganzer Hochzahl: Ein ganzer Schritt bedeutet «mal Basis». Jeder Teilschritt multipliziert mit demselben unbekannten Faktor x. Decke Schritt für Schritt auf (Klick ins Bild oder Knopf links). Die {{Rechnung zum neuen Schritt|calc}} hat dieselbe Farbe wie der Schritt im Schema. Was bedeutet darum eine gebrochene Hochzahl?',
@@ -59,6 +60,7 @@ function algApply(s) {
       if (s.opt.method === 'add' || s.opt.method === 'sub' || s.opt.method === 'eq' || s.opt.method === 'gauss') d.opt.method = s.opt.method;
       const e = Number(s.opt.explode); if (isFinite(e)) d.opt.explode = Math.max(0, Math.min(1, e));
       if (s.opt.card === false) d.opt.card = false;
+      if (s.opt.bk === 'bin') d.opt.bk = 'bin';
       // Potenzschema (Ansicht «Potenzen und Wurzeln»): Darstellung, Basis, Nenner des Teilschritts, aufgedeckte Schritte
       if (s.opt.pv === 'neg' || s.opt.pv === 'rat' || s.opt.pv === 'log') d.opt.pv = s.opt.pv;
       if (ALG_LAWS.indexOf(s.opt.pl) >= 0) { d.opt.pl = s.opt.pl; ['pi', 'pj'].forEach(q => { const x = Math.round(Number(s.opt[q])); if (x >= 1 && x <= 6) d.opt[q] = x; }); }   // Beispiel zu einer Logarithmusregel
@@ -92,7 +94,7 @@ function algAutoMode() {
 
 // ── Ansicht und Beispiele ────────────────────────────────────────────
 const ALG_POLY = ['expand', 'factor', 'complete', 'binom'];             // Ansichten, zwischen denen dieselbe Aufgabe sinnvoll bleiben kann
-const ALG_OPT0 = () => ({ tiles: false, style: 'area', explode: 0, method: 'add', card: true, pv: 'blocks', pb: 2, pn: 2, pk: 0 });
+const ALG_OPT0 = () => ({ tiles: false, style: 'area', explode: 0, method: 'add', card: true, pv: 'blocks', pb: 2, pn: 2, pk: 0, bk: 'num' });   // bk: Vorzahlen im binomischen Lehrsatz als Zahlen oder Binomialkoeffizienten
 // Potenzschema statt Bausteine? (Ansicht «Potenzen und Wurzeln», 35_alg_more.js processSchema)
 // Entdeckungsansicht im Potenzschema: 'neg' | 'rat' (Potenzen und Wurzeln), 'log' (Logarithmus), sonst ''
 const algSchemaKind = () => (ALG.mode === 'pow' ? (ALG.opt.pv === 'neg' || ALG.opt.pv === 'rat' ? ALG.opt.pv : '') : ALG.mode === 'log' && ALG.opt.pv === 'log' ? 'log' : '');
@@ -212,11 +214,13 @@ function algBuildUI() {
       r2.appendChild(ui.pb); r2.appendChild(Object.assign(algEl('span', 'act-hint', 'ganze Zahl von 2 bis 10'), { style: 'margin:0;' })); r2._sync = () => { if (document.activeElement !== ui.pb) ui.pb.setPlain(String(ALG.opt.pb || 2)); };
       const r3 = row('alg-pn-row', 'Teilschritt der Hochzahl');
       ui.pn = sel(r3, [[2, '1/2 (Quadratwurzel)'], [3, '1/3 (dritte Wurzel)'], [4, '1/4 (vierte Wurzel)']], () => ALG.opt.pn || 2, v => { ALG.opt.pn = Number(v); });
+      const r6 = row('alg-bk-row', 'Vorzahlen');                              // binomischer Lehrsatz: Vorzahlen als Zahlen oder als Binomialkoeffizienten
+      ui.bk = sel(r6, [['num', 'als Zahlen'], ['bin', 'als Binomialkoeffizienten']], () => (ALG.opt.bk === 'bin' ? 'bin' : 'num'), v => { ALG.opt.bk = v === 'bin' ? 'bin' : 'num'; });
       const r4 = row('alg-pk-row', ''); r4.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
       const mk = (txt, fn) => { const bt = algEl('button', null, txt); bt.type = 'button'; bt.style.cssText = 'flex:1 1 auto;min-width:0;white-space:normal;'; bt.addEventListener('click', fn); r4.appendChild(bt); return bt; };
       ui.pkNext = mk('Nächsten Schritt aufdecken', () => algSchemaStep(1)); ui.pkBack = mk('Alles wieder verdecken', () => algSchemaStep(0));
-      [r4, r3, r2, r5, r0, r1].forEach(r => box.insertBefore(r, box.firstChild));        // Reihenfolge: Darstellung, Basis, Teilschritt, Knöpfe
-      ui.schemaRows = [r1, r0, r5, r2, r3, r4];
+      [r4, r3, r2, r5, r0, r1, r6].forEach(r => box.insertBefore(r, box.firstChild));        // Reihenfolge: Darstellung, Basis, Teilschritt, Knöpfe
+      ui.schemaRows = [r1, r0, r5, r2, r3, r4, r6];
     } }
   // Export
   const bj = $alg('alg-jpeg'); if (bj) bj.addEventListener('click', () => { if (typeof exportJPEG === 'function') exportJPEG(); });
@@ -247,7 +251,7 @@ function algRefresh(setInput) {
   }
   // Ansicht, Überschrift über dem Bild, Idee des Bildes, Beispiele dieser Ansicht
   if (ui.sel.value !== ALG.mode) ui.sel.value = ALG.mode;
-  if (typeof envHint === 'function') envHint('alg', (algSchemaOn() ? ALG_HEAD[algLogLaw() ? 'log_law' : ALG.mode + '_' + algSchemaKind()] : ALG_HEAD[ALG.mode]) || '', () => ALG.hlS);
+  if (typeof envHint === 'function') envHint('alg', (algSchemaOn() ? ALG_HEAD[algLogLaw() ? 'log_law' : ALG.mode + '_' + algSchemaKind()] : ALG_HEAD[ALG.mode === 'binom' && res && res.tri ? 'binom_tri' : ALG.mode]) || '', () => ALG.hlS);
   { const ds = $alg('alg-desc'), tx = (typeof AlgLearn !== 'undefined' && AlgLearn.INTRO && AlgLearn.INTRO[ALG.mode]) || ''; if (ds && ds.textContent !== tx) ds.textContent = tx; if (ds) ds.style.display = tx ? '' : 'none'; }
   { const list = algExamples(ALG.mode);
     if (ui.exMode !== ALG.mode) { ui.exMode = ALG.mode; ui.ex.replaceChildren(Object.assign(algEl('option', null, 'Beispiel wählen …'), { value: '' })); list.forEach((e, k) => { const o = algEl('option', null, e[0]); o.value = String(k); if (/^\(/.test(e[0])) o.setAttribute('translate', 'no'); ui.ex.appendChild(o); }); ui.ex.value = ''; }
@@ -345,8 +349,8 @@ function algQuizSame(parts, ansTex) {
 function algQuizWay(q, view) {
   const t = algQuizTask(q, view); if (!t || typeof Dif === 'undefined' || typeof ST === 'undefined') return null;
   const d = Dif.DOC(); d.h('Lösungsweg');
-  t.res.steps.forEach(st => { if (st.label) d.p('**' + String(st.label).replace(/\*/g, '') + '**'); if (st.tex) d.e(st.tex); });
-  if (t.res.caption) d.res('$' + t.res.caption + '$');
+  t.res.steps.forEach(st => { if (st.label) d.p('**' + String(st.label).replace(/\*/g, '') + '**'); if (st.tex) d.e(st.wrap ? algWrapTex(st.tex, st.wrap) : st.tex); });
+  if (t.res.caption) d.res('$' + (t.res.capWrap ? algWrapTex(t.res.caption, t.res.capWrap) : t.res.caption) + '$');
   return { html: ST.renderDoc(d), tex: Dif.docTex(d) };
 }
 if (typeof window !== 'undefined') (window.QUIZ_WAY = window.QUIZ_WAY || {}).alg = algQuizWay;
@@ -369,9 +373,9 @@ function algCardDoc(res) {
   if (!res || !res.ok || typeof Dif === 'undefined' || !((res.steps && res.steps.length) || res.caption)) return null;
   const d = Dif.DOC(), m = (typeof ALG_MODES !== 'undefined' ? ALG_MODES.find(q => q[0] === ALG.mode) : null);
   d.h(m ? m[1] : 'Rechenweg');
-  (res.steps || []).forEach(st => { if (st.label) d.p('**' + String(st.label).replace(/\*/g, '') + '**'); if (st.tex) d.e(st.tex); });
+  (res.steps || []).forEach(st => { if (st.label) d.p('**' + String(st.label).replace(/\*/g, '') + '**'); if (st.tex) d.e(st.wrap ? algWrapTex(st.tex, st.wrap) : st.tex); });
   (res.hints || []).forEach(h => { d.note(h); if (typeof JCheck !== 'undefined' && h === JCheck.MSG) d.last().warn = true; });
-  if (res.caption) d.res('$' + res.caption + '$');
+  if (res.caption) d.res('$' + (res.capWrap ? algWrapTex(res.caption, res.capWrap) : res.caption) + '$');
   return d;
 }
 const algCardShown = () => algActive() && ALG.opt.card !== false && !algSchemaOn() && !!(ALG.res && ALG.res.ok && ((ALG.res.steps && ALG.res.steps.length) || ALG.res.caption));
@@ -409,7 +413,7 @@ function algRenderOptions(res) {
   show('alg-method-row', ALG.mode === 'sys');
   { // Potenzschema: eigene Zeilen; die Term-Eingabe gehört zur Darstellung «Bausteine»
     const pw = ALG.mode === 'pow', sch = algSchemaOn(), u = ALG.ui || {}, sc = (res && res.schema) || { k: 0, kMax: 0 };
-    show('alg-pv-row', pw); show('alg-lv-row', ALG.mode === 'log'); show('alg-pl-row', algLogLaw()); show('alg-pb-row', sch); show('alg-pn-row', algSchemaKind() === 'rat'); const r4 = $alg('alg-pk-row'); if (r4) r4.style.display = sch ? 'flex' : 'none';
+    show('alg-bk-row', ALG.mode === 'binom'); show('alg-pv-row', pw); show('alg-lv-row', ALG.mode === 'log'); show('alg-pl-row', algLogLaw()); show('alg-pb-row', sch); show('alg-pn-row', algSchemaKind() === 'rat'); const r4 = $alg('alg-pk-row'); if (r4) r4.style.display = sch ? 'flex' : 'none';
     (u.schemaRows || []).forEach(r => { if (r._sync) r._sync(); });
     if (u.pkNext) { u.pkNext.disabled = !sch || sc.k >= sc.kMax; u.pkBack.disabled = !sch || sc.k <= 0; }
     ['alg-inp-wrap', 'alg-hint', 'alg-err', 'alg-steps'].forEach(id => { const e = $alg(id); if (e) e.style.display = sch ? 'none' : ''; });   // im Schema steht die Rechnung neben dem Bild, nicht in der Karte
@@ -551,6 +555,7 @@ function algTexParse(src) {
     if (c === '\\') {
       const m = /^\\([a-zA-Z]+|.)/.exec(s.slice(i)); i += m[0].length; const cmd = m[1];
       if (cmd === 'frac') { const a = group(), b = group(); return post({ t: 'frac', a, b }); }
+      if (cmd === 'binom') { const a = group(), b = group(); return post({ t: 'paren', a: [{ t: 'stack', a, b }] }); }   // Binomialkoeffizient: zwei Zahlen übereinander in Klammern
       if (cmd === 'cdot') return { t: 'op', s: '·', sp: 0.16 };
       if (cmd === 'quad') return { t: 'sp', w: 1 };
       if (cmd === ';') return { t: 'sp', w: 0.3 };
@@ -559,6 +564,7 @@ function algTexParse(src) {
       if (cmd === 'neq') return { t: 'op', s: '≠', sp: 0.25 };
       if (cmd === 'Rightarrow') return { t: 'op', s: '⇒', sp: 0.32 };
       if (cmd === 'setminus') return { t: 'op', s: '∖', sp: 0.18 };
+      if (cmd === 'dots' || cmd === 'ldots' || cmd === 'cdots') return { t: 'ch', s: '…' };
       if (cmd === 'cancel') { if (s[i] === '{') return { t: 'cancel', a: group() }; return null; }
       if (cmd === 'sqrt') {
         let idx = null;
@@ -633,6 +639,10 @@ function algBox(nodes, size) {
       };
       b = { w: inner.w + 2 * bw, a, d, draw: (x, y) => { arc(x, y, true); inner.draw(x + bw, y); arc(x + bw + inner.w, y, false); } };
       prevOp = false;
+    } else if (n.t === 'stack') {
+      const ns = size * 0.78, up = algBox(n.a, ns), dn = algBox(n.b, ns), gap = size * 0.1, ax = size * 0.3, w = Math.max(up.w, dn.w) + size * 0.08;
+      b = { w, a: ax + gap + up.d + up.a, d: gap + dn.a + dn.d - ax, draw: (x, y) => { const by = y - ax; up.draw(x + (w - up.w) / 2, by - gap - up.d); dn.draw(x + (w - dn.w) / 2, by + gap + dn.a); } };
+      prevOp = false;
     } else if (n.t === 'frac') {
       const ns = size * 0.86, nu = algBox(n.a, ns), de = algBox(n.b, ns), gap = size * 0.14, ax = size * 0.3;
       const w = Math.max(nu.w, de.w) + size * 0.24;
@@ -671,6 +681,39 @@ function algDrawMath(tex, x, y, size, col, align, anchor) {
 }
 // Ziele für die Verweise der Überschrift (02_core.js envHintPlace): Kästen in Canvas-Koordinaten, bei jedem Zeichnen neu
 function algHl(id, x0, y0, x1, y1) { if (ALG.hlS && isFinite(x0 + y0 + x1 + y1)) ALG.hlS.hl.push({ id, box: [x0, y0, x1, y1] }); }
+// Lange Summen umbrechen (binomischer Lehrsatz): Zerlegen an « + », « - », « = » ausserhalb von Klammern; das Zeichen bleibt am Anfang des nächsten Stücks
+function algSplitTop(tex) {
+  const s = String(tex), out = []; let d = 0, st = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '{' || c === '(') d++; else if (c === '}' || c === ')') d--;
+    else if (d === 0 && c === ' ' && (s[i + 1] === '+' || s[i + 1] === '-' || s[i + 1] === '=') && s[i + 2] === ' ' && i > st) { out.push(s.slice(st, i).trim()); st = i + 1; }
+  }
+  out.push(s.slice(st).trim());
+  return out.filter(Boolean);
+}
+// Für Karte und LaTeX: höchstens «per» Glieder je Zeile, als aligned-Block (die Kontrolle prüft die ungeteilte Zeile im Ergebnis)
+function algWrapTex(tex, per) {
+  const T = algSplitTop(tex); if (!per || T.length <= per + 1) return tex;
+  const rows = []; let cur = [], lhs = '';
+  if (T.length > 1 && /^=/.test(T[1])) { lhs = T[0]; T.splice(0, 1); }
+  T.forEach(t => { if (/^=/.test(t) && cur.length) { rows.push(cur); cur = []; } else if (cur.length >= per) { rows.push(cur); cur = []; } cur.push(t); });
+  if (cur.length) rows.push(cur);
+  return '\\begin{aligned}' + rows.map((r, i) => { const head = /^=/.test(r[0]) ? '&' + r[0] : (i === 0 ? '&' + (lhs ? '= ' : '') + r[0] : '&\\quad ' + r[0]); return (i === 0 ? lhs + ' ' : '') + [head].concat(r.slice(1)).join(' '); }).join(' \\\\ ') + '\\end{aligned}';
+}
+// Ergebniszeile im Bild auf bis zu vier Zeilen verteilen, wenn sie sonst zu klein würde
+function algCapLines(tex, maxW, size) {
+  if (!tex || algMathW(tex, size * 0.78) <= maxW) { let z = size; while (tex && z > 9 && algMathW(tex, z) > maxW) z -= 1; return { lines: [tex], size: z }; }
+  const T = algSplitTop(tex);
+  for (let sz = size; sz >= 11; sz -= 1) for (let n = 2; n <= 4; n++) {
+    const tot = T.reduce((q, t) => q + algMathW(t + ' ', sz), 0), L = []; let cur = '';
+    T.forEach((t, q) => { const nx = cur ? cur + ' ' + t : t, eqBreak = /^=/.test(t) && q > 1;   // ein zweites «=» beginnt eine neue Zeile
+      if (cur && (eqBreak || algMathW(nx, sz) > Math.max(maxW * 0.98, tot / n * 1.06))) { L.push(cur); cur = t; } else cur = nx; });
+    if (cur) L.push(cur);
+    if (L.length <= n && L.every(l => algMathW(l, sz) <= maxW)) return { lines: L, size: sz };
+  }
+  return { lines: [tex], size };
+}
 // Rechnung unter dem Bild (Ziel «cap»)
 function algCap(res, cx, cy, maxW, size, col) {
   if (!res.caption) return;
@@ -1001,9 +1044,10 @@ function algDrawCube(res, w, h, P, fs) {
 })();
 
 // ── Pascal'sches Dreieck: Klick auf eine Zeile zeigt (a + b)ⁿ zu dieser Zeile ─────────
-function algPascalOn() { return algActive() && ALG.mode === 'binom' && !!ALG.pas && !!(ALG.res && ALG.res.ok && ALG.res.fig && ALG.res.fig.prims && ALG.res.fig.prims[0] && ALG.res.fig.prims[0].k === 'cellnum'); }
+function algPascalOn() { if (algActive() && ALG.mode === 'binom' && ALG.pyrHit && ALG.res && ALG.res.ok && ALG.res.fig && ALG.res.fig.pyr) return true; return algActive() && ALG.mode === 'binom' && !!ALG.pas && !!(ALG.res && ALG.res.ok && ALG.res.fig && ALG.res.fig.prims && ALG.res.fig.prims[0] && ALG.res.fig.prims[0].k === 'cellnum'); }
 function algPascalRowAt(x, y) {                                         // Canvas-Koordinaten → Zeile n oder −1
   if (!algPascalOn()) return -1;
+  if (ALG.res && ALG.res.fig && ALG.res.fig.pyr) { const h = (ALG.pyrHit || []).find(q => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1); return h ? h.m : -1; }   // Pascal-Pyramide: Klick auf eine Schicht
   const g = ALG.pas, row = Math.round((y - g.oy) / (0.9 * g.s));
   if (row < 1 || row > g.N || Math.abs(y - (g.oy + row * 0.9 * g.s)) > 0.42 * g.s) return -1;   // Zeile 0 gehört zu (a + b)⁰ = 1: keine Formel
   return x >= g.ox - (row / 2 + 1.4) * g.s && x <= g.ox + (row / 2 + 0.6) * g.s ? row : -1;   // Zellen und «n=…» davor
@@ -1038,7 +1082,75 @@ function algSchemaHit(x, y) { const g = ALG.sch; return algActive() && algSchema
   cv.addEventListener('mouseleave', () => hover(-1), { passive: true });
 })();
 
+// ── Pascal-Pyramide (tr114): oben die Schichten 0 … N zum Anklicken und das Feld des allgemeinen Falls, darunter die Schicht n gross ──
+function algDrawPyr(res, w, h, P, fs) {
+  const fig = res.fig, n = fig.n, N = fig.N, BIN = !!res.capBin;
+  ALG.pas = null; ALG.pyrHit = [];
+  const CL = res.caption ? algCapLines(res.caption, w - 28, fs * 1.9) : null;
+  const capB = CL ? algMath(CL.lines[0], CL.size) : null, lh = capB ? capB.a + capB.d + CL.size * 0.5 : 0;
+  const capH = capB ? capB.a + capB.d + (CL.lines.length - 1) * lh + 14 : fs * 1.9;
+  const mL = 14, aw = w - 28, top = 14, ah = Math.max(60, h - top - capH - 14);
+  const round = (x, y, ww, hh, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, ww, hh, r); else ctx.rect(x, y, ww, hh); };
+  const fit = (tex, size, maxW, maxH) => { let z = size; while (z > 6 && (algMathW(tex, z) > maxW || (b => b.a + b.d)(algMath(tex, z)) > maxH)) z -= 0.5; return z; };
+  // Streifen mit den Schichten
+  const genTex = '\\binom{n}{i,j,k}', gap = 0.9;
+  let units = 0; for (let m = 0; m <= N; m++) units += m + 1 + gap;
+  const gwMin = fs * 3.8, c0 = Math.max(6, Math.min((aw - gwMin) / units, fs * 1.9, (ah * 0.3) / ((N + 1) * 0.87 + 1.2))), gw = Math.max(gwMin, 3 * c0);
+  const labH = Math.min(fs * 0.9, c0 * 0.7) * 1.5, stripB = top + (N + 1) * 0.87 * c0;   // Unterkante der Schichten
+  const used = (() => { let u = 0; for (let m = 0; m <= N; m++) u += (m + 1) * c0 + (m < N ? gap * c0 : 0); return u + gap * c0 + gw; })();
+  let x = mL + (aw - used) / 2;
+  for (let m = 0; m <= N; m++) {
+    const L = fig.layers[m], wL = (m + 1) * c0, sel = m === n, hov = m === ALG.pasHover && !sel;
+    for (let r = 0; r <= m; r++) for (let t = 0; t <= r; t++) {
+      const cx = x + wL / 2 + (t - r / 2) * c0, cy = stripB - (m - r) * 0.87 * c0 - c0 / 2;
+      round(cx - c0 * 0.45, cy - c0 * 0.4, c0 * 0.9, c0 * 0.8, Math.min(4, c0 * 0.2));
+      ctx.fillStyle = sel ? algRgba(ALG_HUES[0], P.dark ? 0.7 : 0.55) : hov ? algRgba(ALG_HUES[0], 0.25) : algRgba(ALG_HUES[0], 0.07); ctx.fill();
+      ctx.strokeStyle = sel || hov ? ALG_HUES[0] : (P.dark ? '#3a4050' : '#d5dae3'); ctx.lineWidth = sel ? 1.4 : 1; ctx.stroke();
+      if (c0 >= 15) { const tx = String(L[r][t]), z = Math.min(c0 * 0.42, (c0 * 0.82) / Math.max(1, tx.length * 0.6)); algDrawText(tx, cx, cy, z, sel ? P.text : P.muted, 'center', 'middle', sel); }
+    }
+    algDrawText('n=' + m, x + wL / 2, stripB + labH * 0.55, Math.min(fs * 0.85, c0 * 0.7), sel ? P.text : P.muted, 'center', 'middle', sel);
+    ALG.pyrHit.push({ m, x0: x - c0 * 0.3, y0: stripB - (m + 1) * 0.87 * c0 - 4, x1: x + wL + c0 * 0.3, y1: stripB + labH });
+    x += wL + gap * c0;
+  }
+  { // Feld des allgemeinen Falls
+    const gh = Math.max(c0 * 1.6, fs * 2.6, Math.min((N + 1) * 0.87 * c0, c0 * 2.4)), gx = x, gy = stripB - gh;
+    round(gx, gy, gw, gh, 6); ctx.fillStyle = algRgba(ALG_HUES[1], 0.1); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = algRgba(ALG_HUES[1], 0.85); ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]);
+    algDrawMath(genTex, gx + gw / 2, gy + gh / 2, fit(genTex, fs * 1.4, gw - 8, gh - 6), P.text, 'center', 'middle');
+    algDrawMath('n', gx + gw / 2, stripB + labH * 0.55, Math.min(fs * 0.95, Math.max(c0 * 0.75, fs * 0.7)), P.text, 'center', 'middle');
+    algHl('gen', gx - 4, gy - 4, gx + gw + 4, stripB + labH);
+  }
+  algHl('fig', mL + (aw - used) / 2 - c0 * 0.4, top - 4, mL + (aw + used) / 2 - gw - gap * c0 + c0 * 0.4, stripB + labH);
+  // Schicht n gross
+  const y0 = stripB + labH + fs * 1.2, hm = top + ah - y0 - fs * 1.6, L = fig.layers[n];
+  const lbW = algMathW('a^{' + n + '}', fs * 1.3) + 12;
+  const rightTex = r => '= ' + AlgCore.binom(n, r) + '\\cdot(' + AlgCore.pascalRow(r).join(',\\,') + ')';
+  let S = Math.max(14, Math.min(hm / ((n + 1) * 0.87 + 0.2), (aw - 2 * lbW) / (n + 1.2), fs * (BIN ? 5.8 : 4.4)));
+  const rW = Math.max(...L.map((q, r) => algMathW(rightTex(r), Math.min(fs * 1.05, S * 0.36))));
+  const showR = (n + 1) * S / 2 + rW + 24 <= aw / 2;                       // Zeile r = C(n, r) · Zeile r des Pascal-Dreiecks, wenn Platz ist
+  const ox = mL + aw / 2 - (showR ? Math.min(rW / 2, aw / 2 - (n + 1) * S / 2 - lbW) : 0), oy = y0 + S * 0.45;
+  for (let r = 0; r <= n; r++) {
+    const cy = oy + r * 0.87 * S;
+    for (let t = 0; t <= r; t++) {
+      const cx = ox + (t - r / 2) * S, e = [n - r, r - t, t];
+      round(cx - S * 0.45, cy - S * 0.4, S * 0.9, S * 0.8, 6); ctx.fillStyle = algRgba(ALG_HUES[0], P.dark ? 0.55 : 0.4); ctx.fill(); ctx.strokeStyle = ALG_HUES[0]; ctx.lineWidth = 1.6; ctx.stroke();
+      if (BIN) { const tx = '\\binom{' + n + '}{' + e.join(',') + '}'; algDrawMath(tx, cx, cy, fit(tx, S * 0.42, S * 0.84, S * 0.74), P.text, 'center', 'middle'); }
+      else { const tx = String(L[r][t]), z = Math.min(S * 0.42, fs * 1.6, (S * 0.84) / Math.max(1, tx.length * 0.62)); algDrawText(tx, cx, cy, z, P.text, 'center', 'middle', true); }
+    }
+    algDrawMath('a^{' + (n - r) + '}', ox - (r / 2 + 0.5) * S - 8, cy, Math.min(fs * 1.2, S * 0.4), P.muted, 'right', 'middle');
+    if (showR) algDrawMath(rightTex(r), ox + (r / 2 + 0.5) * S + 10, cy, Math.min(fs * 1.05, S * 0.36), P.muted, 'left', 'middle');
+  }
+  if (n > 0) { const yb = oy + n * 0.87 * S + S * 0.62, zb = Math.min(fs * 1.2, S * 0.4); algDrawMath('b^{' + n + '}', ox - n / 2 * S, yb, zb, P.muted, 'center', 'top'); algDrawMath('c^{' + n + '}', ox + n / 2 * S, yb, zb, P.muted, 'center', 'top'); }
+  algHl('lay', ox - (n / 2 + 0.55) * S, oy - S * 0.48, ox + (n / 2 + 0.55) * S, oy + (n * 0.87 + 0.48) * S);
+  // Ergebniszeile
+  if (CL) {
+    const yc = h - capH / 2 - 4 - (CL.lines.length - 1) * lh / 2; let wMax = 0;
+    CL.lines.forEach((l, q) => { const b = algDrawMath(l, w / 2, yc + q * lh, CL.size, P.text, 'center', 'middle'); wMax = Math.max(wMax, b.w); });
+    algHl('cap', w / 2 - wMax / 2 - 8, yc - lh / 2, w / 2 + wMax / 2 + 8, yc + (CL.lines.length - 0.5) * lh);
+  }
+}
 function algDrawFigure(res, w, h, P, fs) {
+  if (res.fig && res.fig.pyr) return algDrawPyr(res, w, h, P, fs);
+  ALG.pyrHit = null;
   if (res.fig && res.fig.planes && typeof AlgMore !== 'undefined' && AlgMore.Sys) {
     const f = AlgMore.Sys.planesFig(res.fig.planes, ALG_VIEW.yaw, ALG_VIEW.pitch);
     return algDrawScene(Object.assign({}, res, { fig: f }), w, h, P, fs);
@@ -1052,8 +1164,9 @@ function algDrawFigure(res, w, h, P, fs) {
   const has = dock => prims.some(p => p.k === 'text' && p.dock === dock);
   let mL = has('left') ? widest('left') + 16 : 14, mR = has('right') ? widest('right') + 16 : 14;
   const tallest = dock => Math.max(0, ...prims.filter(p => p.k === 'text' && p.dock === dock).map(p => { const b = algMath(algLabelTex(p.s), fs * 1.25); return b.a + b.d; }));
-  const capB = res.caption ? algMath(res.caption, fs * 1.9) : null;
-  const capH = capB ? Math.max(lineH, capB.a + capB.d + 14) : lineH;
+  const CL = res.kind === 'binom' && res.caption ? algCapLines(res.caption, w - 28, fs * 1.9) : null;   // binomischer Lehrsatz: lange Ergebniszeile auf mehrere Zeilen
+  const capB = res.caption ? algMath(CL ? CL.lines[0] : res.caption, CL ? CL.size : fs * 1.9) : null;
+  const capH = capB ? Math.max(lineH, (capB.a + capB.d) * (CL ? CL.lines.length : 1) + (CL ? (CL.lines.length - 1) * CL.size * 0.5 : 0) + 14) : lineH;
   let mT = has('top') ? Math.max(fs + 18, tallest('top') + 14) : 14, mB = (has('bottom') ? Math.max(fs + 18, tallest('bottom') + 14) : 14) + capH + (fig.legend ? fs * 2 : 0);
   mL = Math.min(mL, w * 0.3); mR = Math.min(mR, w * 0.3);
   const aw = Math.max(40, w - mL - mR), ah = Math.max(40, h - mT - mB);
@@ -1061,11 +1174,22 @@ function algDrawFigure(res, w, h, P, fs) {
   let s, ox, oy;
   if (fig.prims[0] && fig.prims[0].k === 'cellnum') {
     const bw = 1.0, bh = 0.9;
-    s = Math.min(aw / (fig.N + 2.7), ah / ((fig.N + 1) * bh + 0.2));       // links und rechts Platz für «n=…»
-    ox = mL + aw / 2; oy = mT + (ah - (fig.N + 1) * bh * s) / 2 + bh * s / 2;
+    const rows = fig.N + (fig.gen ? 2 : 1), cols = fig.N + (fig.gen ? 2 : 1);   // mit der Zeile des allgemeinen Falls eine Zeile und eine Spalte mehr
+    s = Math.min(aw / (cols + 1.7), ah / (rows * bh + 0.2));               // links und rechts Platz für «n=…»
+    ox = mL + aw / 2; oy = mT + (ah - rows * bh * s) / 2 + bh * s / 2;
     ALG.pas = { ox, oy, s, N: fig.N, n: fig.n };                          // Lage des Dreiecks: Klick auf eine Zeile (algPascalRowAt)
-    algHl('fig', ox - (fig.N / 2 + 1.35) * s, oy - 0.5 * s, ox + (fig.N / 2 + 0.6) * s, oy + (fig.N * bh + 0.5) * s);
+    { const R = fig.N + (fig.gen ? 1 : 0); algHl('fig', ox - (R / 2 + 1.35) * s, oy - 0.5 * s, ox + (R / 2 + 0.6) * s, oy + (R * bh + 0.5) * s); }
     algHl('row', ox - (fig.n / 2 + 1.35) * s, oy + (fig.n * bh - 0.44) * s, ox + (fig.n / 2 + 0.6) * s, oy + (fig.n * bh + 0.44) * s);
+    prims.forEach(p => {                                                   // Zeile des allgemeinen Falls: Binomialkoeffizienten, gestrichelt in der zweiten Farbe
+      if (p.k !== 'cellgen') return;
+      const cx = ox + p.x * s, cy = oy + p.y * s, cw = s * 0.9, ch = s * 0.72;
+      if (!p.dots) {
+        ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 6); else ctx.rect(cx - cw / 2, cy - ch / 2, cw, ch);
+        ctx.fillStyle = algRgba(ALG_HUES[1], 0.1); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = algRgba(ALG_HUES[1], 0.85); ctx.lineWidth = 1.3; ctx.stroke(); ctx.setLineDash([]);
+      }
+      let fz = Math.min(fs * 1.7, s * 0.46); while (fz > 7 && (algMathW(p.s, fz) > cw - 6 || (b => b.a + b.d)(algMath(p.s, fz)) > ch - 4)) fz -= 0.5;
+      algDrawMath(p.s, cx, cy, fz, P.text, 'center', 'middle');
+    });
     prims.forEach(p => {
       if (p.k !== 'cellnum') return;
       const cx = ox + p.x * s, cy = oy + p.y * s, cw = s * 0.9, ch = s * 0.72;
@@ -1080,6 +1204,7 @@ function algDrawFigure(res, w, h, P, fs) {
     });
     // Zeilennummern am linken Rand
     for (let r = 0; r <= fig.N; r++) algDrawText('n=' + r, ox - (r / 2 + 0.75) * s, oy + r * 0.9 * s, Math.min(fs * 0.85, s * 0.3), r === fig.n ? P.text : P.muted, 'right', 'middle', r === fig.n);
+    if (fig.gen) { const G = fig.N + 1; algDrawMath('n', ox - (G / 2 + 0.75) * s, oy + G * 0.9 * s, Math.min(fs * 0.95, s * 0.34), P.text, 'right', 'middle'); algHl('gen', ox - (G / 2 + 1.0) * s, oy + (G * bh - 0.44) * s, ox + (G / 2 + 0.5) * s, oy + (G * bh + 0.44) * s); }
   } else if (prims[0] && prims[0].k === 'poly') {
     s = Math.min(aw / fig.W, ah / fig.H); ox = mL + (aw - fig.W * s) / 2 - fig.X0 * s; oy = mT + (ah - fig.H * s) / 2 - fig.Y0 * s;
     algHl('fig', ox + fig.X0 * s - 6, oy + fig.Y0 * s - 6, ox + (fig.X0 + fig.W) * s + 6, oy + (fig.Y0 + fig.H) * s + 6);
@@ -1146,7 +1271,11 @@ function algDrawFigure(res, w, h, P, fs) {
     });
   }
   // Rechnung unter dem Bild
-  algCap(res, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
+  if (CL && CL.lines.length > 1) {
+    const lh = capB.a + capB.d + CL.size * 0.5, y0 = h - capH / 2 - 4 - (CL.lines.length - 1) * lh / 2; let wMax = 0;
+    CL.lines.forEach((l, q) => { const b = algDrawMath(l, w / 2, y0 + q * lh, CL.size, P.text, 'center', 'middle'); wMax = Math.max(wMax, b.w); });
+    algHl('cap', w / 2 - wMax / 2 - 8, y0 - lh / 2, w / 2 + wMax / 2 + 8, y0 + (CL.lines.length - 0.5) * lh);
+  } else algCap(res, w / 2, h - capH / 2 - 4, w - 28, fs * 1.9, P.text);
 }
 
 // ── LaTeX (TikZ) ─────────────────────────────────────────────────────
@@ -1171,13 +1300,36 @@ function algLatexRaw() {
     } else L.push('\\[ ' + (res.caption || '') + ' \\]');
     return L.join('\n');
   }
+  if (res.fig.pyr) {                                                       // Pascal-Pyramide: Schichten 0 … N klein, Schicht n gross
+    const fig = res.fig, n = fig.n, N = fig.N, BIN = !!res.capBin, Lr = [];
+    [0, 1].forEach(h => { const v = parseInt(ALG_HUES[h].slice(1), 16); Lr.push('\\definecolor{algH' + h + '}{RGB}{' + [v >> 16, (v >> 8) & 255, v & 255].join(',') + '}'); });
+    const ux = Math.min(0.32, 15.5 / ((N + 1) * (N + 4) / 2 + 3));      // Breite des Streifens höchstens etwa 16 cm
+    Lr.push('\\begin{tikzpicture}[x=' + f(ux) + 'cm, y=' + f(ux) + 'cm, font=\\tiny]');
+    let x = 0; const bot = (N + 1) * 0.87;
+    for (let m = 0; m <= N; m++) {
+      for (let r = 0; r <= m; r++) for (let t = 0; t <= r; t++) Lr.push('\\node[draw=' + (m === n ? 'algH0, fill=algH0!35' : 'black!25') + ', rounded corners=1pt, minimum size=0.28cm, inner sep=0pt] at (' + f(x + (m + 1) / 2 + t - r / 2) + ',' + f(-(bot - (m - r) * 0.87)) + ') {' + (N <= 5 ? fig.layers[m][r][t] : '') + '};');
+      Lr.push('\\node at (' + f(x + (m + 1) / 2) + ',' + f(-bot - 1) + ') {$n=' + m + '$};'); x += m + 2;
+    }
+    Lr.push('\\node[draw=algH1, dashed, fill=algH1!8, rounded corners=2pt] at (' + f(x + 1.5) + ',' + f(-bot + 1) + ') {$\\binom{n}{i,j,k}$}; \\node at (' + f(x + 1.5) + ',' + f(-bot - 1) + ') {$n$};');
+    Lr.push('\\end{tikzpicture}\\par\\medskip');
+    Lr.push('\\begin{tikzpicture}[x=' + (BIN ? 1.35 : 0.95) + 'cm, y=' + (BIN ? 1.35 : 0.95) + 'cm]');
+    for (let r = 0; r <= n; r++) {
+      for (let t = 0; t <= r; t++) Lr.push('\\node[draw=algH0, fill=algH0!30, thick, rounded corners=2pt, minimum width=' + (BIN ? '1.2' : '0.85') + 'cm, minimum height=' + (BIN ? '1.0' : '0.65') + 'cm] at (' + f(t - r / 2) + ',' + f(-r * 0.87) + ') {' + (BIN ? '$\\binom{' + n + '}{' + [n - r, r - t, t].join(',') + '}$' : fig.layers[n][r][t]) + '};');
+      Lr.push('\\node[anchor=east] at (' + f(-r / 2 - 0.6) + ',' + f(-r * 0.87) + ') {$a^{' + (n - r) + '}$};');
+      Lr.push('\\node[anchor=west, text=black!60] at (' + f(r / 2 + 0.6) + ',' + f(-r * 0.87) + ') {$=' + AlgCore.binom(n, r) + '\\cdot(' + AlgCore.pascalRow(r).join(',\\,') + ')$};');
+    }
+    if (n > 0) Lr.push('\\node at (' + f(-n / 2) + ',' + f(-n * 0.87 - 0.75) + ') {$b^{' + n + '}$}; \\node at (' + f(n / 2) + ',' + f(-n * 0.87 - 0.75) + ') {$c^{' + n + '}$};');
+    Lr.push('\\node[anchor=north] at (0,' + f(-n * 0.87 - 1.3) + ') {$' + (res.capWrap ? algWrapTex(res.caption, res.capWrap + 2) : res.caption) + '$};');
+    Lr.push('\\end{tikzpicture}');
+    return L.concat(Lr).join('\n');
+  }
   if (res.fig.planes && typeof AlgMore !== 'undefined' && AlgMore.Sys) return algSceneLatex(Object.assign({}, res, { fig: AlgMore.Sys.planesFig(res.fig.planes, ALG_VIEW.yaw, ALG_VIEW.pitch) }), f);
   if (res.fig.scene) return algSceneLatex(res, f);
   const fig = res.fig, prims = fig.prims;
   const isPascal = prims[0] && prims[0].k === 'cellnum', isPoly = prims[0] && prims[0].k === 'poly';
   const W = isPoly ? fig.W : fig.W, H = fig.H;
   const u = isPascal ? 0.95 : Math.min(8 / Math.max(W, 1e-6), 6 / Math.max(H, 1e-6));
-  const usedHues = new Set(); prims.forEach(p => { if (p.hue !== undefined) usedHues.add(p.hue % 6); if (p.k === 'cellnum' && p.hi) usedHues.add(0); });   // Pascal: markierte Zellen in Farbe 0
+  const usedHues = new Set(); prims.forEach(p => { if (p.hue !== undefined) usedHues.add(p.hue % 6); if (p.k === 'cellnum' && p.hi) usedHues.add(0); if (p.k === 'cellgen') usedHues.add(1); });   // Pascal: markierte Zellen in Farbe 0
   if (fig.legend) fig.legend.forEach(l => usedHues.add(l.hue % 6));
   usedHues.forEach(h => { const n = parseInt(ALG_HUES[h].slice(1), 16); L.push('\\definecolor{algH' + h + '}{RGB}{' + [n >> 16, (n >> 8) & 255, n & 255].join(',') + '}'); });
   L.push('\\begin{tikzpicture}[x=' + f(u) + 'cm, y=' + f(u) + 'cm, line cap=round, line join=round, font=\\small]');
@@ -1204,14 +1356,15 @@ function algLatexRaw() {
       const fillc = p.shade === 2 ? hc + '!80!black' : hc + '!' + (p.shade === 1 ? 35 : 60) + '!white';
       L.push('\\filldraw[fill=' + fillc + ', draw=black!70] ' + p.pts.map(q => P2(q[0], q[1])).join(' -- ') + ' -- cycle;');
     } else if (p.k === 'cellnum') {
-      L.push('\\node[draw=' + (p.hi ? 'algH0' : 'black!25') + ', rounded corners=2pt, minimum width=0.85cm, minimum height=0.65cm, ' + (p.hi ? 'fill=algH0!30, thick' : '') + '] at ' + P2(p.x, p.y) + ' {' + p.s + '};');
+      L.push('\\node[draw=' + (p.hi ? 'algH0' : 'black!25') + ', rounded corners=2pt, minimum width=0.85cm, minimum height=0.65cm, ' + (p.hi ? 'fill=algH0!30, thick' : '') + '] at ' + P2(p.x, p.y) + ' {' + p.s + '};');    } else if (p.k === 'cellgen') {
+      L.push(p.dots ? '\\node at ' + P2(p.x, p.y) + ' {$\\dots$};' : '\\node[draw=algH1, dashed, fill=algH1!8, rounded corners=2pt, minimum width=0.85cm, minimum height=0.65cm, inner sep=1pt] at ' + P2(p.x, p.y) + ' {$\\scriptstyle ' + p.s + '$};');
     }
   });
   if (fig.legend) {
     let lx = 0; const ly = -(H + oy) - 0.8;
     fig.legend.forEach(l => { L.push('\\fill[algH' + (l.hue % 6) + '] (' + f(lx) + ',' + f(ly - 0.1) + ') rectangle (' + f(lx + 0.35) + ',' + f(ly + 0.25) + '); \\node[anchor=west] at (' + f(lx + 0.45) + ',' + f(ly + 0.08) + ') {$' + algUniToTex(l.s) + '$};'); lx += 2.6; });
   }
-  L.push('\\node[anchor=north] at (' + f((isPascal ? 0 : W / 2) + ox) + ',' + f(-(H + oy) - (fig.legend ? 1.1 : 0.5)) + ') {$' + (res.caption || '') + '$};');
+  L.push('\\node[anchor=north] at (' + f((isPascal ? 0 : W / 2) + ox) + ',' + f(-(H + oy) - (fig.legend ? 1.1 : 0.5)) + ') {$' + (res.kind === 'binom' && res.capWrap && res.caption ? algWrapTex(res.caption, res.capWrap + 2) : (res.caption || '')) + '$};');   // binomischer Lehrsatz: lange Zeile umbrechen
   L.push('\\end{tikzpicture}');
   return L.join('\n');
 }

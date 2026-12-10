@@ -1,0 +1,267 @@
+// kq_d2.js — Kurzquiz zum Dossier «Differentialrechnung 2: Ableitungsregeln» (nur KG, 3. Jahr; wird von 117_kurzquiz.js bei Bedarf geladen)
+// Aufbau wie kq_quad.js: 10 Fragen je Kapitel (fünf Stichworte × Fassung A, B). c: Kontrollrechnungen (numerische Ableitung an Probestellen). Mit der Quelldatei abgeglichen (tr125).
+(function () {
+  const r = String.raw, near = (x, y, t = 1e-4) => Math.abs(x - y) < t;
+  const D = (f, x, h = 1e-6) => (f(x + h) - f(x - h)) / (2 * h);
+  const ok = (f, g, xs = [0.7, 1.3, 2.1]) => xs.every(x => near(D(f, x), g(x)));      // g ist die Ableitung von f
+  const no = (f, g, xs = [0.7, 1.3, 2.1]) => !ok(f, g, xs);                          // g ist nicht die Ableitung von f
+  const { sin, cos, exp, log, sqrt, tan } = Math;
+  (window.KQ_DATA = window.KQ_DATA || {}).d2 = {
+
+    // ───────────────────────── Kapitel «Ableitungsregeln I – Potenz-, Faktor- und Summenregel» ─────────────────────────
+    pf: {
+      goal: r`Du leitest Potenzen, Polynome und die Grundfunktionen ab und bestimmst Tangentengleichungen.`,
+      view: 'rg',
+      ks: [r`Potenzregel, auch für Wurzeln`, r`Faktor- und Summenregel`, r`Ableitungen von $\sin$, $\cos$, $e^x$ und $\ln$`, r`Tangentengleichung`, r`Typische Fehler beim Ableiten`],
+      us: [r`Einstieg «Muster gesucht» und Theorie «Potenz-, Faktor- und Summenregel»`, r`Theorie «Potenz-, Faktor- und Summenregel» (Faktor- und Summenregel)`, r`Zusammenfassung «Potenzregel und Ableitungen der Grundfunktionen»`, r`Zusammenfassung «Die Tangentengleichung»`, r`Übung «Finden Sie den Fehler» im Kapitel «Ableitungsregeln I»`],
+      qs: [
+        { q: r`Leite ab: $f(x)=x^5$.`,
+          a: [r`$f'(x)=5x^4$`, r`$f'(x)=5x^5$`, r`$f'(x)=x^4$`, r`$f'(x)=4x^5$`],
+          f: [r`Der Exponent muss um $1$ kleiner werden: aus $x^5$ wird $x^4$.`, r`Der alte Exponent $5$ kommt als Faktor nach vorne; $x^4$ allein ist zu klein.`, r`Nach vorne kommt der alte Exponent $5$, und der neue Exponent ist $4$.`],
+          s: [r`$(x^n)'=n\,x^{n-1}$.`, r`$n=5$.`, r`$f'(x)=5x^4$.`],
+          c: [ok(x => x ** 5, x => 5 * x ** 4), no(x => x ** 5, x => 5 * x ** 5)] },
+        { q: r`Leite ab: $f(x)=\sqrt x$.`,
+          a: [r`$f'(x)=\frac{1}{2\sqrt x}$`, r`$f'(x)=\frac{\sqrt x}{2}$`, r`$f'(x)=2\sqrt x$`, r`$f'(x)=\frac{1}{\sqrt x}$`],
+          f: [r`$\frac12x^{\frac12}$ behält den Exponenten; er muss um $1$ kleiner werden: $\frac12-1=-\frac12$.`, r`$2\sqrt x$ teilt nicht durch $2$, sondern multipliziert; vorne steht der Exponent $\frac12$.`, r`$x^{-\frac12}=\frac{1}{\sqrt x}$ stimmt, aber der Faktor $\frac12$ (alter Exponent) fehlt.`],
+          s: [r`$\sqrt x=x^{\frac12}$.`, r`$f'(x)=\frac12x^{-\frac12}$.`, r`$=\frac{1}{2\sqrt x}$.`],
+          c: [ok(sqrt, x => 1 / (2 * sqrt(x))), no(sqrt, x => 1 / sqrt(x))] },
+
+        { q: r`Leite ab: $f(x)=4x^3-2x+7$.`,
+          a: [r`$f'(x)=12x^2-2$`, r`$f'(x)=12x^2+5$`, r`$f'(x)=4x^2-2$`, r`$f'(x)=12x^3-2$`],
+          f: [r`Die Konstante $7$ fällt beim Ableiten weg; sie wird nicht mit $-2$ verrechnet.`, r`Der Faktor $4$ bleibt und wird mit dem Exponenten $3$ multipliziert: $4\cdot3x^2$.`, r`Der Exponent von $x^3$ muss um $1$ kleiner werden: $(4x^3)'=12x^2$.`],
+          s: [r`$(4x^3)'=12x^2$, $(-2x)'=-2$, $(7)'=0$.`, r`Summenregel: einzeln ableiten und addieren.`, r`$f'(x)=12x^2-2$.`],
+          c: [ok(x => 4 * x ** 3 - 2 * x + 7, x => 12 * x * x - 2)] },
+        { q: r`Leite ab: $f(x)=\frac{3}{x}+\frac{x^2}{2}$.`,
+          a: [r`$f'(x)=-\frac{3}{x^2}+x$`, r`$f'(x)=\frac{3}{x^2}+x$`, r`$f'(x)=-\frac{3}{x^2}+2x$`, r`$f'(x)=-3x+x$`],
+          f: [r`$\frac3x=3x^{-1}$; die Ableitung ist $-3x^{-2}$, also mit Minuszeichen.`, r`Der Faktor $\frac12$ bleibt erhalten: $\left(\frac12x^2\right)'=\frac12\cdot2x=x$.`, r`$\frac3x=3x^{-1}$; der Exponent wird $-2$, nicht $0$; das ergibt $-\frac{3}{x^2}$.`],
+          s: [r`$\frac3x=3x^{-1}\Rightarrow-3x^{-2}=-\frac{3}{x^2}$.`, r`$\left(\frac12x^2\right)'=x$.`, r`$f'(x)=-\frac{3}{x^2}+x$.`],
+          c: [ok(x => 3 / x + x * x / 2, x => -3 / x ** 2 + x)] },
+
+        { q: r`Welche Ableitung hat $f(x)=\sin x$?`,
+          a: [r`$f'(x)=\cos x$`, r`$f'(x)=-\cos x$`, r`$f'(x)=-\sin x$`, r`$f'(x)=\sin x$`],
+          f: [r`Bei $x=0$ steigt der Sinus mit Steigung $1$; $-\cos0=-1$ wäre fallend.`, r`$-\sin x$ ist die Ableitung von $\cos x$, nicht von $\sin x$.`, r`$\sin x$ ist bei $x=0$ gleich $0$, der Sinus steigt dort aber mit Steigung $1$.`],
+          s: [r`Steigung des Sinus bei $0$: $1=\cos0$.`, r`Bei $\frac\pi2$ (Hochpunkt): $0=\cos\frac\pi2$.`, r`$(\sin x)'=\cos x$.`],
+          c: [ok(sin, cos)] },
+        { q: r`Leite ab: $f(x)=2e^x+\ln x$.`,
+          a: [r`$f'(x)=2e^x+\frac1x$`, r`$f'(x)=2x\,e^{x-1}+\frac1x$`, r`$f'(x)=2e^x+x$`, r`$f'(x)=2e^x-\frac{1}{x^2}$`],
+          f: [r`$e^x$ ist keine Potenz von $x$; die Potenzregel gilt hier nicht, es ist $(e^x)'=e^x$.`, r`$(\ln x)'=\frac1x$; die Ableitung von $\ln x$ ist nicht $x$.`, r`$-\frac{1}{x^2}$ ist die Ableitung von $\frac1x$, nicht von $\ln x$.`],
+          s: [r`$(e^x)'=e^x$, Faktor $2$ bleibt.`, r`$(\ln x)'=\frac1x$.`, r`$f'(x)=2e^x+\frac1x$.`],
+          c: [ok(x => 2 * exp(x) + log(x), x => 2 * exp(x) + 1 / x)] },
+
+        { q: r`Wie lautet die Tangente an den Graphen von $f(x)=x^2$ im Punkt $P(3\,|\,9)$?`,
+          a: [r`$y=6x-9$`, r`$y=6x+9$`, r`$y=2x+3$`, r`$y=6x$`],
+          f: [r`Mit $y=6x+9$ wäre bei $x=3$ der Wert $27$; die Tangente muss durch $(3\,|\,9)$ gehen.`, r`$2x$ ist die Ableitungsfunktion; die Steigung ist der Wert $f'(3)=6$.`, r`$y=6x$ geht durch den Ursprung, aber nicht durch $(3\,|\,9)$.`],
+          s: [r`$m=f'(3)=6$.`, r`$9=6\cdot3+q\Rightarrow q=-9$.`, r`$y=6x-9$.`],
+          c: [6 * 3 - 9 === 9 && near(D(x => x * x, 3), 6)] },
+        { q: r`Wie lautet die Tangente an den Graphen von $f(x)=x^3-2x$ an der Stelle $x=1$?`,
+          a: [r`$y=x-2$`, r`$y=x$`, r`$y=3x-4$`, r`$y=x-1$`],
+          f: [r`$y=x$ hat die richtige Steigung, geht aber nicht durch $P(1\,|\,-1)$.`, r`$f'(x)=3x^2-2$; bei $x=1$ ist die Steigung also $1$, nicht $3$.`, r`$y=x-1$ geht durch $(1\,|\,0)$; der Punkt auf dem Graphen ist aber $(1\,|\,-1)$.`],
+          s: [r`$f(1)=-1$, $f'(1)=3-2=1$.`, r`$-1=1\cdot1+q\Rightarrow q=-2$.`, r`$y=x-2$.`],
+          c: [1 - 2 === -1 && near(D(x => x ** 3 - 2 * x, 1), 1)] },
+
+        { q: r`Jemand schreibt: «$(x^3)'=3x^3$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $(x^3)'=3x^2$.`, r`Richtig.`, r`Falsch: $(x^3)'=x^2$.`, r`Falsch: $(x^3)'=\frac{x^4}{4}$.`],
+          f: [r`Der Exponent muss um $1$ kleiner werden; $3x^3$ behält ihn unverändert.`, r`$x^2$ ist zu klein: Der alte Exponent $3$ kommt als Faktor nach vorne.`, r`$\frac{x^4}{4}$ ist eine Stammfunktion (Integral), keine Ableitung.`],
+          s: [r`$(x^n)'=nx^{n-1}$.`, r`$n=3$.`, r`$(x^3)'=3x^2$.`],
+          c: [ok(x => x ** 3, x => 3 * x * x)] },
+        { q: r`Jemand schreibt: «Die Ableitung von $f(x)=5$ ist $f'(x)=5$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Eine Konstante hat die Ableitung $0$.`, r`Richtig.`, r`Falsch: $f'(x)=1$.`, r`Falsch: $f'(x)=5x$.`],
+          f: [r`Der Graph von $f(x)=5$ ist eine waagrechte Gerade; ihre Steigung ist überall $0$.`, r`Steigung $1$ hätte $f(x)=x+c$; eine waagrechte Gerade hat Steigung $0$.`, r`$5x$ ist eine Stammfunktion von $5$, keine Ableitung; Konstanten fallen weg.`],
+          s: [r`$f(x)=5$: waagrechte Gerade.`, r`Steigung überall $0$.`, r`$f'(x)=0$.`],
+          c: [near(D(() => 5, 2), 0)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Ableitungsregeln II – Produktregel» ─────────────────────────
+    pr: {
+      goal: r`Du leitest Produkte mit der Produktregel ab und erkennst, wann sie nötig ist.`,
+      view: 'rg',
+      ks: [r`Produktregel bei Polynomen`, r`Produkte mit $e^x$`, r`Produkte mit $\sin$ und $\cos$`, r`Wann braucht es die Produktregel?`, r`Typischer Fehler: $(u\cdot v)'=u'\cdot v'$`],
+      us: [r`Einstieg «Das Café» und Theorie «Produktregel»`, r`Übungen «Produktregel»`, r`Übungen «Produktregel»`, r`Vernetzen «Welche Regel?»`, r`Übung «Finden Sie den Fehler» im Kapitel «Ableitungsregeln II»`],
+      qs: [
+        { q: r`Leite mit der Produktregel ab: $f(x)=x^2\cdot(3x+1)$.`,
+          a: [r`$f'(x)=9x^2+2x$`, r`$f'(x)=6x$`, r`$f'(x)=2x(3x+1)$`, r`$f'(x)=9x^2+1$`],
+          f: [r`$6x=2x\cdot3$ multipliziert nur die Ableitungen; die Produktregel lautet $u'v+uv'$.`, r`$2x(3x+1)$ ist nur $u'v$; der zweite Summand $uv'=x^2\cdot3$ fehlt.`, r`$2x(3x+1)=6x^2+2x$; der zweite Summand ist $3x^2$, zusammen $9x^2+2x$.`],
+          s: [r`$u=x^2$, $u'=2x$; $v=3x+1$, $v'=3$.`, r`$f'=2x(3x+1)+x^2\cdot3$.`, r`$=9x^2+2x$.`],
+          c: [ok(x => x * x * (3 * x + 1), x => 9 * x * x + 2 * x)] },
+        { q: r`Leite ab: $f(x)=(x+1)(x-2)$.`,
+          a: [r`$f'(x)=2x-1$`, r`$f'(x)=1$`, r`$f'(x)=2x-3$`, r`$f'(x)=2x+1$`],
+          f: [r`$1\cdot1$ multipliziert nur die Ableitungen; die Produktregel lautet $u'v+uv'$.`, r`$(x-2)+(x-1)$ hat einen Vorzeichenfehler; $uv'=(x+1)\cdot1=x+1$.`, r`Ausmultipliziert ist $f(x)=x^2-x-2$; die Ableitung von $-x$ ist $-1$, nicht $+1$.`],
+          s: [r`$u'v+uv'=1\cdot(x-2)+(x+1)\cdot1$.`, r`$=2x-1$.`, r`Kontrolle: $f(x)=x^2-x-2$, $f'(x)=2x-1$.`],
+          c: [ok(x => (x + 1) * (x - 2), x => 2 * x - 1)] },
+
+        { q: r`Leite ab: $f(x)=x\cdot e^x$.`,
+          a: [r`$f'(x)=e^x(1+x)$`, r`$f'(x)=e^x$`, r`$f'(x)=x\,e^x$`, r`$f'(x)=e^x+x$`],
+          f: [r`$e^x$ ist nur $u'v=1\cdot e^x$; der zweite Summand $uv'=x\,e^x$ fehlt.`, r`$x\,e^x$ ist nur $uv'$; der erste Summand $u'v=1\cdot e^x$ fehlt.`, r`$uv'=x\cdot e^x$, nicht $x$; die Ableitung von $e^x$ ist wieder $e^x$.`],
+          s: [r`$u=x$, $u'=1$; $v=e^x$, $v'=e^x$.`, r`$f'=e^x+x\,e^x$.`, r`$=e^x(1+x)$.`],
+          c: [ok(x => x * exp(x), x => exp(x) * (1 + x))] },
+        { q: r`Leite ab: $f(x)=x^2e^x$.`,
+          a: [r`$f'(x)=e^x(x^2+2x)$`, r`$f'(x)=2x\,e^x$`, r`$f'(x)=x^2e^x$`, r`$f'(x)=e^x(2x+1)$`],
+          f: [r`$2x\,e^x$ ist nur $u'v$; der zweite Summand $uv'=x^2e^x$ fehlt.`, r`$x^2e^x$ ist nur $uv'$; der erste Summand $u'v=2x\,e^x$ fehlt.`, r`$uv'=x^2\cdot e^x$, nicht $1\cdot e^x$; die Ableitung von $e^x$ ist $e^x$, $u$ bleibt $x^2$.`],
+          s: [r`$u=x^2$, $u'=2x$; $v=v'=e^x$.`, r`$f'=2x\,e^x+x^2e^x$.`, r`$=e^x(x^2+2x)$.`],
+          c: [ok(x => x * x * exp(x), x => exp(x) * (x * x + 2 * x))] },
+
+        { q: r`Leite ab: $f(x)=x\cdot\sin x$.`,
+          a: [r`$f'(x)=\sin x+x\cos x$`, r`$f'(x)=\cos x$`, r`$f'(x)=x\cos x$`, r`$f'(x)=\sin x-x\cos x$`],
+          f: [r`$\cos x=1\cdot\cos x$ multipliziert nur die Ableitungen; die Produktregel lautet $u'v+uv'$.`, r`$x\cos x$ ist nur $uv'$; der erste Summand $u'v=\sin x$ fehlt.`, r`In der Produktregel werden die beiden Summanden addiert, nicht subtrahiert.`],
+          s: [r`$u=x$, $u'=1$; $v=\sin x$, $v'=\cos x$.`, r`$f'=1\cdot\sin x+x\cos x$.`, r`$=\sin x+x\cos x$.`],
+          c: [ok(x => x * sin(x), x => sin(x) + x * cos(x))] },
+        { q: r`Leite ab: $f(x)=\sin x\cdot\cos x$.`,
+          a: [r`$f'(x)=\cos^2x-\sin^2x$`, r`$f'(x)=-\sin x\cos x$`, r`$f'(x)=\cos^2x+\sin^2x$`, r`$f'(x)=\sin^2x-\cos^2x$`],
+          f: [r`$\cos x\cdot(-\sin x)$ multipliziert nur die Ableitungen; die Produktregel lautet $u'v+uv'$.`, r`$(\cos x)'=-\sin x$; der zweite Summand ist deshalb $-\sin^2x$, nicht $+\sin^2x$.`, r`Die Vorzeichen sind vertauscht: $u'v=\cos x\cdot\cos x$ ist positiv.`],
+          s: [r`$u'=\cos x$, $v'=-\sin x$.`, r`$f'=\cos x\cdot\cos x+\sin x\cdot(-\sin x)$.`, r`$=\cos^2x-\sin^2x$.`],
+          c: [ok(x => sin(x) * cos(x), x => cos(x) ** 2 - sin(x) ** 2)] },
+
+        { q: r`Für welche Funktion braucht man die Produktregel?`,
+          a: [r`$f(x)=x^3\sin x$`, r`$f(x)=5x^3$`, r`$f(x)=x^3+\sin x$`, r`$f(x)=\sin(x^3)$`],
+          f: [r`$5$ ist ein konstanter Faktor; dafür genügt die Faktorregel.`, r`Bei einer Summe leitet man die Summanden einzeln ab (Summenregel).`, r`$\sin(x^3)$ ist eine Verkettung; dafür braucht man die Kettenregel.`],
+          s: [r`Produkt zweier Funktionen von $x$: Produktregel.`, r`$x^3$ und $\sin x$ hängen beide von $x$ ab.`, r`$f(x)=x^3\sin x$.`],
+          c: [true] },
+        { q: r`Für welche Funktion braucht man die Produktregel nicht?`,
+          a: [r`$f(x)=7x^2$`, r`$f(x)=x\ln x$`, r`$f(x)=e^x\cos x$`, r`$f(x)=(x+1)\sqrt x$`],
+          f: [r`$x\ln x$ ist ein Produkt zweier Funktionen von $x$; dafür braucht man die Produktregel.`, r`$e^x\cos x$ ist ein Produkt zweier Funktionen von $x$; dafür braucht man die Produktregel.`, r`$(x+1)\sqrt x$ ist ein Produkt zweier Funktionen von $x$ (oder man multipliziert aus).`],
+          s: [r`$7$ ist eine Konstante.`, r`Faktorregel: $(7x^2)'=7\cdot2x$.`, r`$=14x$, ohne Produktregel.`],
+          c: [ok(x => 7 * x * x, x => 14 * x)] },
+
+        { q: r`Jemand schreibt: «$(x^2\cdot e^x)'=2x\cdot e^x$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $(uv)'=u'v+uv'=e^x(x^2+2x)$.`, r`Richtig.`, r`Falsch: $(x^2e^x)'=x^2e^x$.`, r`Falsch: $(x^2e^x)'=2x+e^x$.`],
+          f: [r`$2x\cdot e^x$ ist nur $u'v$; der Summand $uv'=x^2e^x$ fehlt.`, r`$x^2e^x$ ist nur $uv'$; der erste Summand $u'v=2x\,e^x$ fehlt.`, r`Die Ableitungen werden nicht einfach addiert; man braucht $u'v+uv'$.`],
+          s: [r`$u'v=2x\,e^x$.`, r`$uv'=x^2e^x$.`, r`$f'=e^x(x^2+2x)$.`],
+          c: [no(x => x * x * exp(x), x => 2 * x * exp(x))] },
+        { q: r`Jemand schreibt: «$(3x\cdot x^2)'=3\cdot2x=6x$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $(3x\cdot x^2)'=(3x^3)'=9x^2$.`, r`Richtig.`, r`Falsch: $(3x\cdot x^2)'=3x^2$.`, r`Falsch: $(3x\cdot x^2)'=6x^2$.`],
+          f: [r`$3\cdot2x$ multipliziert nur die Ableitungen; richtig ist $u'v+uv'=3x^2+6x^2$.`, r`$3x^2$ ist nur $u'v$; der Summand $uv'=3x\cdot2x=6x^2$ fehlt.`, r`$6x^2$ ist nur $uv'$; der erste Summand $u'v=3\cdot x^2$ fehlt.`],
+          s: [r`Ausmultiplizieren: $3x^3$.`, r`$(3x^3)'=9x^2$.`, r`Mit Produktregel: $3x^2+6x^2=9x^2$.`],
+          c: [ok(x => 3 * x * x * x, x => 9 * x * x)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Ableitungsregeln III – Quotientenregel» ─────────────────────────
+    qr: {
+      goal: r`Du leitest Quotienten mit der Quotientenregel ab und achtest auf die Reihenfolge im Zähler.`,
+      view: 'rg',
+      ks: [r`Quotientenregel anwenden`, r`Aufbau der Quotientenregel`, r`Konstanter Zähler`, r`Quotienten mit $\sin$ und $\cos$`, r`Typische Fehler bei der Quotientenregel`],
+      us: [r`Einstieg «Die Velomanufaktur» und Theorie «Quotientenregel»`, r`Theorie «Quotientenregel»`, r`Übungen «Quotientenregel»`, r`Übungen «Quotientenregel»`, r`Übung «Finden Sie den Fehler» im Kapitel «Ableitungsregeln III»`],
+      qs: [
+        { q: r`Leite ab: $f(x)=\frac{x}{x+1}$.`,
+          a: [r`$f'(x)=\frac{1}{(x+1)^2}$`, r`$f'(x)=1$`, r`$f'(x)=\frac{2x+1}{(x+1)^2}$`, r`$f'(x)=-\frac{1}{(x+1)^2}$`],
+          f: [r`$\frac{u'}{v'}=\frac11$ ist keine Regel; richtig ist $\frac{u'v-uv'}{v^2}$.`, r`Im Zähler wird subtrahiert: $1\cdot(x+1)-x\cdot1=1$, nicht addiert.`, r`Die Reihenfolge im Zähler ist $u'v-uv'$; vertauscht ändert sich das Vorzeichen.`],
+          s: [r`$u=x$, $u'=1$; $v=x+1$, $v'=1$.`, r`$\frac{1\cdot(x+1)-x\cdot1}{(x+1)^2}$.`, r`$=\frac{1}{(x+1)^2}$.`],
+          c: [ok(x => x / (x + 1), x => 1 / (x + 1) ** 2)] },
+        { q: r`Leite ab: $f(x)=\frac{2x+3}{x-1}$.`,
+          a: [r`$f'(x)=-\frac{5}{(x-1)^2}$`, r`$f'(x)=2$`, r`$f'(x)=\frac{4x+1}{(x-1)^2}$`, r`$f'(x)=\frac{5}{(x-1)^2}$`],
+          f: [r`$\frac{u'}{v'}=\frac21$ ist keine Regel; richtig ist $\frac{u'v-uv'}{v^2}$.`, r`Im Zähler wird subtrahiert: $2(x-1)-(2x+3)=-5$, nicht addiert.`, r`Die Reihenfolge im Zähler ist $u'v-uv'$; vertauscht ändert sich das Vorzeichen.`],
+          s: [r`$u'=2$, $v'=1$.`, r`$\frac{2(x-1)-(2x+3)\cdot1}{(x-1)^2}$.`, r`$=\frac{-5}{(x-1)^2}$.`],
+          c: [ok(x => (2 * x + 3) / (x - 1), x => -5 / (x - 1) ** 2, [2, 3, 4.5])] },
+
+        { q: r`Was steht in der Quotientenregel $\left(\frac uv\right)'=\frac{\dots}{v^2}$ im Zähler?`,
+          a: [r`$u'v-uv'$`, r`$uv'-u'v$`, r`$u'v+uv'$`, r`$u'v'$`],
+          f: [r`Die Reihenfolge ist vertauscht; das ändert das Vorzeichen des Ergebnisses.`, r`$u'v+uv'$ ist der Zähler der Produktregel; bei Quotienten wird subtrahiert.`, r`Nur die Ableitungen zu multiplizieren ergibt keine gültige Regel.`],
+          s: [r`Merkspruch: «Ableitung oben mal unten minus oben mal Ableitung unten».`, r`Zähler: $u'v-uv'$.`, r`Nenner: $v^2$.`],
+          c: [ok(x => x * x / (x + 2), x => (2 * x * (x + 2) - x * x) / (x + 2) ** 2)] },
+        { q: r`Was steht in der Quotientenregel $\left(\frac uv\right)'=\frac{u'v-uv'}{\dots}$ im Nenner?`,
+          a: [r`$v^2$`, r`$v$`, r`$u^2$`, r`$(v')^2$`],
+          f: [r`Nur $v$ im Nenner reicht nicht; aus der Herleitung ergibt sich das Quadrat $v^2$.`, r`Im Nenner steht der ursprüngliche Nenner $v$ im Quadrat, nicht der Zähler $u$.`, r`Im Nenner steht $v$ selbst im Quadrat, nicht seine Ableitung.`],
+          s: [r`Zähler: $u'v-uv'$.`, r`Nenner: $v^2$.`, r`$\left(\frac uv\right)'=\frac{u'v-uv'}{v^2}$.`],
+          c: [true] },
+
+        { q: r`Leite mit der Quotientenregel ab: $f(x)=\frac{1}{x^2}$.`,
+          a: [r`$f'(x)=-\frac{2}{x^3}$`, r`$f'(x)=0$`, r`$f'(x)=\frac{2}{x^3}$`, r`$f'(x)=-\frac{1}{2x}$`],
+          f: [r`Der Zähler ist konstant, aber der Nenner nicht; $uv'=1\cdot2x$ bleibt stehen.`, r`$u'v-uv'=0-2x$ ist negativ; das Minuszeichen geht nicht verloren.`, r`$\frac{1}{2x}$ leitet nur den Nenner ab; richtig ist $\frac{0\cdot x^2-1\cdot2x}{x^4}$.`],
+          s: [r`$u=1$, $u'=0$; $v=x^2$, $v'=2x$.`, r`$\frac{0-2x}{x^4}$.`, r`$=-\frac{2}{x^3}$.`],
+          c: [ok(x => 1 / x ** 2, x => -2 / x ** 3)] },
+        { q: r`Leite ab: $f(x)=\frac{3}{x+2}$.`,
+          a: [r`$f'(x)=-\frac{3}{(x+2)^2}$`, r`$f'(x)=0$`, r`$f'(x)=\frac{3}{(x+2)^2}$`, r`$f'(x)=3$`],
+          f: [r`Der Zähler ist konstant, aber der Nenner nicht; $uv'=3\cdot1$ bleibt stehen.`, r`$u'v-uv'=0-3$ ist negativ; das Minuszeichen geht nicht verloren.`, r`$\frac{u'}{v'}$ oder $u$ allein ist keine Regel; man braucht $\frac{u'v-uv'}{v^2}$.`],
+          s: [r`$u'=0$, $v'=1$.`, r`$\frac{0\cdot(x+2)-3\cdot1}{(x+2)^2}$.`, r`$=-\frac{3}{(x+2)^2}$.`],
+          c: [ok(x => 3 / (x + 2), x => -3 / (x + 2) ** 2)] },
+
+        { q: r`Leite ab: $f(x)=\tan x=\frac{\sin x}{\cos x}$.`,
+          a: [r`$f'(x)=\frac{1}{\cos^2x}$`, r`$f'(x)=-\frac{1}{\cos^2x}$`, r`$f'(x)=\frac{1}{\sin^2x}$`, r`$f'(x)=-\frac{\cos x}{\sin x}$`],
+          f: [r`Im Zähler steht $\cos^2x-\sin x\cdot(-\sin x)=\cos^2x+\sin^2x=1$; das ist positiv.`, r`Im Nenner steht das Quadrat des Nenners, $v^2=\cos^2x$, nicht $\sin^2x$.`, r`$\frac{u'}{v'}=\frac{\cos x}{-\sin x}$ ist keine Regel; man braucht $\frac{u'v-uv'}{v^2}$.`],
+          s: [r`$\frac{\cos x\cos x-\sin x(-\sin x)}{\cos^2x}$.`, r`Zähler: $\cos^2x+\sin^2x=1$.`, r`$f'(x)=\frac{1}{\cos^2x}$.`],
+          c: [ok(tan, x => 1 / cos(x) ** 2, [0.3, 0.7, 1.1])] },
+        { q: r`Leite ab: $f(x)=\frac{\sin x}{x}$.`,
+          a: [r`$f'(x)=\frac{x\cos x-\sin x}{x^2}$`, r`$f'(x)=\cos x$`, r`$f'(x)=\frac{\sin x-x\cos x}{x^2}$`, r`$f'(x)=\frac{x\cos x+\sin x}{x^2}$`],
+          f: [r`$\frac{u'}{v'}=\frac{\cos x}{1}$ ist keine Regel; man braucht $\frac{u'v-uv'}{v^2}$.`, r`Die Reihenfolge im Zähler ist $u'v-uv'$; vertauscht ändert sich das Vorzeichen.`, r`Im Zähler wird subtrahiert, nicht addiert; addiert wird bei der Produktregel.`],
+          s: [r`$u'=\cos x$, $v=x$, $v'=1$.`, r`$\frac{\cos x\cdot x-\sin x\cdot1}{x^2}$.`, r`$=\frac{x\cos x-\sin x}{x^2}$.`],
+          c: [ok(x => sin(x) / x, x => (x * cos(x) - sin(x)) / x ** 2)] },
+
+        { q: r`Jemand schreibt: «$\left(\frac{x^2}{x+1}\right)'=\frac{2x}{1}=2x$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\frac{2x(x+1)-x^2}{(x+1)^2}=\frac{x^2+2x}{(x+1)^2}$.`, r`Richtig.`, r`Falsch: $\frac{x^2+2x}{x+1}$.`, r`Falsch: $\frac{-x^2-2x}{(x+1)^2}$.`],
+          f: [r`$\frac{u'}{v'}$ ist keine Regel; Zähler und Nenner werden nicht einzeln abgeleitet.`, r`Der Zähler stimmt, aber im Nenner steht $v^2=(x+1)^2$, nicht $v$.`, r`Die Reihenfolge im Zähler ist $u'v-uv'$; vertauscht ändert sich das Vorzeichen.`],
+          s: [r`$u'=2x$, $v'=1$.`, r`$\frac{2x(x+1)-x^2\cdot1}{(x+1)^2}$.`, r`$=\frac{x^2+2x}{(x+1)^2}$.`],
+          c: [ok(x => x * x / (x + 1), x => (x * x + 2 * x) / (x + 1) ** 2), no(x => x * x / (x + 1), x => 2 * x)] },
+        { q: r`Jemand schreibt: «$\left(\frac uv\right)'=\frac{uv'-u'v}{v^2}$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Im Zähler steht $u'v-uv'$.`, r`Richtig.`, r`Falsch: Im Nenner steht $v$.`, r`Falsch: Im Zähler steht $u'v+uv'$.`],
+          f: [r`Die Reihenfolge im Zähler ist vertauscht; das ändert das Vorzeichen des Ergebnisses.`, r`Der Nenner $v^2$ stimmt; der Fehler liegt in der Reihenfolge im Zähler.`, r`$u'v+uv'$ gehört zur Produktregel; bei Quotienten wird subtrahiert.`],
+          s: [r`Richtig: $\left(\frac uv\right)'=\frac{u'v-uv'}{v^2}$.`, r`Test mit $\frac1x$: $\frac{0\cdot x-1\cdot1}{x^2}=-\frac{1}{x^2}$.`, r`Mit vertauschter Reihenfolge käme $+\frac{1}{x^2}$ heraus.`],
+          c: [ok(x => 1 / x, x => -1 / x ** 2)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Ableitungsregeln IV – Kettenregel» ─────────────────────────
+    kr: {
+      goal: r`Du erkennst innere und äussere Funktion und leitest Verkettungen mit der Kettenregel ab.`,
+      view: 'rg',
+      ks: [r`Innere und äussere Funktion`, r`Kettenregel bei Potenzen`, r`Kettenregel bei $e$ und $\sin$`, r`Kettenregel bei Wurzeln`, r`Typischer Fehler: innere Ableitung vergessen`],
+      us: [r`Einstieg «Übersetzungen» und Theorie «Kettenregel»`, r`Theorie «Kettenregel» und Übungen «Kettenregel»`, r`Übungen «Kettenregel»`, r`Übungen «Kettenregel»`, r`Übung «Finden Sie den Fehler» im Kapitel «Ableitungsregeln IV»`],
+      qs: [
+        { q: r`Welches ist bei $f(x)=(3x+1)^5$ die innere Funktion?`,
+          a: [r`$3x+1$`, r`$u^5$`, r`$3$`, r`$(3x+1)^5$`],
+          f: [r`$u^5$ ist die äussere Funktion: Sie wird zuletzt ausgeführt.`, r`$3$ ist die Ableitung der inneren Funktion, nicht die innere Funktion selbst.`, r`$(3x+1)^5$ ist die ganze verkettete Funktion, nicht ihr innerer Teil.`],
+          s: [r`Zuerst wird $3x+1$ berechnet (innen).`, r`Dann wird hoch $5$ gerechnet (aussen).`, r`Innere Funktion: $3x+1$.`],
+          c: [true] },
+        { q: r`Welches ist bei $f(x)=\sin(x^2)$ die innere Funktion?`,
+          a: [r`$x^2$`, r`$\sin u$`, r`$2x$`, r`$\sin(x^2)$`],
+          f: [r`$\sin u$ ist die äussere Funktion: Sie wird zuletzt ausgeführt.`, r`$2x$ ist die Ableitung der inneren Funktion, nicht die innere Funktion selbst.`, r`$\sin(x^2)$ ist die ganze verkettete Funktion, nicht ihr innerer Teil.`],
+          s: [r`Zuerst wird $x^2$ berechnet (innen).`, r`Dann wird der Sinus genommen (aussen).`, r`Innere Funktion: $x^2$.`],
+          c: [true] },
+
+        { q: r`Leite ab: $f(x)=(3x+1)^5$.`,
+          a: [r`$f'(x)=15(3x+1)^4$`, r`$f'(x)=5(3x+1)^4$`, r`$f'(x)=5(3x+1)^4+3$`, r`$f'(x)=15(3x+1)^5$`],
+          f: [r`$5(3x+1)^4$ ist nur die äussere Ableitung; es fehlt der Faktor $3$ der inneren Ableitung.`, r`Die innere Ableitung wird mit der äusseren multipliziert, nicht addiert.`, r`Der Exponent muss um $1$ kleiner werden: aus $(3x+1)^5$ wird $(3x+1)^4$.`],
+          s: [r`Äussere Ableitung: $5(3x+1)^4$.`, r`Innere Ableitung: $3$.`, r`$f'(x)=15(3x+1)^4$.`],
+          c: [ok(x => (3 * x + 1) ** 5, x => 15 * (3 * x + 1) ** 4, [0.1, 0.2, 0.3])] },
+        { q: r`Leite ab: $f(x)=(x^2-1)^3$.`,
+          a: [r`$f'(x)=6x(x^2-1)^2$`, r`$f'(x)=3(x^2-1)^2$`, r`$f'(x)=3(x^2-1)^2+2x$`, r`$f'(x)=6x(x^2-1)^3$`],
+          f: [r`$3(x^2-1)^2$ ist nur die äussere Ableitung; es fehlt der Faktor $2x$ der inneren Ableitung.`, r`Die innere Ableitung wird mit der äusseren multipliziert, nicht addiert.`, r`Der Exponent muss um $1$ kleiner werden: aus $(x^2-1)^3$ wird $(x^2-1)^2$.`],
+          s: [r`Äussere Ableitung: $3(x^2-1)^2$.`, r`Innere Ableitung: $2x$.`, r`$f'(x)=6x(x^2-1)^2$.`],
+          c: [ok(x => (x * x - 1) ** 3, x => 6 * x * (x * x - 1) ** 2)] },
+
+        { q: r`Leite ab: $f(x)=e^{2x}$.`,
+          a: [r`$f'(x)=2e^{2x}$`, r`$f'(x)=e^{2x}$`, r`$f'(x)=2x\,e^{2x-1}$`, r`$f'(x)=e^2$`],
+          f: [r`$e^{2x}$ ist nur die äussere Ableitung; es fehlt der Faktor $2$ der inneren Ableitung.`, r`$e^{2x}$ ist keine Potenz von $x$; die Potenzregel gilt hier nicht.`, r`$e^2$ ist eine Konstante; die Ableitung hängt aber von $x$ ab.`],
+          s: [r`Äussere Ableitung: $e^{2x}$.`, r`Innere Ableitung: $2$.`, r`$f'(x)=2e^{2x}$.`],
+          c: [ok(x => exp(2 * x), x => 2 * exp(2 * x))] },
+        { q: r`Leite ab: $f(x)=\sin(x^2)$.`,
+          a: [r`$f'(x)=2x\cos(x^2)$`, r`$f'(x)=\cos(x^2)$`, r`$f'(x)=\cos(2x)$`, r`$f'(x)=2x\sin(x^2)$`],
+          f: [r`$\cos(x^2)$ ist nur die äussere Ableitung; es fehlt der Faktor $2x$ der inneren Ableitung.`, r`Die innere Funktion bleibt im Kosinus unverändert stehen; $2x$ kommt als Faktor davor.`, r`Die Ableitung von $\sin$ ist $\cos$; der Sinus muss zum Kosinus werden.`],
+          s: [r`Äussere Ableitung: $\cos(x^2)$.`, r`Innere Ableitung: $2x$.`, r`$f'(x)=2x\cos(x^2)$.`],
+          c: [ok(x => sin(x * x), x => 2 * x * cos(x * x))] },
+
+        { q: r`Leite ab: $f(x)=\sqrt{4x+1}$.`,
+          a: [r`$f'(x)=\frac{2}{\sqrt{4x+1}}$`, r`$f'(x)=\frac{1}{2\sqrt{4x+1}}$`, r`$f'(x)=\frac{4}{\sqrt{4x+1}}$`, r`$f'(x)=\frac{1}{2\sqrt4}$`],
+          f: [r`$\frac{1}{2\sqrt{4x+1}}$ ist nur die äussere Ableitung; es fehlt der Faktor $4$ der inneren Ableitung.`, r`Der Faktor $\frac12$ aus der Ableitung der Wurzel fehlt: $\frac{4}{2\sqrt{4x+1}}$.`, r`Die innere Funktion bleibt unter der Wurzel stehen; $\sqrt4$ ersetzt sie nicht.`],
+          s: [r`Äussere Ableitung: $\frac{1}{2\sqrt{4x+1}}$.`, r`Innere Ableitung: $4$.`, r`$f'(x)=\frac{4}{2\sqrt{4x+1}}=\frac{2}{\sqrt{4x+1}}$.`],
+          c: [ok(x => sqrt(4 * x + 1), x => 2 / sqrt(4 * x + 1))] },
+        { q: r`Leite ab: $f(x)=\sqrt{x^2+9}$.`,
+          a: [r`$f'(x)=\frac{x}{\sqrt{x^2+9}}$`, r`$f'(x)=\frac{1}{2\sqrt{x^2+9}}$`, r`$f'(x)=\frac{2x}{\sqrt{x^2+9}}$`, r`$f'(x)=\frac{1}{2x}$`],
+          f: [r`$\frac{1}{2\sqrt{x^2+9}}$ ist nur die äussere Ableitung; es fehlt der Faktor $2x$ der inneren Ableitung.`, r`Der Faktor $\frac12$ aus der Ableitung der Wurzel fehlt: $\frac{2x}{2\sqrt{x^2+9}}$.`, r`$\frac{1}{2x}$ hat mit der Wurzel nichts mehr zu tun; die innere Funktion bleibt unter der Wurzel.`],
+          s: [r`Äussere Ableitung: $\frac{1}{2\sqrt{x^2+9}}$.`, r`Innere Ableitung: $2x$.`, r`$f'(x)=\frac{x}{\sqrt{x^2+9}}$.`],
+          c: [ok(x => sqrt(x * x + 9), x => x / sqrt(x * x + 9))] },
+
+        { q: r`Jemand schreibt: «$\big(\cos(3x)\big)'=-\sin(3x)$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Die innere Ableitung fehlt: $-3\sin(3x)$.`, r`Richtig.`, r`Falsch: $\big(\cos(3x)\big)'=\sin(3x)$.`, r`Falsch: $\big(\cos(3x)\big)'=-\sin3$.`],
+          f: [r`Die äussere Ableitung stimmt, aber der Faktor $3$ der inneren Funktion $3x$ fehlt.`, r`$(\cos u)'=-\sin u$; das Minuszeichen gehört dazu, und die innere Ableitung fehlt auch.`, r`Die innere Funktion $3x$ bleibt im Sinus stehen; $\sin3$ wäre eine Konstante.`],
+          s: [r`Äussere Ableitung: $-\sin(3x)$.`, r`Innere Ableitung: $3$.`, r`$-3\sin(3x)$.`],
+          c: [ok(x => cos(3 * x), x => -3 * sin(3 * x)), no(x => cos(3 * x), x => -sin(3 * x))] },
+        { q: r`Jemand schreibt: «$\left(e^{x^2}\right)'=e^{x^2}$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Die innere Ableitung fehlt: $2x\,e^{x^2}$.`, r`Richtig.`, r`Falsch: $\left(e^{x^2}\right)'=x^2e^{x^2-1}$.`, r`Falsch: $\left(e^{x^2}\right)'=2x\,e^x$.`],
+          f: [r`Nur $e^x$ ist seine eigene Ableitung; bei $e^{x^2}$ kommt die innere Ableitung $2x$ dazu.`, r`$e^{x^2}$ ist keine Potenz von $x$; die Potenzregel gilt hier nicht.`, r`Der Exponent $x^2$ bleibt im Exponenten stehen; $e^x$ ist eine andere Funktion.`],
+          s: [r`Äussere Ableitung: $e^{x^2}$.`, r`Innere Ableitung: $2x$.`, r`$2x\,e^{x^2}$.`],
+          c: [ok(x => exp(x * x), x => 2 * x * exp(x * x), [0.3, 0.7, 1.1])] }
+      ]
+    }
+  };
+})();

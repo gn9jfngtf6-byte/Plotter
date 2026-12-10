@@ -212,16 +212,16 @@ function trigSceneRt(S, W, H, C) {
   const fs = C.fs, a = C.ra, b = C.rb, V = Trig.rtVals(a, b), gv = C.rgv;
   const R = stLayout(W, H, [{ w: 0.62, rows: [1] }, { w: 0.38, rows: [1] }]);
   const win = trigEqWin(R[0], fs, [0, b, 0, a], C.win);
-  const m = difFrame(S, R[0], win, C, { title: '\\text{Rechtwinkliges Dreieck – }\\col{v}{\\text{dick: gegeben}}', xlab: 'x', ylab: 'y' });
+  const m = difFrame(S, R[0], win, C, { title: '\\text{Rechtwinkliges Dreieck}', xlab: 'x', ylab: 'y' });
   S.maps.main = m;
   const Cc = [0, 0], A = [b, 0], B = [0, a], X = P => [m.X(P[0]), m.Y(P[1])];
   S.poly([X(A), X(B), X(Cc)], { fill: ST_B, col: ST_B, a: 0.08, close: true, lw: 0.1 });
-  const giv = { ab: ['a', 'b'], ac: ['a', 'c'], ca: ['c', 'al'], aa: ['a', 'al'], ba: ['b', 'al'] }[gv] || [];
+  const giv = Trig.RT_GIV[gv] || [];
   const side = (P, Q, col, nm, val, hl, off) => { const w = giv.indexOf(nm) >= 0 ? 4 : 2.4; S.line(X(P)[0], X(P)[1], X(Q)[0], X(Q)[1], { col, lw: w }); shl(S, hl, [X(P), X(Q)]); const mx = (X(P)[0] + X(Q)[0]) / 2 + off[0] * fs, my = (X(P)[1] + X(Q)[1]) / 2 + off[1] * fs; difLabel(S, m, mx, my, '\\col{' + ({ [ST_R]: 'r', [ST_B]: 'b', [ST_V]: 'v' }[col]) + '}{' + nm + '=' + trigLn(val) + '}', C, { size: 0.95, hl }); };
   side(B, Cc, ST_R, 'a', a, 'gk', [-2.6, 0]); side(Cc, A, ST_B, 'b', b, 'ak', [0, 1.3]); side(A, B, ST_V, 'c', V.c, 'hy', [1.8, -1.1]);
   const q = fs * 0.9; S.poly([[X(Cc)[0] + q, X(Cc)[1]], [X(Cc)[0] + q, X(Cc)[1] - q], [X(Cc)[0], X(Cc)[1] - q]], { col: 'T', lw: 1.2 });
   trigTriArc(S, m, A, Cc, B, fs * 2.2, giv.indexOf('al') >= 0 ? ST_V : ST_O, (giv.indexOf('al') >= 0 ? '\\col{v}{\\alpha=' + trigDg(V.al) + '}' : '\\alpha=' + trigDg(V.al)), C, 'al');
-  trigTriArc(S, m, B, A, Cc, fs * 1.8, ST_G, '\\beta=' + trigDg(V.be), C, 'be');
+  trigTriArc(S, m, B, A, Cc, fs * 1.8, giv.indexOf('be') >= 0 ? ST_V : ST_G, (giv.indexOf('be') >= 0 ? '\\col{v}{\\beta=' + trigDg(V.be) + '}' : '\\beta=' + trigDg(V.be)), C, 'be');
   [[A, 'A'], [B, 'B'], [Cc, 'C']].forEach(([P, nm]) => { const p = X(P); S.circ(p[0], p[1], nm === 'C' ? 3.5 : 5.6, { fill: nm === 'C' ? 'T' : ST_V, stroke: 'T', lw: 1.2 }); if (nm !== 'C') S.pts.push({ id: nm, x: p[0], y: p[1], r: 12 }); difLabel(S, m, p[0] + (nm === 'A' ? fs * 0.9 : -fs * 0.9), p[1] + (nm === 'B' ? -fs * 0.9 : fs * 1.0), nm, C, { size: 1 }); });
   const r4 = v => linFmt(Math.round(v * 1e4) / 1e4);
   difLines(S, R[1], [{ s: '\\text{bezogen auf }\\alpha\\text{:}', col: 'M', size: 0.9 },
@@ -234,7 +234,7 @@ function trigSceneTri(S, W, H, C) {
   const R = stLayout(W, H, [{ w: 0.64, rows: [1] }, { w: 0.36, rows: [1] }]);
   const xs = [A[0], B[0], Cc[0]], ys = [A[1], B[1], Cc[1]];
   const win = trigEqWin(R[0], fs, [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], C.win);
-  const m = difFrame(S, R[0], win, C, { title: '\\text{Dreieck ABC – }\\col{v}{\\text{violett: gegeben}}', xlab: 'x', ylab: 'y' });
+  const m = difFrame(S, R[0], win, C, { title: '\\text{Dreieck ABC}', xlab: 'x', ylab: 'y' });
   S.maps.main = m;
   const X = P => [m.X(P[0]), m.Y(P[1])];
   S.poly([X(A), X(B), X(Cc)], { fill: ST_B, col: ST_B, a: 0.08, close: true, lw: 0.1 });
@@ -244,13 +244,13 @@ function trigSceneTri(S, W, H, C) {
   side(B, Cc, 'a', V.a, giv.indexOf('a') >= 0 ? ST_V : ST_B); side(Cc, A, 'b', V.b, giv.indexOf('b') >= 0 ? ST_V : ST_B); side(A, B, 'c', V.c, giv.indexOf('c') >= 0 ? ST_V : ST_B);
   trigTriArc(S, m, A, B, Cc, fs * 2.0, giv.indexOf('al') >= 0 ? ST_V : ST_O, lab('al', V.al, 1), C, giv.indexOf('al') >= 0 ? 'giv' : 'unk');
   trigTriArc(S, m, B, Cc, A, fs * 2.0, giv.indexOf('be') >= 0 ? ST_V : ST_O, lab('be', V.be, 1), C, giv.indexOf('be') >= 0 ? 'giv' : 'unk');
-  trigTriArc(S, m, Cc, A, B, fs * 2.0, ST_O, lab('ga', V.ga, 1), C, 'unk');
+  trigTriArc(S, m, Cc, A, B, fs * 2.0, giv.indexOf('ga') >= 0 ? ST_V : ST_O, lab('ga', V.ga, 1), C, giv.indexOf('ga') >= 0 ? 'giv' : 'unk');
   [[A, 'A'], [B, 'B'], [Cc, 'C']].forEach(([P, nm]) => { const p = X(P), ox = p[0] - m.X(cx), oy = p[1] - m.Y(cy), ol = Math.hypot(ox, oy) || 1; S.circ(p[0], p[1], 5.6, { fill: ST_V, stroke: 'T', lw: 1.2 }); S.pts.push({ id: nm, x: p[0], y: p[1], r: 12 }); difLabel(S, m, p[0] + ox / ol * fs * 1.1, p[1] + oy / ol * fs * 1.1, nm, C, { size: 1.05 }); });
-  const sb = V.b * Math.sin(V.al * Math.PI / 180) / V.a, amb = C.tg === 'ssw' && V.a < V.b - 1e-9 && sb < 1;
+  const amb = Trig.triAmb(C.tg, V);
   difLines(S, R[1], [{ s: '\\text{Sinussatz}', col: 'M', size: 0.9 }, { s: '\\frac{a}{\\sin\\alpha}=\\frac{b}{\\sin\\beta}=\\frac{c}{\\sin\\gamma}=' + trigLn(V.a / Math.sin(V.al * Math.PI / 180)), size: 0.95, hl: 'giv' }, null,
     { s: '\\text{Kosinussatz}', col: 'M', size: 0.9 }, { s: 'a^2=b^2+c^2-2bc\\cos\\alpha', size: 0.95, hl: 'giv' }, null,
     { s: '\\alpha+\\beta+\\gamma=180^\\circ', size: 0.95 }, { s: 'A=\\frac{1}{2}\\,bc\\sin\\alpha=' + trigLn(V.F), size: 0.95 },
-    amb ? { s: 'a<b\\text{: zwei Dreiecke möglich}', col: ST_R, size: 0.9 } : null].filter(x => x !== undefined), C, { max: fs * 1.15 });
+    amb ? { s: amb[0] + '<' + amb[1] + '\\text{: zwei Dreiecke möglich}', col: ST_R, size: 0.9 } : null].filter(x => x !== undefined), C, { max: fs * 1.15 });
 }
 
 // ═════════════ Sinus (Kosinus) Schritt für Schritt entdecken (tr62) ═════════════

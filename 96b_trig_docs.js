@@ -101,21 +101,33 @@
   const RD = Math.PI / 180, dg = v => Dif.fmtT(Math.round(v * 100) / 100, 6) + '^\\circ', ln = v => Dif.fmtT(Math.round(v * 100) / 100, 6);
   // Rechtwinkliges Dreieck: rechter Winkel bei C, Katheten a (gegenüber α) und b, Hypotenuse c; gv: gegebene Grössen
   Trig.rtVals = (a, b) => { const c = Math.hypot(a, b), al = Math.atan2(a, b) / RD; return { a, b, c, al, be: 90 - al, A: a * b / 2 }; };
-  Trig.RT_GIVEN = [['ab', 'Katheten a und b'], ['ac', 'Kathete a und Hypotenuse c'], ['ca', 'Hypotenuse c und Winkel α'], ['aa', 'Kathete a und Winkel α'], ['ba', 'Kathete b und Winkel α']];
+  // alle neun Möglichkeiten: zwei Seiten (3) oder eine Seite und ein spitzer Winkel (6). RT_GIV: welche Stücke gegeben sind (für das Bild)
+  Trig.RT_GIVEN = [['ab', 'Katheten a und b'], ['ac', 'Kathete a und Hypotenuse c'], ['bc', 'Kathete b und Hypotenuse c'], ['aa', 'Kathete a und Winkel α'], ['abe', 'Kathete a und Winkel β'],
+    ['ba', 'Kathete b und Winkel α'], ['bbe', 'Kathete b und Winkel β'], ['ca', 'Hypotenuse c und Winkel α'], ['cbe', 'Hypotenuse c und Winkel β']];
+  Trig.RT_GIV = { ab: ['a', 'b'], ac: ['a', 'c'], bc: ['b', 'c'], aa: ['a', 'al'], abe: ['a', 'be'], ba: ['b', 'al'], bbe: ['b', 'be'], ca: ['c', 'al'], cbe: ['c', 'be'] };
   Trig.rtDoc = (a, b, gv) => {
     const d = Dif.DOC(), V = Trig.rtVals(a, b);
     d.h('Rechtwinkliges Dreieck');
     d.p('Bezogen auf den Winkel $\\alpha$: $a$ ist die **Gegenkathete**, $b$ die **Ankathete**, $c$ die **Hypotenuse** (gegenüber dem rechten Winkel).');
     d.e('\\sin\\alpha=\\frac{a}{c},\\qquad \\cos\\alpha=\\frac{b}{c},\\qquad \\tan\\alpha=\\frac{a}{b}');
-    const G = { ab: 'a=' + ln(a) + ',\\ b=' + ln(b), ac: 'a=' + ln(a) + ',\\ c=' + ln(V.c), ca: 'c=' + ln(V.c) + ',\\ \\alpha=' + dg(V.al), aa: 'a=' + ln(a) + ',\\ \\alpha=' + dg(V.al), ba: 'b=' + ln(b) + ',\\ \\alpha=' + dg(V.al) }[gv];
+    if (!Trig.RT_GIV[gv]) gv = 'ab';
+    // Ist c gegeben und nicht auf zwei Stellen genau, steht c mit vier Stellen da: Sonst stimmt die gezeigte Rechnung bei flachen Dreiecken nicht (c² − a²).
+    const lc = Math.abs(V.c - Math.round(V.c * 100) / 100) < 0.002 ? ln(V.c) : Dif.fmtT(Math.round(V.c * 1e4) / 1e4, 6);
+    const byBe = Trig.RT_GIV[gv].indexOf('be') >= 0, T = { a: 'a=' + ln(a), b: 'b=' + ln(b), c: 'c=' + lc, al: '\\alpha=' + dg(V.al), be: '\\beta=' + dg(V.be) };
+    if (byBe) { d.p('Bezogen auf den Winkel $\\beta$ sind die Katheten vertauscht: $b$ ist die **Gegenkathete**, $a$ die **Ankathete**.'); d.e('\\sin\\beta=\\frac{b}{c},\\qquad \\cos\\beta=\\frac{a}{c},\\qquad \\tan\\beta=\\frac{b}{a}'); }
+    const G = Trig.RT_GIV[gv].map(k => T[k]).join(',\\ ');
     d.p('**Gegeben:**'); d.e(G);
     d.p('**Rechnung:**');
     if (gv === 'ab') { d.e('c=\\sqrt{a^2+b^2}=\\sqrt{' + ln(a) + '^2+' + ln(b) + '^2}=' + ln(V.c)); d.e('\\tan\\alpha=\\frac{a}{b}=\\frac{' + ln(a) + '}{' + ln(b) + '}\\ \\Rightarrow\\ \\alpha=\\arctan\\frac{' + ln(a) + '}{' + ln(b) + '}=' + dg(V.al)); }
-    else if (gv === 'ac') { d.e('b=\\sqrt{c^2-a^2}=\\sqrt{' + ln(V.c) + '^2-' + ln(a) + '^2}=' + ln(b)); d.e('\\sin\\alpha=\\frac{a}{c}=\\frac{' + ln(a) + '}{' + ln(V.c) + '}\\ \\Rightarrow\\ \\alpha=\\arcsin\\frac{' + ln(a) + '}{' + ln(V.c) + '}=' + dg(V.al)); }
-    else if (gv === 'ca') { d.e('a=c\\cdot\\sin\\alpha=' + ln(V.c) + '\\cdot\\sin ' + dg(V.al) + '=' + ln(a)); d.e('b=c\\cdot\\cos\\alpha=' + ln(V.c) + '\\cdot\\cos ' + dg(V.al) + '=' + ln(b)); }
+    else if (gv === 'ac') { d.e('b=\\sqrt{c^2-a^2}=\\sqrt{' + lc + '^2-' + ln(a) + '^2}=' + ln(b)); d.e('\\sin\\alpha=\\frac{a}{c}=\\frac{' + ln(a) + '}{' + lc + '}\\ \\Rightarrow\\ \\alpha=\\arcsin\\frac{' + ln(a) + '}{' + lc + '}=' + dg(V.al)); }
+    else if (gv === 'ca') { d.e('a=c\\cdot\\sin\\alpha=' + lc + '\\cdot\\sin ' + dg(V.al) + '=' + ln(a)); d.e('b=c\\cdot\\cos\\alpha=' + lc + '\\cdot\\cos ' + dg(V.al) + '=' + ln(b)); }
     else if (gv === 'aa') { d.e('c=\\frac{a}{\\sin\\alpha}=\\frac{' + ln(a) + '}{\\sin ' + dg(V.al) + '}=' + ln(V.c)); d.e('b=\\frac{a}{\\tan\\alpha}=\\frac{' + ln(a) + '}{\\tan ' + dg(V.al) + '}=' + ln(b)); }
+    else if (gv === 'bc') { d.e('a=\\sqrt{c^2-b^2}=\\sqrt{' + lc + '^2-' + ln(b) + '^2}=' + ln(a)); d.e('\\cos\\alpha=\\frac{b}{c}=\\frac{' + ln(b) + '}{' + lc + '}\\ \\Rightarrow\\ \\alpha=\\arccos\\frac{' + ln(b) + '}{' + lc + '}=' + dg(V.al)); }
+    else if (gv === 'abe') { d.e('b=a\\cdot\\tan\\beta=' + ln(a) + '\\cdot\\tan ' + dg(V.be) + '=' + ln(b)); d.e('c=\\frac{a}{\\cos\\beta}=\\frac{' + ln(a) + '}{\\cos ' + dg(V.be) + '}=' + ln(V.c)); }
+    else if (gv === 'bbe') { d.e('a=\\frac{b}{\\tan\\beta}=\\frac{' + ln(b) + '}{\\tan ' + dg(V.be) + '}=' + ln(a)); d.e('c=\\frac{b}{\\sin\\beta}=\\frac{' + ln(b) + '}{\\sin ' + dg(V.be) + '}=' + ln(V.c)); }
+    else if (gv === 'cbe') { d.e('a=c\\cdot\\cos\\beta=' + lc + '\\cdot\\cos ' + dg(V.be) + '=' + ln(a)); d.e('b=c\\cdot\\sin\\beta=' + lc + '\\cdot\\sin ' + dg(V.be) + '=' + ln(b)); }
     else { d.e('a=b\\cdot\\tan\\alpha=' + ln(b) + '\\cdot\\tan ' + dg(V.al) + '=' + ln(a)); d.e('c=\\frac{b}{\\cos\\alpha}=\\frac{' + ln(b) + '}{\\cos ' + dg(V.al) + '}=' + ln(V.c)); }
-    d.e('\\beta=90^\\circ-\\alpha=' + dg(V.be));
+    d.e(byBe ? '\\alpha=90^\\circ-\\beta=' + dg(V.al) : '\\beta=90^\\circ-\\alpha=' + dg(V.be));
     d.e('\\text{Fläche: }A=\\frac{a\\cdot b}{2}=' + ln(V.A));
     d.res('$a=' + ln(a) + '$, $b=' + ln(b) + '$, $c=' + ln(V.c) + '$, $\\alpha=' + dg(V.al) + '$, $\\beta=' + dg(V.be) + '$');
     return d;
@@ -127,41 +139,72 @@
     const al = ang(a, b, c), be = ang(b, a, c), ga = 180 - al - be;
     return { a, b, c, al, be, ga, F: 0.5 * b * c * Math.sin(al * RD) };
   };
-  Trig.TRI_CASES = [['sss', 'SSS: drei Seiten'], ['sws', 'SWS: zwei Seiten und Zwischenwinkel'], ['wsw', 'WSW: eine Seite und zwei Winkel'], ['ssw', 'SSW: zwei Seiten und ein Gegenwinkel']];
-  Trig.TRI_GIVEN = { sss: ['a', 'b', 'c'], sws: ['b', 'c', 'al'], wsw: ['c', 'al', 'be'], ssw: ['a', 'b', 'al'] };
+  // Gegeben im allgemeinen Dreieck (tr111): alle 19 Möglichkeiten, die ein Dreieck festlegen, nach Fällen geordnet.
+  // Kürzel: Fall (sss, sws, wsw, sww, ssw) und die gegebenen Stücke; die Kürzel sss, sws, wsw, ssw von früher bleiben gültig.
+  // Rollen: sws: zwei Seiten und der Zwischenwinkel; wsw: Seite und die beiden anliegenden Winkel; sww: Seite, ihr Gegenwinkel und ein anliegender Winkel;
+  //         ssw: zwei Seiten und der Gegenwinkel einer der beiden Seiten.
+  const TN = { a: 'a', b: 'b', c: 'c', al: '\\alpha', be: '\\beta', ga: '\\gamma' }, OPP = { a: 'al', b: 'be', c: 'ga', al: 'a', be: 'b', ga: 'c' }, UN = { a: 'a', b: 'b', c: 'c', al: 'α', be: 'β', ga: 'γ' };
+  const ABK = { sss: 'SSS', sws: 'SWS', wsw: 'WSW', sww: 'SWW', ssw: 'SSW' };
+  Trig.TRI_DESC = { sss: 'SSS: drei Seiten', sws: 'SWS: zwei Seiten und Zwischenwinkel', wsw: 'WSW: eine Seite und die beiden anliegenden Winkel', sww: 'SWW: eine Seite, ihr Gegenwinkel und ein weiterer Winkel', ssw: 'SSW: zwei Seiten und ein Gegenwinkel' };
+  const TL = [['sss', 'sss', ['a', 'b', 'c']],
+    ['sws', 'sws', ['b', 'c', 'al']], ['sws_b', 'sws', ['a', 'c', 'be']], ['sws_c', 'sws', ['a', 'b', 'ga']],
+    ['wsw', 'wsw', ['c', 'al', 'be']], ['wsw_a', 'wsw', ['a', 'be', 'ga']], ['wsw_b', 'wsw', ['b', 'al', 'ga']],
+    ['sww_a_be', 'sww', ['a', 'al', 'be']], ['sww_a_ga', 'sww', ['a', 'al', 'ga']], ['sww_b_al', 'sww', ['b', 'al', 'be']], ['sww_b_ga', 'sww', ['b', 'be', 'ga']], ['sww_c_al', 'sww', ['c', 'al', 'ga']], ['sww_c_be', 'sww', ['c', 'be', 'ga']],
+    ['ssw', 'ssw', ['a', 'b', 'al']], ['ssw_ab_be', 'ssw', ['a', 'b', 'be']], ['ssw_ac_al', 'ssw', ['a', 'c', 'al']], ['ssw_ac_ga', 'ssw', ['a', 'c', 'ga']], ['ssw_bc_be', 'ssw', ['b', 'c', 'be']], ['ssw_bc_ga', 'ssw', ['b', 'c', 'ga']]];
+  Trig.TRI_CASE = {}; TL.forEach(([k, t, g]) => { Trig.TRI_CASE[k] = { t, g }; });
+  Trig.TRI_CASES = TL.map(([k, t, g]) => [k, ABK[t] + ': ' + g.slice(0, 2).map(x => UN[x]).join(', ') + ' und ' + UN[g[2]]]);
+  Trig.TRI_GIVEN = {}; TL.forEach(([k, , g]) => { Trig.TRI_GIVEN[k] = g; });
+  const isS = k => k.length === 1;
+  // Rollen eines Falls: x, y, z Seiten, X, Y, Z die Gegenwinkel (x gegenüber X usw.)
+  Trig.triRoles = cs => {
+    const Q = Trig.TRI_CASE[cs] || Trig.TRI_CASE.sss, g = Q.g, S = g.filter(isS), W = g.filter(k => !isS(k)); let x, y, z;
+    if (Q.t === 'sss') [x, y, z] = ['a', 'b', 'c'];
+    else if (Q.t === 'sws') { [x, y] = S; z = OPP[W[0]]; }
+    else if (Q.t === 'wsw') { z = S[0]; [x, y] = W.map(w => OPP[w]); }
+    else if (Q.t === 'sww') { x = S[0]; y = OPP[W.find(w => w !== OPP[x])]; z = ['a', 'b', 'c'].find(k => k !== x && k !== y); }
+    else { x = OPP[W[0]]; y = S.find(k => k !== x); z = ['a', 'b', 'c'].find(k => k !== x && k !== y); }
+    return { t: Q.t, g, x, y, z, X: OPP[x], Y: OPP[y], Z: OPP[z] };
+  };
+  // SSW mehrdeutig (zwei Dreiecke): die kürzere gegebene Seite liegt dem gegebenen Winkel gegenüber; Rückgabe [x, y] oder null
+  Trig.triAmb = (cs, V) => { const R = Trig.triRoles(cs); if (R.t !== 'ssw') return null; const sb = V[R.y] * Math.sin(V[R.X] * RD) / V[R.x]; return V[R.x] < V[R.y] - 1e-9 && sb < 1 ? [R.x, R.y] : null; };
   Trig.triDoc = (A, B, C, cs) => {
     const d = Dif.DOC(), V = Trig.triVals(A, B, C), a = V.a, b = V.b, c = V.c;
+    if (!Trig.TRI_CASE[cs]) cs = 'sss';
+    const R = Trig.triRoles(cs), { x, y, z, X, Y, Z } = R, n = k => TN[k], val = k => (isS(k) ? ln(V[k]) : dg(V[k])), srt = (p, q) => [p, q].sort();
     d.h('Allgemeines Dreieck');
+    // Winkel gegenüber der Seite s aus dem Kosinussatz, mit Zahlen; der Kosinus mit vier Stellen, damit arccos den gezeigten Winkel ergibt
+    const f4 = v => Dif.fmtT(Math.round(v * 1e4) / 1e4, 6);
+    const cosW = (s, p, q) => { const W = OPP[s], cv = (V[p] * V[p] + V[q] * V[q] - V[s] * V[s]) / (2 * V[p] * V[q]);
+      d.e('\\cos' + n(W) + '=\\frac{' + n(p) + '^2+' + n(q) + '^2-' + n(s) + '^2}{2' + n(p) + n(q) + '}=\\frac{' + ln(V[p]) + '^2+' + ln(V[q]) + '^2-' + ln(V[s]) + '^2}{2\\cdot ' + ln(V[p]) + '\\cdot ' + ln(V[q]) + '}=' + f4(cv) + '\\ \\Rightarrow\\ ' + n(W) + '=\\arccos(' + f4(cv) + ')=' + dg(V[W])); };
     d.p('**Sinussatz:** $\\frac{a}{\\sin\\alpha}=\\frac{b}{\\sin\\beta}=\\frac{c}{\\sin\\gamma}$. **Kosinussatz:** $a^2=b^2+c^2-2bc\\cos\\alpha$ (entsprechend für $b$ und $c$).');
-    const G = { sss: 'a=' + ln(a) + ',\\ b=' + ln(b) + ',\\ c=' + ln(c), sws: 'b=' + ln(b) + ',\\ c=' + ln(c) + ',\\ \\alpha=' + dg(V.al), wsw: 'c=' + ln(c) + ',\\ \\alpha=' + dg(V.al) + ',\\ \\beta=' + dg(V.be), ssw: 'a=' + ln(a) + ',\\ b=' + ln(b) + ',\\ \\alpha=' + dg(V.al) }[cs];
-    d.p('**Gegeben** (' + Trig.TRI_CASES.find(t => t[0] === cs)[1] + '):'); d.e(G);
+    d.p('**Gegeben** (' + Trig.TRI_DESC[R.t] + '):'); d.e(R.g.map(k => n(k) + '=' + val(k)).join(',\\ '));
     d.p('**Rechnung:**');
-    if (cs === 'sss') {
+    if (R.t === 'sss') {
       d.p('Mit dem Kosinussatz nach den Winkeln aufgelöst:');
-      d.e('\\cos\\alpha=\\frac{b^2+c^2-a^2}{2bc}=\\frac{' + ln(b) + '^2+' + ln(c) + '^2-' + ln(a) + '^2}{2\\cdot ' + ln(b) + '\\cdot ' + ln(c) + '}'); d.e('\\alpha=' + dg(V.al));
-      d.e('\\cos\\beta=\\frac{a^2+c^2-b^2}{2ac}\\ \\Rightarrow\\ \\beta=' + dg(V.be));
+      cosW('a', 'b', 'c'); cosW('b', 'a', 'c');
       d.e('\\gamma=180^\\circ-\\alpha-\\beta=' + dg(V.ga));
-    } else if (cs === 'sws') {
+    } else if (R.t === 'sws') {
       d.p('Kosinussatz für die dritte Seite:');
-      d.e('a=\\sqrt{b^2+c^2-2bc\\cos\\alpha}=\\sqrt{' + ln(b) + '^2+' + ln(c) + '^2-2\\cdot ' + ln(b) + '\\cdot ' + ln(c) + '\\cdot\\cos ' + dg(V.al) + '}=' + ln(a));
+      d.e(n(z) + '=\\sqrt{' + n(x) + '^2+' + n(y) + '^2-2' + n(x) + n(y) + '\\cos' + n(Z) + '}=\\sqrt{' + ln(V[x]) + '^2+' + ln(V[y]) + '^2-2\\cdot ' + ln(V[x]) + '\\cdot ' + ln(V[y]) + '\\cdot\\cos ' + dg(V[Z]) + '}=' + ln(V[z]));
       d.p('Dann ein weiterer Winkel mit dem Kosinussatz (eindeutig, auch bei stumpfen Winkeln):');
-      d.e('\\cos\\beta=\\frac{a^2+c^2-b^2}{2ac}\\ \\Rightarrow\\ \\beta=' + dg(V.be));
-      d.e('\\gamma=180^\\circ-\\alpha-\\beta=' + dg(V.ga));
-    } else if (cs === 'wsw') {
-      d.e('\\gamma=180^\\circ-\\alpha-\\beta=' + dg(V.ga));
+      const [p, q] = srt(y, z);
+      cosW(x, p, q);
+      d.e(n(Y) + '=180^\\circ-' + n(Z) + '-' + n(X) + '=' + dg(V[Y]));
+    } else if (R.t === 'wsw' || R.t === 'sww') {
+      const s0 = R.t === 'wsw' ? z : x, S0 = OPP[s0], third = R.t === 'wsw' ? Z : Z, gW = R.g.filter(k => !isS(k)), rest = ['a', 'b', 'c'].filter(k => k !== s0);
+      d.e(n(third) + '=180^\\circ-' + n(gW[0]) + '-' + n(gW[1]) + '=' + dg(V[third]));
       d.p('Sinussatz für die beiden anderen Seiten:');
-      d.e('a=\\frac{c\\cdot\\sin\\alpha}{\\sin\\gamma}=\\frac{' + ln(c) + '\\cdot\\sin ' + dg(V.al) + '}{\\sin ' + dg(V.ga) + '}=' + ln(a));
-      d.e('b=\\frac{c\\cdot\\sin\\beta}{\\sin\\gamma}=' + ln(b));
+      rest.forEach(k => d.e(n(k) + '=\\frac{' + n(s0) + '\\cdot\\sin' + n(OPP[k]) + '}{\\sin' + n(S0) + '}=\\frac{' + ln(V[s0]) + '\\cdot\\sin ' + dg(V[OPP[k]]) + '}{\\sin ' + dg(V[S0]) + '}=' + ln(V[k])));
     } else {
-      const sb = b * Math.sin(V.al * RD) / a;
-      d.p('Sinussatz für den Winkel $\\beta$ (gegenüber von $b$):');
-      d.e('\\sin\\beta=\\frac{b\\cdot\\sin\\alpha}{a}=\\frac{' + ln(b) + '\\cdot\\sin ' + dg(V.al) + '}{' + ln(a) + '}=' + ln(Math.round(sb * 1e4) / 1e4));
-      if (sb > 1 + 1e-9) { d.note('$\\sin\\beta>1$: Es gibt kein solches Dreieck.'); return d; }
-      const b1 = Math.asin(Math.min(1, sb)) / RD, b2 = 180 - b1, two = a < b - 1e-9 && V.al + b2 < 180 - 1e-6;
-      d.e('\\beta_1=\\arcsin(' + ln(Math.round(sb * 1e4) / 1e4) + ')=' + dg(b1) + (two ? ',\\qquad \\beta_2=180^\\circ-\\beta_1=' + dg(b2) : ''));
-      if (two) d.note('Weil $a<b$ ist, gibt es **zwei** Dreiecke (mehrdeutiger Fall). Im Bild ist das Dreieck mit $\\beta=' + dg(V.be) + '$ gezeichnet; ziehe B, um das andere zu sehen.');
-      else d.p('Weil $a\\ge b$ ist, ist das Dreieck eindeutig.');
-      d.e('\\gamma=180^\\circ-\\alpha-\\beta=' + dg(V.ga) + ',\\qquad c=\\frac{a\\cdot\\sin\\gamma}{\\sin\\alpha}=' + ln(c));
+      const sb = V[y] * Math.sin(V[X] * RD) / V[x], s4 = Dif.fmtT(Math.round(sb * 1e4) / 1e4, 6);   // vier Stellen: mit zwei Stellen ergäbe arcsin sichtbar einen anderen Winkel
+      d.p('Sinussatz für den Winkel $' + n(Y) + '$ (gegenüber von $' + n(y) + '$):');
+      d.e('\\sin' + n(Y) + '=\\frac{' + n(y) + '\\cdot\\sin' + n(X) + '}{' + n(x) + '}=\\frac{' + ln(V[y]) + '\\cdot\\sin ' + dg(V[X]) + '}{' + ln(V[x]) + '}=' + s4);
+      if (sb > 1 + 1e-9) { d.note('$\\sin' + n(Y) + '>1$: Es gibt kein solches Dreieck.'); return d; }
+      const b1 = Math.asin(Math.min(1, sb)) / RD, b2 = 180 - b1, two = V[x] < V[y] - 1e-9 && V[X] + b2 < 180 - 1e-6;
+      d.e(n(Y) + '_1=\\arcsin(' + s4 + ')=' + dg(b1) + (two ? ',\\qquad ' + n(Y) + '_2=180^\\circ-' + n(Y) + '_1=' + dg(b2) : ''));
+      if (two) d.note('Weil $' + n(x) + '<' + n(y) + '$ ist, gibt es **zwei** Dreiecke (mehrdeutiger Fall). Im Bild ist das Dreieck mit $' + n(Y) + '=' + dg(V[Y]) + '$ gezeichnet; ziehe die Ecke $' + y.toUpperCase() + '$, um das andere zu sehen.');
+      else d.p('Weil $' + n(x) + '\\ge ' + n(y) + '$ ist, ist das Dreieck eindeutig.');
+      d.e(n(Z) + '=180^\\circ-' + n(X) + '-' + n(Y) + '=' + dg(V[Z]) + ',\\qquad ' + n(z) + '=\\frac{' + n(x) + '\\cdot\\sin' + n(Z) + '}{\\sin' + n(X) + '}=' + ln(V[z]));
     }
     d.e('\\text{Fläche: }A=\\frac12\\,b\\,c\\,\\sin\\alpha=' + ln(V.F));
     d.res('$a=' + ln(a) + '$, $b=' + ln(b) + '$, $c=' + ln(c) + '$, $\\alpha=' + dg(V.al) + '$, $\\beta=' + dg(V.be) + '$, $\\gamma=' + dg(V.ga) + '$');

@@ -1,0 +1,200 @@
+// kq_gw.js — Kurzquiz zum Dossier «Grenzwerte von Funktionen» (nur KG, 3. Jahr; wird von 117_kurzquiz.js bei Bedarf geladen)
+// Aufbau wie kq_quad.js: 10 Fragen je Kapitel (fünf Stichworte × Fassung A, B). c: Kontrollrechnungen (numerisch nahe der Stelle bzw. für grosses x). Mit der Quelldatei abgeglichen (tr124).
+(function () {
+  const r = String.raw, near = (x, y, t = 1e-3) => Math.abs(x - y) < t;
+  const at = (f, a) => (f(a - 1e-7) + f(a + 1e-7)) / 2, big = 1e7;
+  (window.KQ_DATA = window.KQ_DATA || {}).gw = {
+
+    // ───────────────────────── Kapitel «Grenzwerte für x → ±∞» ─────────────────────────
+    un: {
+      goal: r`Du bestimmst das Verhalten von Polynom-, rationalen und Exponentialfunktionen für $x\to\pm\infty$.`,
+      view: 'lim',
+      ks: [r`Polynome: die höchste Potenz entscheidet`, r`Rationale Funktionen: Gradvergleich`, r`Durch die höchste Potenz teilen`, r`Exponentialfunktionen und waagrechte Asymptoten`, r`Typische Fehler im Unendlichen`],
+      us: [r`Zusammenfassung «Grenzwert für $x\to\pm\infty$» (Tabelle der Funktionstypen)`, r`Merke «Rationale Funktionen: Gradvergleich»`, r`Einstieg «Der Kaffee kühlt ab» c)`, r`Merke «Definition: Grenzwert für $x\to\infty$, waagrechte Asymptote»`, r`Übung «Finden Sie den Fehler» im Kapitel «Grenzwerte für $x\to\pm\infty$»`],
+      qs: [
+        { q: r`Bestimme $\displaystyle\lim_{x\to-\infty}\left(3x^3+x^2-1\right)$.`,
+          a: [r`$-\infty$ (kein Grenzwert)`, r`$\infty$ (kein Grenzwert)`, r`$3$`, r`$-1$`],
+          f: [r`Für $x\to-\infty$ ist $x^3$ negativ; der Summand $3x^3$ bestimmt das Vorzeichen, und das ist minus.`, r`$3$ ist der Koeffizient der höchsten Potenz; ein Polynom vom Grad $3$ wächst betragsmässig über alle Grenzen.`, r`$-1$ ist der Wert bei $x=0$; im Unendlichen entscheidet die höchste Potenz $3x^3$.`],
+          s: [r`Entscheidend: $3x^3$.`, r`Für $x\to-\infty$: $x^3\to-\infty$.`, r`$f(x)\to-\infty$.`],
+          c: [3 * (-big) ** 3 + big ** 2 - 1 < -1e18] },
+        { q: r`Bestimme $\displaystyle\lim_{x\to\infty}\left(-2x^4+5x^3\right)$.`,
+          a: [r`$-\infty$ (kein Grenzwert)`, r`$\infty$ (kein Grenzwert)`, r`$-2$`, r`$5$`],
+          f: [r`$x^4$ ist für grosse $x$ viel grösser als $x^3$; der Summand $-2x^4$ macht das Ganze negativ.`, r`$-2$ ist der Koeffizient der höchsten Potenz; ein Polynom vom Grad $4$ wächst betragsmässig über alle Grenzen.`, r`$5$ ist der Koeffizient von $x^3$; im Unendlichen entscheidet aber die höchste Potenz $-2x^4$.`],
+          s: [r`Entscheidend: $-2x^4$.`, r`Für $x\to\infty$: $-2x^4\to-\infty$.`, r`$f(x)\to-\infty$.`],
+          c: [-2 * big ** 4 + 5 * big ** 3 < -1e27] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to\infty}\frac{3x^2+2x-1}{6x^2-5}$.`,
+          a: [r`$\frac12$`, r`$\infty$`, r`$0$`, r`$\frac15$`],
+          f: [r`Zähler und Nenner wachsen beide; bei gleichem Grad entscheidet der Quotient der höchsten Koeffizienten.`, r`$0$ gilt, wenn der Grad des Zählers kleiner ist; hier haben beide den Grad $2$.`, r`$\frac{-1}{-5}$ verwendet die Konstanten; im Unendlichen zählen die höchsten Potenzen.`],
+          s: [r`Gleicher Grad ($2$).`, r`Quotient der höchsten Koeffizienten: $\frac36$.`, r`$=\frac12$.`],
+          c: [near((3 * big ** 2 + 2 * big - 1) / (6 * big ** 2 - 5), 0.5)] },
+        { q: r`Bestimme $\displaystyle\lim_{x\to-\infty}\frac{x^3}{x^2+1}$.`,
+          a: [r`$-\infty$ (kein Grenzwert)`, r`$\infty$ (kein Grenzwert)`, r`$1$`, r`$0$`],
+          f: [r`Für $x\to-\infty$ ist $x^3$ negativ und $x^2+1$ positiv; der Bruch wird also negativ.`, r`$1$ wäre der Quotient der Koeffizienten bei gleichem Grad; hier ist der Zählergrad grösser.`, r`$0$ gilt, wenn der Grad des Zählers kleiner ist; hier ist er grösser ($3>2$).`],
+          s: [r`Grad Zähler $3$ > Grad Nenner $2$.`, r`Ungefähr $\frac{x^3}{x^2}=x$.`, r`$\to-\infty$.`],
+          c: [(-big) ** 3 / (big ** 2 + 1) < -1e6] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to\infty}\frac{3x+1}{x-2}$.`,
+          a: [r`$3$`, r`$-\frac12$`, r`$1$`, r`$\infty$`],
+          f: [r`$\frac{1}{-2}$ verwendet die Konstanten; für grosse $x$ zählen die Summanden mit $x$.`, r`$\frac{\infty}{\infty}$ ist nicht $1$; man teilt Zähler und Nenner durch $x$.`, r`Zähler und Nenner wachsen gleich schnell; der Bruch bleibt bei einem festen Wert.`],
+          s: [r`Durch $x$ teilen: $\frac{3+\frac1x}{1-\frac2x}$.`, r`$\frac1x\to0$, $\frac2x\to0$.`, r`$\frac{3+0}{1-0}=3$.`],
+          c: [near((3 * big + 1) / (big - 2), 3)] },
+        { q: r`Eine Firma hat Fixkosten von $2000$ CHF und variable Kosten von $5$ CHF pro Stück. Gegen welchen Wert streben die Stückkosten $k(x)=\frac{2000+5x}{x}$ für $x\to\infty$?`,
+          a: [r`$5$ CHF`, r`$0$ CHF`, r`$2000$ CHF`, r`$\infty$`],
+          f: [r`Die variablen Kosten von $5$ CHF pro Stück fallen immer an; nur der Fixkostenanteil verschwindet.`, r`$2000$ CHF sind die Fixkosten; auf sehr viele Stücke verteilt wird ihr Anteil pro Stück fast $0$.`, r`Zähler und Nenner wachsen gleich schnell; die Stückkosten bleiben bei einem festen Wert.`],
+          s: [r`$k(x)=\frac{2000}{x}+5$.`, r`$\frac{2000}{x}\to0$.`, r`$k(x)\to5$ CHF.`],
+          c: [near((2000 + 5 * big) / big, 5)] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to\infty}\left(0.3^x+1\right)$.`,
+          a: [r`$1$`, r`$0$`, r`$\infty$`, r`$1.3$`],
+          f: [r`$0.3^x$ geht gegen $0$, aber die $+1$ bleibt; der Grenzwert ist also nicht $0$.`, r`Bei einer Basis zwischen $0$ und $1$ wird $b^x$ für grosse $x$ immer kleiner, nicht grösser.`, r`$1.3$ ist der Wert bei $x=1$; für grosse $x$ wird $0.3^x$ beliebig klein.`],
+          s: [r`$0<0.3<1$: $0.3^x\to0$ für $x\to\infty$.`, r`$0+1$.`, r`Grenzwert $1$; Asymptote $y=1$.`],
+          c: [near(0.3 ** 50 + 1, 1, 1e-12)] },
+        { q: r`Welche waagrechte Asymptote hat der Graph von $f(x)=2\cdot3^x-4$ für $x\to-\infty$?`,
+          a: [r`$y=-4$`, r`$y=0$`, r`$y=-2$`, r`keine`],
+          f: [r`$2\cdot3^x$ geht gegen $0$, aber die $-4$ bleibt; die Asymptote ist um $4$ nach unten verschoben.`, r`$-2$ wäre $2-4$, der Wert bei $x=0$; für $x\to-\infty$ wird $3^x$ beliebig klein.`, r`Für $x\to-\infty$ strebt $3^x$ gegen $0$; es gibt also eine waagrechte Asymptote.`],
+          s: [r`$b=3>1$: $3^x\to0$ für $x\to-\infty$.`, r`$2\cdot0-4$.`, r`Asymptote $y=-4$.`],
+          c: [near(2 * 3 ** (-50) - 4, -4, 1e-12)] },
+
+        { q: r`Jemand schreibt: «$\displaystyle\lim_{x\to\infty}\frac{2x+1}{x+3}=\frac{\infty}{\infty}=1$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\frac\infty\infty$ ist unbestimmt; durch $x$ teilen ergibt $2$.`, r`Richtig.`, r`Falsch: Der Grenzwert ist $\infty$.`, r`Falsch: Der Grenzwert ist $\frac13$.`],
+          f: [r`«Unendlich durch unendlich» hat keinen festen Wert; man muss den Term umformen.`, r`Zähler und Nenner wachsen gleich schnell; der Bruch bleibt bei einem festen Wert.`, r`$\frac13$ verwendet die Konstanten; im Unendlichen zählen die Summanden mit $x$.`],
+          s: [r`Durch $x$ teilen: $\frac{2+\frac1x}{1+\frac3x}$.`, r`$\to\frac{2+0}{1+0}$.`, r`$=2$.`],
+          c: [near((2 * big + 1) / (big + 3), 2)] },
+        { q: r`Die Konzentration eines Medikaments ist $c(t)=\frac{10t}{t^2+4}$. Jemand schreibt: «Zähler und Nenner wachsen, also wächst $c(t)$ langfristig über alle Grenzen.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: Der Grad des Zählers ist kleiner; $c(t)\to0$.`, r`Richtig.`, r`Falsch: $c(t)\to10$.`, r`Falsch: $c(t)\to2.5$.`],
+          f: [r`Der Nenner $t^2+4$ wächst viel schneller als der Zähler $10t$; der Bruch wird immer kleiner.`, r`$10$ wäre der Quotient der Koeffizienten bei gleichem Grad; hier ist der Zählergrad kleiner.`, r`$\frac{10}{4}$ verwendet die falschen Koeffizienten; der Nenner hat den höheren Grad.`],
+          s: [r`Grad Zähler $1$ < Grad Nenner $2$.`, r`Durch $t^2$ teilen: $\frac{10/t}{1+4/t^2}$.`, r`$\to\frac01=0$.`],
+          c: [near(10 * big / (big ** 2 + 4), 0)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Grenzwerte an einer Stelle» ─────────────────────────
+    st: {
+      goal: r`Du bestimmst Grenzwerte an einer Stelle durch Einsetzen oder Kürzen und unterscheidest Lücke und Polstelle.`,
+      view: 'lim',
+      ks: [r`Einsetzen`, r`Faktorisieren und kürzen`, r`Lücke oder Polstelle?`, r`Polstelle und Rechenregeln`, r`Typische Fehler bei $\frac00$ und $\frac c0$`],
+      us: [r`Übung «Bestimmen Sie den Grenzwert durch Einsetzen»`, r`Einstieg «Eine Lücke im Graphen» und die Übung «… durch Faktorisieren und Kürzen»`, r`Übung «Lücke oder Polstelle?»`, r`Merke «Rechenregeln für Grenzwerte»`, r`Übung «Finden Sie den Fehler» im Kapitel «Grenzwerte an einer Stelle»`],
+      qs: [
+        { q: r`Bestimme $\displaystyle\lim_{x\to3}\left(x^2-2\right)$.`,
+          a: [r`$7$`, r`$9$`, r`$3$`, r`existiert nicht`],
+          f: [r`$9=3^2$ vergisst die $-2$; man setzt $x=3$ in den ganzen Term ein.`, r`$3$ ist die Stelle, nicht der Grenzwert; gesucht ist der Wert, dem $f(x)$ nahe kommt.`, r`$x^2-2$ ist an der Stelle $3$ definiert; einsetzen liefert den Grenzwert.`],
+          s: [r`$f$ ist bei $3$ definiert: einsetzen.`, r`$3^2-2$.`, r`$=7$.`],
+          c: [near(at(x => x * x - 2, 3), 7)] },
+        { q: r`Bestimme $\displaystyle\lim_{x\to1}\frac{x^2+3}{x+1}$.`,
+          a: [r`$2$`, r`$4$`, r`$3$`, r`existiert nicht`],
+          f: [r`$4$ ist nur der Zähler $1+3$; er muss noch durch den Nenner $1+1=2$ geteilt werden.`, r`$\frac31$ setzt nicht ein, sondern liest die Konstanten ab; man setzt $x=1$ in Zähler und Nenner ein.`, r`Der Nenner ist bei $x=1$ nicht $0$; einsetzen liefert den Grenzwert.`],
+          s: [r`Einsetzen: $\frac{1+3}{1+1}$.`, r`$=\frac42$.`, r`$=2$.`],
+          c: [near(at(x => (x * x + 3) / (x + 1), 1), 2)] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to2}\frac{x^2-4}{x-2}$.`,
+          a: [r`$4$`, r`$0$`, r`$2$`, r`existiert nicht`],
+          f: [r`Einsetzen ergibt $\frac00$; das ist kein Ergebnis, sondern ein Zeichen, dass man umformen muss.`, r`$2$ ist die Stelle; nach dem Kürzen bleibt $x+2$, und das ergibt bei $x=2$ den Wert $4$.`, r`$\frac00$ heisst nicht «kein Grenzwert»; nach dem Kürzen lässt sich einsetzen.`],
+          s: [r`$\frac{(x-2)(x+2)}{x-2}=x+2$ für $x\neq2$.`, r`Einsetzen: $2+2$.`, r`$=4$ (Lücke bei $(2\,|\,4)$).`],
+          c: [near(at(x => (x * x - 4) / (x - 2), 2), 4)] },
+        { q: r`Bestimme $\displaystyle\lim_{x\to-3}\frac{x^2+x-6}{x+3}$.`,
+          a: [r`$-5$`, r`$0$`, r`$5$`, r`existiert nicht`],
+          f: [r`Einsetzen ergibt $\frac00$; das ist kein Ergebnis, sondern ein Zeichen, dass man umformen muss.`, r`$x^2+x-6=(x+3)(x-2)$; nach dem Kürzen bleibt $x-2$, und $-3-2=-5$.`, r`$\frac00$ heisst nicht «kein Grenzwert»; nach dem Kürzen lässt sich einsetzen.`],
+          s: [r`$\frac{(x+3)(x-2)}{x+3}=x-2$ für $x\neq-3$.`, r`Einsetzen: $-3-2$.`, r`$=-5$.`],
+          c: [near(at(x => (x * x + x - 6) / (x + 3), -3), -5)] },
+
+        { q: r`Was hat der Graph von $f(x)=\frac{x-1}{x^2-1}$ an der Stelle $x=1$?`,
+          a: [r`eine Lücke; der Grenzwert ist $\frac12$`, r`eine Polstelle`, r`eine Nullstelle`, r`eine Lücke; der Grenzwert ist $0$`],
+          f: [r`Einsetzen ergibt $\frac00$, nicht $\frac c0$ mit $c\neq0$; man kann kürzen, also ist es keine Polstelle.`, r`Bei $x=1$ ist $f$ gar nicht definiert; eine Nullstelle braucht einen Funktionswert $0$.`, r`$\frac00$ ist nicht $0$; nach dem Kürzen bleibt $\frac{1}{x+1}$, und das ergibt $\frac12$.`],
+          s: [r`$\frac{x-1}{(x-1)(x+1)}=\frac{1}{x+1}$ für $x\neq\pm1$.`, r`Bei $x=1$: $\frac{1}{2}$.`, r`Lücke bei $\left(1\,\middle|\,\frac12\right)$.`],
+          c: [near(at(x => (x - 1) / (x * x - 1), 1), 0.5)] },
+        { q: r`Was hat der Graph von $f(x)=\frac{x-1}{x^2-1}$ an der Stelle $x=-1$?`,
+          a: [r`eine Polstelle`, r`eine Lücke; der Grenzwert ist $-\frac12$`, r`eine Nullstelle`, r`eine Lücke; der Grenzwert ist $0$`],
+          f: [r`Einsetzen ergibt $\frac{-2}{0}$; der Faktor $x+1$ im Nenner lässt sich nicht wegkürzen.`, r`Bei $x=-1$ ist $f$ nicht definiert; eine Nullstelle braucht einen Funktionswert $0$.`, r`Einsetzen ergibt $\frac{-2}{0}$, nicht $\frac00$; die Werte wachsen betragsmässig über alle Grenzen.`],
+          s: [r`Gekürzt: $\frac{1}{x+1}$.`, r`Bei $x=-1$: $\frac10$.`, r`Polstelle, kein Grenzwert.`],
+          c: [Math.abs((x => (x - 1) / (x * x - 1))(-1 + 1e-7)) > 1e6] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to2}\frac{x+1}{x-2}$.`,
+          a: [r`kein Grenzwert (Polstelle)`, r`$0$`, r`$3$`, r`$-\frac12$`],
+          f: [r`$\frac30$ ist nicht $0$; durch $0$ kann man nicht teilen, die Werte wachsen betragsmässig über alle Grenzen.`, r`$3$ ist nur der Zähler bei $x=2$; der Nenner wird dort aber $0$.`, r`$-\frac12$ ist der Wert bei $x=0$; gesucht ist das Verhalten bei $x=2$.`],
+          s: [r`Einsetzen: $\frac{3}{0}$.`, r`Zähler $\neq0$, Nenner $=0$.`, r`Polstelle, kein Grenzwert.`],
+          c: [Math.abs((x => (x + 1) / (x - 2))(2 + 1e-7)) > 1e6] },
+        { q: r`Es ist $\displaystyle\lim_{x\to a}f(x)=2$ und $\displaystyle\lim_{x\to a}g(x)=5$. Wie gross ist $\displaystyle\lim_{x\to a}\big(3f(x)-g(x)\big)$?`,
+          a: [r`$1$`, r`$-9$`, r`$11$`, r`$6$`],
+          f: [r`$3\cdot(2-5)$ multipliziert auch $g$ mit $3$; der Faktor $3$ gehört nur zu $f$.`, r`$3\cdot2+5$ addiert den Grenzwert von $g$; im Term steht aber $-g(x)$.`, r`$6$ ist nur $\lim 3f(x)$; davon muss man noch $\lim g(x)=5$ abziehen.`],
+          s: [r`$\lim(3f-g)=3\lim f-\lim g$.`, r`$3\cdot2-5$.`, r`$=1$.`],
+          c: [3 * 2 - 5 === 1] },
+
+        { q: r`Jemand schreibt: «$\displaystyle\lim_{x\to3}\frac{x^2-9}{x-3}=\frac00=0$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\frac00$ ist unbestimmt; kürzen ergibt $x+3\to6$.`, r`Richtig.`, r`Falsch: $\frac00=1$.`, r`Falsch: Es gibt keinen Grenzwert (Polstelle).`],
+          f: [r`$\frac00$ hat keinen festen Wert; es zeigt nur, dass man den Term umformen muss.`, r`Auch $1$ ist falsch: $\frac00$ ist unbestimmt, nach dem Kürzen ergibt sich $6$.`, r`Eine Polstelle gäbe es bei $\frac c0$ mit $c\neq0$; hier lässt sich der Faktor $x-3$ kürzen.`],
+          s: [r`$\frac{(x-3)(x+3)}{x-3}=x+3$.`, r`Einsetzen: $3+3$.`, r`$=6$.`],
+          c: [near(at(x => (x * x - 9) / (x - 3), 3), 6)] },
+        { q: r`Jemand schreibt: «$\displaystyle\lim_{x\to4}\frac{1}{x-4}=\frac10=0$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\frac10$ ergibt eine Polstelle; es gibt keinen Grenzwert.`, r`Richtig.`, r`Falsch: Der Grenzwert ist $1$.`, r`Falsch: Der Grenzwert ist $-\frac14$.`],
+          f: [r`Durch $0$ kann man nicht teilen; nahe bei $4$ werden die Werte betragsmässig beliebig gross.`, r`$1$ ist der Zähler; der Nenner wird $0$, und die Werte wachsen über alle Grenzen.`, r`$-\frac14$ ist der Wert bei $x=0$; gesucht ist das Verhalten bei $x=4$.`],
+          s: [r`Einsetzen: $\frac10$.`, r`$f(3.99)=-100$, $f(4.01)=100$.`, r`Polstelle, kein Grenzwert.`],
+          c: [near(1 / (3.99 - 4), -100, 1e-6) && near(1 / (4.01 - 4), 100, 1e-6)] }
+      ]
+    },
+
+    // ───────────────────────── Kapitel «Unbestimmte Ausdrücke und die Konjugierte» ─────────────────────────
+    kj: {
+      goal: r`Du erkennst unbestimmte Ausdrücke und löst Grenzwerte mit Wurzeln durch Erweitern mit der Konjugierten.`,
+      view: 'lim',
+      ks: [r`Unbestimmte Ausdrücke erkennen`, r`Konjugierte an einer Stelle`, r`Konjugierte für $x\to\infty$`, r`Womit erweitert man?`, r`Typische Fehler bei $\infty-\infty$ und $\frac00$`],
+      us: [r`Merke «Unbestimmte Ausdrücke, Erweitern mit der Konjugierten»`, r`Einstieg «Wurzeln im Bruch» b)`, r`Einstieg «Wurzeln im Bruch» c)`, r`Merke «Unbestimmte Ausdrücke, Erweitern mit der Konjugierten» (dritte binomische Formel)`, r`Übung «Finden Sie den Fehler» im Kapitel «Unbestimmte Ausdrücke und die Konjugierte»`],
+      qs: [
+        { q: r`Welcher Ausdruck ist unbestimmt?`,
+          a: [r`$\frac00$`, r`$\frac05$`, r`$\infty+\infty$`, r`$3\cdot\infty$`],
+          f: [r`$\frac05=0$ hat einen festen Wert; unbestimmt ist ein Ausdruck, dessen Wert vom Term abhängt.`, r`$\infty+\infty$ wächst sicher über alle Grenzen; das Ergebnis steht fest.`, r`$3\cdot\infty$ wächst sicher über alle Grenzen; das Ergebnis steht fest.`],
+          s: [r`$\frac{x^2}{x}\to0$, $\frac{x}{x}\to1$, $\frac{x}{x^2}$: Polstelle (je für $x\to0$).`, r`$\frac00$ kann also vieles ergeben.`, r`$\frac00$ ist unbestimmt.`],
+          c: [true] },
+        { q: r`Welcher Ausdruck ist unbestimmt?`,
+          a: [r`$\infty-\infty$`, r`$\infty+\infty$`, r`$0\cdot5$`, r`$\frac{7}{\infty}$`],
+          f: [r`$\infty+\infty$ wächst sicher über alle Grenzen; das Ergebnis steht fest.`, r`$0\cdot5=0$ hat einen festen Wert; unbestimmt ist z. B. $0\cdot\infty$.`, r`$\frac{7}{\infty}$ geht sicher gegen $0$; das Ergebnis steht fest.`],
+          s: [r`$(x+1)-x\to1$, $x^2-x\to\infty$ (je für $x\to\infty$).`, r`$\infty-\infty$ kann also vieles ergeben.`, r`$\infty-\infty$ ist unbestimmt.`],
+          c: [true] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to0}\frac{\sqrt{x+1}-1}{x}$.`,
+          a: [r`$\frac12$`, r`$0$`, r`$1$`, r`existiert nicht`],
+          f: [r`Einsetzen ergibt $\frac00$, und das ist nicht $0$; man erweitert mit $\sqrt{x+1}+1$.`, r`$\frac00$ ist nicht $1$; nach dem Erweitern bleibt $\frac{1}{\sqrt{x+1}+1}$, also $\frac12$.`, r`$\frac00$ heisst nicht «kein Grenzwert»; nach dem Erweitern und Kürzen lässt sich einsetzen.`],
+          s: [r`Erweitern: $\frac{(x+1)-1}{x\left(\sqrt{x+1}+1\right)}=\frac{1}{\sqrt{x+1}+1}$.`, r`Einsetzen: $\frac{1}{1+1}$.`, r`$=\frac12$.`],
+          c: [near(at(x => (Math.sqrt(x + 1) - 1) / x, 0), 0.5)] },
+        { q: r`Bestimme $\displaystyle\lim_{x\to9}\frac{x-9}{\sqrt x-3}$.`,
+          a: [r`$6$`, r`$0$`, r`$3$`, r`existiert nicht`],
+          f: [r`Einsetzen ergibt $\frac00$, und das ist nicht $0$; man erweitert mit $\sqrt x+3$.`, r`$3=\sqrt9$ ist nur ein Teil; nach dem Erweitern bleibt $\sqrt x+3$, also $3+3$.`, r`$\frac00$ heisst nicht «kein Grenzwert»; nach dem Erweitern und Kürzen lässt sich einsetzen.`],
+          s: [r`Erweitern: $\frac{(x-9)(\sqrt x+3)}{x-9}=\sqrt x+3$.`, r`Einsetzen: $3+3$.`, r`$=6$.`],
+          c: [near(at(x => (x - 9) / (Math.sqrt(x) - 3), 9), 6)] },
+
+        { q: r`Bestimme $\displaystyle\lim_{x\to\infty}\left(\sqrt{x^2+1}-x\right)$.`,
+          a: [r`$0$`, r`$\infty$`, r`$1$`, r`existiert nicht`],
+          f: [r`Beide Teile wachsen, aber ihre Differenz wird immer kleiner; nach dem Erweitern steht ein wachsender Nenner da.`, r`$1$ wäre $\sqrt1$; nach dem Erweitern lautet der Term $\frac{1}{\sqrt{x^2+1}+x}$.`, r`$\infty-\infty$ heisst nicht «kein Grenzwert»; nach dem Erweitern lässt sich der Grenzwert bestimmen.`],
+          s: [r`Erweitern mit $\sqrt{x^2+1}+x$.`, r`$\frac{(x^2+1)-x^2}{\sqrt{x^2+1}+x}=\frac{1}{\sqrt{x^2+1}+x}$.`, r`Nenner $\to\infty$: Grenzwert $0$.`],
+          c: [near(1 / (Math.sqrt(big * big + 1) + big), 0)] },
+        { q: r`Bestimme $\displaystyle\lim_{x\to\infty}\left(\sqrt{x^2+2x}-x\right)$.`,
+          a: [r`$1$`, r`$0$`, r`$2$`, r`$\infty$`],
+          f: [r`$\infty-\infty$ ist nicht $0$; nach dem Erweitern ergibt sich $\frac{2x}{\sqrt{x^2+2x}+x}\to1$.`, r`$2$ ist der Zähler $2x$ geteilt durch $x$; der Nenner ist aber ungefähr $2x$, nicht $x$.`, r`Beide Teile wachsen, aber ihre Differenz bleibt beschränkt; sie strebt gegen einen festen Wert.`],
+          s: [r`Erweitern: $\frac{2x}{\sqrt{x^2+2x}+x}$.`, r`Durch $x$ teilen: $\frac{2}{\sqrt{1+\frac2x}+1}$.`, r`$\to\frac22=1$.`],
+          c: [near(2 * big / (Math.sqrt(big * big + 2 * big) + big), 1)] },
+
+        { q: r`Womit erweitert man $\dfrac{\sqrt{x+1}-1}{x}$, um den Grenzwert für $x\to0$ zu bestimmen?`,
+          a: [r`mit $\sqrt{x+1}+1$`, r`mit $\sqrt{x+1}-1$`, r`mit $x$`, r`mit $\sqrt x$`],
+          f: [r`Mit $\sqrt{x+1}-1$ entsteht kein Produkt der Form $(a-b)(a+b)$; die Wurzel bleibt im Zähler.`, r`Mit $x$ zu erweitern ändert nichts am Problem: Es bleibt $\frac00$.`, r`$\sqrt x$ ist nicht die Konjugierte von $\sqrt{x+1}-1$; man ändert nur das Vorzeichen.`],
+          s: [r`Konjugierte: Vorzeichen in der Mitte wechseln.`, r`$\left(\sqrt{x+1}-1\right)\left(\sqrt{x+1}+1\right)=(x+1)-1=x$.`, r`Erweitern mit $\sqrt{x+1}+1$.`],
+          c: [near((Math.sqrt(3 + 1) - 1) * (Math.sqrt(3 + 1) + 1), 3, 1e-12)] },
+        { q: r`Womit erweitert man $\sqrt{x^2+1}-x$, um den Grenzwert für $x\to\infty$ zu bestimmen?`,
+          a: [r`mit $\sqrt{x^2+1}+x$`, r`mit $\sqrt{x^2+1}-x$`, r`mit $x$`, r`mit $\frac1x$`],
+          f: [r`Mit $\sqrt{x^2+1}-x$ entsteht kein Produkt der Form $(a-b)(a+b)$; die Wurzel bleibt stehen.`, r`Mit $x$ zu erweitern ändert nichts am Problem: Es bleibt $\infty-\infty$.`, r`$\frac1x$ ist nicht die Konjugierte; man ändert nur das Vorzeichen in der Mitte.`],
+          s: [r`Konjugierte: Vorzeichen in der Mitte wechseln.`, r`$\left(\sqrt{x^2+1}-x\right)\left(\sqrt{x^2+1}+x\right)=1$.`, r`Erweitern mit $\sqrt{x^2+1}+x$.`],
+          c: [near((Math.sqrt(9 + 1) - 3) * (Math.sqrt(9 + 1) + 3), 1, 1e-12)] },
+
+        { q: r`Jemand schreibt: «$\displaystyle\lim_{x\to\infty}\left(\sqrt{x^2+6x}-x\right)=\infty-\infty=0$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\infty-\infty$ ist unbestimmt; mit der Konjugierten ergibt sich $3$.`, r`Richtig.`, r`Falsch: Der Grenzwert ist $\infty$.`, r`Falsch: Der Grenzwert ist $6$.`],
+          f: [r`$\infty-\infty$ hat keinen festen Wert; man muss den Term zuerst umformen.`, r`Beide Teile wachsen, aber ihre Differenz bleibt beschränkt; sie strebt gegen einen festen Wert.`, r`$6$ ist der Zähler $6x$ geteilt durch $x$; der Nenner ist aber ungefähr $2x$.`],
+          s: [r`Erweitern: $\frac{6x}{\sqrt{x^2+6x}+x}$.`, r`Durch $x$ teilen: $\frac{6}{\sqrt{1+\frac6x}+1}$.`, r`$\to\frac62=3$.`],
+          c: [near(6 * big / (Math.sqrt(big * big + 6 * big) + big), 3)] },
+        { q: r`Jemand schreibt: «$\displaystyle\lim_{x\to0}\frac{\sqrt{x+1}-1}{x}=\frac00=1$.» Was ist dazu zu sagen?`,
+          a: [r`Falsch: $\frac00$ ist unbestimmt; mit der Konjugierten ergibt sich $\frac12$.`, r`Richtig.`, r`Falsch: Der Grenzwert ist $0$.`, r`Falsch: Es gibt keinen Grenzwert.`],
+          f: [r`$\frac00$ hat keinen festen Wert; man muss den Term zuerst umformen.`, r`Auch $0$ ist falsch: $\frac00$ ist unbestimmt, nach dem Erweitern ergibt sich $\frac12$.`, r`$\frac00$ heisst nicht «kein Grenzwert»; nach dem Erweitern lässt sich einsetzen.`],
+          s: [r`Erweitern mit $\sqrt{x+1}+1$.`, r`$\frac{1}{\sqrt{x+1}+1}$.`, r`Einsetzen: $\frac12$.`],
+          c: [near(at(x => (Math.sqrt(x + 1) - 1) / x, 0), 0.5)] }
+      ]
+    }
+  };
+})();

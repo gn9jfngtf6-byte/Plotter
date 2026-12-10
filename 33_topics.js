@@ -453,7 +453,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
       views.forEach(b => {
         const kq = b.getAttribute('data-kq'), kn = kq && card.querySelector('.tp-kq-n'), vt = (kn ? kn.textContent + ': ' : '') + ((b.firstChild && b.firstChild.textContent) || b.textContent), hay = norm(vt + ' ' + b.getAttribute('data-kw'));
         const sc = words.reduce((s, w) => s + (norm(vt).includes(w) ? 3 : hay.includes(w) ? 2 : 0), 0);
-        if (sc > 0 && words.every(w => (hay + ' ' + base).includes(w))) hits.push({ sc: sc + cardScore * 0.5, env: id, view: b.getAttribute('data-view'), kq, label: title + ' › ' + vt, icon: card.querySelector('.tp-ic').textContent });
+        if (sc > 0 && words.every(w => (hay + ' ' + base).includes(w))) hits.push({ sc: sc + cardScore * 0.5, env: id, view: b.getAttribute('data-view'), kq, kqc: b.getAttribute('data-kqc') || undefined, label: title + ' › ' + vt, icon: card.querySelector('.tp-ic').textContent });
       });
       if (cardScore > 0 && words.every(w => base.includes(w))) hits.push({ sc: cardScore, env: id, view: null, label: title, icon: card.querySelector('.tp-ic').textContent, desc: card.querySelector('.tp-about').textContent });
     });
@@ -463,7 +463,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
     hits.slice(0, 40).forEach(h => {
       const b = el('button', 'tp-hit'); b.type = 'button';
       b.append(el('span', 'tp-ic', h.icon), (() => { const t = el('span', 'tp-txt'); t.append(el('b', null, h.label)); if (h.desc) t.append(el('small', null, h.desc)); return t; })());
-      b.addEventListener('click', () => { topicGo(h.env, h.view); if (h.kq && typeof kqOpen === 'function') kqOpen(h.env, h.kq); }); res.appendChild(b);
+      b.addEventListener('click', () => { topicGo(h.env, h.view); if (h.kq && typeof kqOpen === 'function') kqOpen(h.env, h.kq, h.kqc); }); res.appendChild(b);
     });
   }
   function langsMark() {
