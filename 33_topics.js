@@ -668,7 +668,12 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
 
   // Start: Fusszeile, Tipp, Willkommen beim ersten Besuch
   // Startseite: die Übersicht mit Begrüssung erscheint bei jedem Laden
-  const start = () => { footRefresh(); setTimeout(() => { try { topicTipShow(typeof ENV !== 'undefined' ? ENV.cur : 'func'); } catch (e) {} }, 900); try { if (!sessRestore()) topicsOpen(true); } catch (e) { const bc = $('boot-cover'); if (bc) bc.remove(); } setTimeout(() => { const o = $('topics'); if (o && o.style.display === 'flex') topicsOpen(true); }, 300); /* sofort zeigen (Startbild weg), nach dem Start der übrigen Module nochmals auffrischen */ const hb = $('home-btn'); if (hb) hb.addEventListener('click', () => topicsOpen(true)); };
+  // Link mit ?thema=…&ansicht=…: direkt dorthin statt zur Startseite (unbekannte Angaben werden übergangen)
+  const linkZiel = () => { try { const q = new URLSearchParams(location.search), env = q.get('thema'); if (!env) return null;
+    const ok = typeof ENV_LIST !== 'undefined' && ENV_LIST.some(e => e.id === env); if (!ok) return null;
+    const v = q.get('ansicht'); return { env, view: v && viewsOf(env).some(x => x.id === v) ? v : '' }; } catch (e) { return null; } };
+  const start = () => { const lz = linkZiel(); if (lz) { footRefresh(); try { topicGo(lz.env, lz.view); } catch (e) {} const bc = $('boot-cover'); if (bc) { requestAnimationFrame(() => bc.classList.add('gone')); setTimeout(() => bc.remove(), 250); } const hb = $('home-btn'); if (hb) hb.addEventListener('click', () => topicsOpen(true)); return; }
+    footRefresh(); setTimeout(() => { try { topicTipShow(typeof ENV !== 'undefined' ? ENV.cur : 'func'); } catch (e) {} }, 900); try { if (!sessRestore()) topicsOpen(true); } catch (e) { const bc = $('boot-cover'); if (bc) bc.remove(); } setTimeout(() => { const o = $('topics'); if (o && o.style.display === 'flex') topicsOpen(true); }, 300); /* sofort zeigen (Startbild weg), nach dem Start der übrigen Module nochmals auffrischen */ const hb = $('home-btn'); if (hb) hb.addEventListener('click', () => topicsOpen(true)); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
   // ── Zurück-Knopf des Browsers: geht innerhalb von J√10 zurück (Startseite ↔ Thema ↔ Ansicht), nicht zur vorherigen Website ──
@@ -679,12 +684,17 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
   let navLast = null, navBusy = false, navT = 0;
   const navView = env => { try { if (env === 'alg') return typeof algCapture === 'function' ? String(algCapture().mode || '') : ''; const e = $(NAV_SEL[env] || env + '-view'); return e && e.tagName === 'SELECT' ? e.value : ''; } catch (x) { return ''; } };
   const navCur = () => { const o = $('topics'), env = typeof ENV !== 'undefined' ? ENV.cur : 'func'; return { j10: 1, home: !!(o && o.style.display === 'flex'), env, view: navView(env) }; };
+  // Die Adresse zeigt den Ort: ?thema=<Thema>&ansicht=<Ansicht> (Startseite: ohne). So lässt sich jede Ansicht als Link weitergeben;
+  // ein solcher Link öffnet J√10 direkt dort (siehe linkZiel). Andere Angaben der Adresse (z.B. lang) bleiben.
+  const navUrl = c => { try { const u = new URL(location.href); u.searchParams.delete('thema'); u.searchParams.delete('ansicht');
+    if (c && !c.home && c.env) { u.searchParams.set('thema', c.env); if (c.view) u.searchParams.set('ansicht', c.view); }
+    return u.pathname + u.search + u.hash; } catch (e) { return undefined; } };
   const navSame = (a, b) => !!a && !!b && a.home === b.home && (a.home || (a.env === b.env && a.view === b.view));
   function navNote() {
     clearTimeout(navT);
     navT = setTimeout(() => {
       if (navBusy) return; const c = navCur();
-      try { if (!navLast) history.replaceState(c, ''); else if (!navSame(c, navLast)) history.pushState(c, ''); } catch (e) {}
+      try { if (!navLast) history.replaceState(c, '', navUrl(c)); else if (!navSame(c, navLast)) history.pushState(c, '', navUrl(c)); } catch (e) {}
       navLast = c;
     }, 90);
   }
@@ -698,7 +708,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
         if (st.view && navView(st.env) !== st.view) { const v = viewsOf(st.env).find(x => x.id === st.view); if (v) v.go(); }
       }
     } catch (e) {}
-    setTimeout(() => { navBusy = false; navLast = navCur(); try { history.replaceState(navLast, ''); } catch (e) {} }, 220);
+    setTimeout(() => { navBusy = false; navLast = navCur(); try { history.replaceState(navLast, '', navUrl(navLast)); } catch (e) {} }, 220);
   }
   // offenes Fenster schliessen (true, wenn eines offen war)
   function navOverlayClose() {
