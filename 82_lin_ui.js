@@ -13,17 +13,26 @@ const LIN_DESC = {
   two: ['Ziehe die {{Punkte P und Q|P1,P2}}: Die {{Gerade|g}} durch beide wird neu berechnet, aus {{Δx und Δy|tri}} folgt die Steigung m. Mit {{R|R}} zeigst du die {{Parallele|par}} und die {{Senkrechte|perp}} durch R.', 'Eine Gerade ist durch zwei Punkte oder durch einen Punkt und die Steigung festgelegt. Aus Δy und Δx folgt m, dann folgt q aus einem Punkt.'],
   sys: ['Ziehe die {{Punkte auf der y-Achse|y1,y2}}, um die Geraden {{f|g1}} und {{g|g2}} zu verschieben: Ihr Schnittpunkt löst beide Gleichungen gleichzeitig. Mit «▶ g drehen, bis sie parallel ist» läuft der Schnittpunkt davon: Bei gleicher Steigung gibt es keinen (oder unendlich viele) Schnittpunkte.', 'Der Schnittpunkt zweier Geraden löst beide Gleichungen gleichzeitig. Die Tabelle zeigt, wo die y-Werte von f und g übereinstimmen.'],
   app: ['Wähle ein Beispiel und ziehe den {{Punkt auf der x-Achse|xv}}: Die beiden Modelle {{A|g1}} und {{B|g2}} werden an dieser Stelle verglichen. Ihr Schnittpunkt ist der Break-even bzw. der Treffpunkt.', 'Zwei Modelle y = a + b·x werden verglichen: Preis oder Ort in Abhängigkeit von x. Der Schnittpunkt ist der Break-even bzw. der Treffpunkt.'],
-  perp: ['Wähle die Aufgabe und ziehe die Punkte: bei der Nullstelle {{N|N}} auf der x-Achse, bei der Senkrechten den {{Punkt P|R}} (das {{Lot|lot}} trifft die {{Gerade|g}} im Fusspunkt F), bei der Mittelsenkrechten {{A|P1}} und {{B|P2}}.', 'Nullstelle: Wo schneidet die Gerade die x-Achse (N)? Senkrechte: Die Steigung der Senkrechten ist −1/m, der Lotfusspunkt F ist der Fusspunkt des Lotes von P. Mittelsenkrechte: Alle Punkte mit gleichem Abstand zu A und B.']
+  perp: ['Wähle die Aufgabe und ziehe die Punkte: bei der Nullstelle {{N|N}} auf der x-Achse, bei der Senkrechten den {{Punkt P|R}} (das {{Lot|lot}} trifft die {{Gerade|g}} im Fusspunkt F), bei der Mittelsenkrechten {{A|P1}} und {{B|P2}}.', 'Nullstelle: Wo schneidet die Gerade die x-Achse (N)? Senkrechte: Die Steigung der Senkrechten ist −1/m; der Lotfusspunkt F ist der Punkt der Geraden, der P am nächsten liegt. Mittelsenkrechte: Alle Punkte mit gleichem Abstand zu A und B.']
 };
 const LIN_EX = [['2*x+1', '2x + 1'], ['-x+3', '−x + 3'], ['0.5*x-2', '½x − 2'], ['-3/2*x+4', '−3/2·x + 4'], ['1/3*x-2/3', 'x/3 − 2/3'], ['x', 'x'], ['-2*x', '−2x'], ['3', '3']];
 const LIN_PAIRS = [['x+1', '-x+5'], ['2*x-1', '-0.5*x+4'], ['3*x', '-x+8'], ['0.5*x+2', '2*x-1'], ['2*x+1', '2*x-3'], ['x-2', 'x-2']];
 const LIN_TWO_EX = [[1, 2, 3, 6], [-2, 1, 2, -3], [-3, -2, 3, 1], [0, 3, 4, 3], [2, 1, 2, 5]];
 const LIN_MID_EX = [[-3, -1, 3, 3], [-4, 2, 2, 2], [-2, -3, 4, 1], [1, 1, 5, -2]];
 const LIN_WIN0 = { x0: null, x1: null, y0: null, y1: null };
-const LIN_SHOW0 = { tri: true, zero: true, par: false, perp: false, card: true };
+const LIN_SHOW0 = { tri: true, zero: true, par: false, perp: false, card: true, stairs: false, sline: false, scoord: true };
+// Treppe aus Steigungsdreiecken (Ansicht «par»): Überschrift, Text, Regler (logarithmisch, Bereich nach Ausschnitt)
+const LIN_DESC_ST = ['Verkleinere die Basis Δx mit dem Regler oder starte die Animation: Die {{Katheten der Steigungsdreiecke|stair}} verbinden die {{Punkte der Geraden|stp}} zu einer Treppe. Je kleiner Δx wird, desto dichter liegen die Punkte, bis sie sich zur Geraden f(x) = m·x + q schliessen. Das Verhältnis Δy : Δx bleibt dabei immer m.',
+  'Jeder Schritt Δx nach rechts ändert y um Δy = m·Δx. Das Verhältnis Δy : Δx ist überall gleich m und hängt nicht von der Grösse des Steigungsdreiecks ab. Darum liegen alle Punkte auf einer Geraden.'];
+const linSdxClamp = x => Math.max(LIN_ST.min, Math.min(LIN_ST.max, x));
+const linSdxRound = (x, d) => linSdxClamp(Number(Number(x).toPrecision(d || 2)));
+// Bereich des Reglers: richtet sich nach dem Ausschnitt (linStairsRange); vor dem ersten Bild ein fester Bereich
+function linSdxRange() { const m = LIN.S && LIN.S.maps && LIN.S.maps.main; try { if (m && LIN.view === 'par') return linStairsRange(m, linL()); } catch (e) {} return { lo: 0.01, hi: 2 }; }
+const linSdxU = x => { const r = linSdxRange(); return Math.max(0, Math.min(100, Math.log(linSdxClamp(x) / r.lo) / Math.log(r.hi / r.lo) * 100)); };   // Δx → Reglerstellung 0…100
+const linSdxOf = u => { const r = linSdxRange(); return u <= 0 ? r.lo : u >= 100 ? r.hi : Math.max(r.lo, Math.min(r.hi, linSdxRound(r.lo * Math.pow(r.hi / r.lo, u / 100)))); };
 
 function linDefaults() {
-  return { view: 'par', m: 2, q: 1, m2: -1, q2: 5, dx: 1, xp: 1, tmode: 'pts', p1: [1, 2], p2: [3, 6], tm: 2, R: [-2, 3], meth: 'eq', pi: 0,
+  return { view: 'par', m: 2, q: 1, m2: -1, q2: 5, dx: 1, xp: 1, sdx: 1, tmode: 'pts', p1: [1, 2], p2: [3, 6], tm: 2, R: [-2, 3], meth: 'eq', pi: 0,
     ap: { A: { a: 10, b: 0.05 }, B: { a: 0, b: 0.15 } }, xv: 100, pmode: 'zero', ma: [-3, -1], mb: [3, 3], win: Object.assign({}, LIN_WIN0), show: Object.assign({}, LIN_SHOW0) };
 }
 const LIN = Object.assign(linDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
@@ -114,7 +123,7 @@ function linSituation() {
 function linCardDoc() {
   try {
     switch (LIN.view) {
-      case 'par': return { t: 'Rechenweg: Steigung und Achsenabschnitt', d: Lin.parDoc(linL(), LIN.dx) };
+      case 'par': return { t: 'Rechenweg: Steigung und Achsenabschnitt', d: Lin.parDoc(linL(), LIN.dx, LIN.show.stairs ? LIN.sdx : 0) };
       case 'two': {
         const ps = LIN.tmode === 'ps', p1 = LIN.p1, p2 = LIN.p2;
         const d = ps ? Lin.psDoc(p1[0], p1[1], LIN.tm) : Lin.twoDoc(p1[0], p1[1], p2[0], p2[1]);
@@ -135,7 +144,7 @@ function linCardDoc() {
 }
 function linCardKey() {
   const v = LIN.view, S = LIN.show;
-  const k = { par: [LIN.m, LIN.q, LIN.dx], two: [LIN.tmode, LIN.p1, LIN.p2, LIN.tm, S.par ? LIN.R : '', S.par, S.perp ? LIN.R : '', S.perp], sys: [LIN.m, LIN.q, LIN.m2, LIN.q2, LIN.meth],
+  const k = { par: [LIN.m, LIN.q, LIN.dx, S.stairs ? LIN.sdx : 0], two: [LIN.tmode, LIN.p1, LIN.p2, LIN.tm, S.par ? LIN.R : '', S.par, S.perp ? LIN.R : '', S.perp], sys: [LIN.m, LIN.q, LIN.m2, LIN.q2, LIN.meth],
     app: [LIN.pi, LIN.ap], perp: [LIN.pmode, LIN.m, LIN.q, LIN.R, LIN.ma, LIN.mb] }[v];
   return v + '|' + JSON.stringify(k);
 }
@@ -155,13 +164,14 @@ function linCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function linCapture() { return difCopy({ view: LIN.view, m: LIN.m, q: LIN.q, m2: LIN.m2, q2: LIN.q2, dx: LIN.dx, xp: LIN.xp, tmode: LIN.tmode, p1: LIN.p1, p2: LIN.p2, tm: LIN.tm, R: LIN.R, meth: LIN.meth, pi: LIN.pi, ap: LIN.ap, xv: LIN.xv, pmode: LIN.pmode, ma: LIN.ma, mb: LIN.mb, win: LIN.win, show: LIN.show }); }
+function linCapture() { return difCopy({ view: LIN.view, m: LIN.m, q: LIN.q, m2: LIN.m2, q2: LIN.q2, dx: LIN.dx, xp: LIN.xp, sdx: LIN.sdx, tmode: LIN.tmode, p1: LIN.p1, p2: LIN.p2, tm: LIN.tm, R: LIN.R, meth: LIN.meth, pi: LIN.pi, ap: LIN.ap, xv: LIN.xv, pmode: LIN.pmode, ma: LIN.ma, mb: LIN.mb, win: LIN.win, show: LIN.show }); }
 function linApply(s) {
   const d = linDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; }, pt = (a, def) => (Array.isArray(a) && a.length === 2 && isFinite(Number(a[0])) && isFinite(Number(a[1])) ? [Number(a[0]), Number(a[1])] : def);
   if (s && typeof s === 'object') {
     if (LIN_VIEWS.some(v => v[0] === s.view)) d.view = s.view;
     ['m', 'q', 'm2', 'q2', 'xp', 'tm', 'xv'].forEach(k => { d[k] = num(s[k], d[k]); });
     d.dx = num(s.dx, d.dx) || 1;
+    { const x = num(s.sdx, d.sdx); d.sdx = x > 0 ? linSdxRound(x, 3) : d.sdx; }
     if (s.tmode === 'ps' || s.tmode === 'pts') d.tmode = s.tmode;
     if (['eq', 'sub', 'add'].includes(s.meth)) d.meth = s.meth;
     if (['zero', 'perp', 'mid'].includes(s.pmode)) d.pmode = s.pmode;
@@ -186,7 +196,7 @@ function linApply(s) {
 function linCtx(W, H, exp) {
   const mid = LIN.view === 'perp' && LIN.pmode === 'mid';
   return { view: LIN.view, L: linL(), G: linG(), win: LIN.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: LIN.show,
-    dx: LIN.dx, xp: LIN.xp, tmode: LIN.tmode, p1: mid ? LIN.ma : LIN.p1, p2: mid ? LIN.mb : LIN.p2, tm: LIN.tm, R: LIN.R, meth: LIN.meth, app: linAppObj(), pre: linPre(), xv: LIN.xv, pmode: LIN.pmode };
+    dx: LIN.dx, xp: LIN.xp, stairs: LIN.view === 'par' && !!LIN.show.stairs, sline: !!LIN.show.sline, scoord: LIN.show.scoord !== false, sdx: LIN.sdx, tmode: LIN.tmode, p1: mid ? LIN.ma : LIN.p1, p2: mid ? LIN.mb : LIN.p2, tm: LIN.tm, R: LIN.R, meth: LIN.meth, app: linAppObj(), pre: linPre(), xv: LIN.xv, pmode: LIN.pmode };
 }
 const linDock = w => (LIN.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
 const linDockH = (w, h) => (LIN.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
@@ -264,7 +274,7 @@ function linRefreshUI() {
   const ui = LIN.ui; if (!ui) return;
   const v = LIN.view, sh = LIN.show;
   ui.sel.value = v;
-  const d = LIN_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('lin', d[0], () => LIN.S);   // Hinweis als Überschrift über dem Bild
+  const d = v === 'par' && sh.stairs ? LIN_DESC_ST : LIN_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('lin', d[0], () => LIN.S);   // Hinweis als Überschrift über dem Bild
   const frow = $dif('lin-f-row'), grow = $dif('lin-g-row'), fl = $dif('lin-f-label'), fh = $dif('lin-field-head');
   const showF = v === 'par' || v === 'sys' || (v === 'perp' && LIN.pmode !== 'mid');
   if (frow) frow.style.display = showF ? '' : 'none';
@@ -340,11 +350,20 @@ function linRefreshUI() {
     numRow('m genau', () => LIN.m, x => { LIN.m = x; }, { step: 0.5 });
     numRow('q genau', () => LIN.q, x => { LIN.q = x; }, { step: 0.5 });
     group('Steigungsdreieck');
-    numRow('Stelle x', () => LIN.xp, x => { LIN.xp = x; }, { step: 1 });
-    numRow('Schritt Δx', () => LIN.dx, x => { LIN.dx = x || 1; }, { step: 1 });
-    const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; ab.append(difBtn(LIN.anim ? '⏸ Pause' : '▶ Steigung m ändern', linAnimToggle)); P.appendChild(ab);
+    check('Treppe aus Steigungsdreiecken', () => sh.stairs, x => { sh.stairs = x; LIN.anim = null; });
+    const stA = LIN.anim && LIN.anim.stairs, btnRow = (lab, fn) => { const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; const b = difBtn(lab, fn); ab.append(b); P.appendChild(ab); return b; };
+    if (sh.stairs) {
+      ui.ssl = slider('Basis Δx der Dreiecke', () => linR6(linSdxU(LIN.sdx)), u => { LIN.sdx = linSdxOf(u); }, 0, 100, 0.5, () => difFmtIn(LIN.sdx));
+      ui.ssl.id = 'lin-sdx';
+      btnRow(stA ? '⏸ Pause' : '▶ Δx gegen 0 laufen lassen', linStairsToggle).id = 'lin-sdx-anim';
+    } else {
+      numRow('Stelle x', () => LIN.xp, x => { LIN.xp = x; }, { step: 1 });
+      numRow('Schritt Δx', () => LIN.dx, x => { LIN.dx = x || 1; }, { step: 1 });
+    }
+    btnRow(LIN.anim && !stA ? '⏸ Pause' : '▶ Steigung m ändern', () => { if (LIN.anim && LIN.anim.stairs) linStairsStop(); linAnimToggle(); });
     group('Anzeige');
-    check('Steigungsdreieck zeigen', () => sh.tri, x => { sh.tri = x; });
+    if (sh.stairs) { check('Koordinaten einiger Punkte zeigen', () => sh.scoord, x => { sh.scoord = x; }); check('Gerade zeigen', () => sh.sline, x => { sh.sline = x; }); }
+    else check('Steigungsdreieck zeigen', () => sh.tri, x => { sh.tri = x; });
     check('Nullstelle zeigen', () => sh.zero, x => { sh.zero = x; });
   } else if (v === 'two') {
     select('Gegeben sind', [['pts', 'zwei Punkte'], ['ps', 'ein Punkt und die Steigung']], () => LIN.tmode, x => { LIN.tmode = x; if (x === 'ps') { LIN.tm = linR6(LIN.p2[0] !== LIN.p1[0] ? (LIN.p2[1] - LIN.p1[1]) / (LIN.p2[0] - LIN.p1[0]) : 1); } });
@@ -388,6 +407,15 @@ function linRefreshUI() {
   check('Rechenweg als Karte anzeigen', () => sh.card, x => { sh.card = x; });
 }
 
+// ── Animation der Treppe: Δx läuft logarithmisch gegen LIN_ST.min (die Punkte schliessen sich zur Geraden) ──
+function linStairsStop() { if (LIN.anim && LIN.anim.stairs) { LIN.sdx = Math.max(LIN.anim.lo, linSdxRound(LIN.sdx)); LIN.anim = null; } }
+function linStairsToggle() {
+  if (LIN.anim && LIN.anim.stairs) { linStairsStop(); LIN.cardKey = ''; linRefreshUI(); difRedraw(); linCardSoon(); difCommit(); return; }
+  LIN.anim = null;
+  const r = linSdxRange(); if (LIN.sdx <= r.lo * 1.001) LIN.sdx = r.hi;   // am Ende angekommen: wieder von vorn
+  LIN.anim = { last: 0, stairs: true, v: Math.log(LIN.sdx), lo: r.lo, k: Math.log(r.hi / r.lo) / 10 };   // ganzer Weg in 10 Sekunden
+  LIN.cardKey = ''; linRefreshUI(); difRedraw(); requestAnimationFrame(linAnimFrame);
+}
 // ── Animation: m läuft von −3 bis 3 (par) bzw. x läuft nach rechts (app) ──
 function linAnimToggle() {
   if (LIN.anim) { if (LIN.anim.auto) LIN.win = Object.assign({}, LIN_WIN0); LIN.anim = null; linRefreshUI(); difRedraw(); difCommit(); return; }
@@ -405,6 +433,14 @@ function linAnimFrame(ts) {
   const a = LIN.anim; if (!a) return;
   if (!linActive()) { LIN.anim = null; return; }
   const dt = a.last ? Math.min(0.1, (ts - a.last) / 1000) : 0.016; a.last = ts;
+  if (a.stairs && !(LIN.view === 'par' && LIN.show.stairs)) { LIN.anim = null; return; }
+  if (a.stairs) {
+    a.v -= dt * a.k;
+    const end = a.v <= Math.log(a.lo); LIN.sdx = end ? a.lo : linSdxRound(Math.exp(a.v), 3);
+    (LIN.ui && LIN.ui.params._sync || []).forEach(f => f());
+    if (end) { LIN.anim = null; LIN.cardKey = ''; linRefreshUI(); difRedraw(); linCardSoon(); difCommit(); return; }
+    LIN.cardKey = ''; linCardSoon(); difRedraw(); requestAnimationFrame(linAnimFrame); return;
+  }
   if (LIN.view === 'par') { a.t += dt * 0.9; LIN.m = linR6(Math.round(3 * Math.sin(a.t) * 20) / 20); }
   else if (a.sys) {
     a.u = Math.min(1, a.u + dt / 5); const e = a.u * a.u * (3 - 2 * a.u);                   // weich an- und abfahren
@@ -442,7 +478,7 @@ function linAnimFrame(ts) {
   };
   const down = e => {
     if (!linActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
-    const S = LIN.S; if (!S) return; const p = pos(e); if (LIN.anim) { if (LIN.anim.auto) LIN.win = Object.assign({}, LIN_WIN0); LIN.anim = null; linRefreshUI(); }
+    const S = LIN.S; if (!S) return; const p = pos(e); if (LIN.anim) { linStairsStop(); } if (LIN.anim) { if (LIN.anim.auto) LIN.win = Object.assign({}, LIN_WIN0); LIN.anim = null; linRefreshUI(); }
     const q = near(p);
     if (q) { LIN.drag = { type: q.id }; if (LIN.win.x0 === null) { LIN.win = linResolvedWin(); LIN.drag.auto = true; } }   // Ausschnitt beim Ziehen festhalten
     else if (inMap(S.maps.main, p)) LIN.drag = { type: 'pan', px: p.x, py: p.y, w: linResolvedWin() };

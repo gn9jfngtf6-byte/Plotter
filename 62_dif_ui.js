@@ -8,27 +8,35 @@
 // TikZ-Export. Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «diff»).
 // ═══════════════════════════════════════════════════════════════════
 
-const DIF_VIEWS = [['lim', 'Grenzwerte von Funktionen'], ['tan', 'Sekante → Tangente'], ['gr', 'Graphisches Ableiten'], ['rg', 'Ableiten mit Regeln'], ['bsq', 'Beweis der Ableitung von x²'], ['prod', 'Beweis der Produktregel'], ['bsl', 'Beweis des Grenzwerts sin(h)/h'], ['bsn', 'Beweis der Ableitung des Sinus'], ['kd', 'Kurvendiskussion'], ['ext', 'Extremwertprobleme'], ['stb', 'Polynom aus Bedingungen']];
+const DIF_VIEWS = [['lim', 'Grenzwerte von Funktionen'], ['tan', 'Differenzenquotient → Differentialquotient'], ['gr', 'Graphisches Ableiten'], ['rg', 'Ableiten mit Regeln'], ['bsq', 'Beweis der Ableitung von x²'], ['prod', 'Beweis der Produktregel'], ['bsl', 'Beweis des Grenzwerts sin(h)/h'], ['bsn', 'Beweis der Ableitung des Sinus'], ['kd', 'Kurvendiskussion'], ['ext', 'Extremwertprobleme'], ['stb', 'Polynom aus Bedingungen']];
 const DIF_DESC = {
   lim: ['Ziehe den {{orangen|hl}} oder {{blauen Punkt|hr}} gegen die Stelle {{a|x0,a}} (oder drücke «▶ h → 0»): Die Funktionswerte von links und rechts nähern sich dem {{Grenzwert|L}}. Wähle «x → ±∞», um das Verhalten für grosse x und die waagrechte Asymptote zu sehen.', 'Der Grenzwert lim f(x) für x → a ist die Zahl, der sich f(x) beliebig nähert, wenn x von links und von rechts gegen a geht – auch wenn f an der Stelle a selbst nicht definiert ist. Ergibt das Einsetzen 0/0, kürzt man zuerst den gemeinsamen Faktor. Für x → ±∞ entscheiden die höchsten Potenzen.'],
   ext: ['Wähle eine Situation und ziehe den {{Punkt|ex}} auf der {{Zielfunktion|Z}} (oder ändere x): Das {{Bild|pic}} zeigt die Figur zur Variablen {{x|x}}. Wo die {{Tangente|tan}} waagrecht wird, liegt das {{Optimum|opt}}. «▶ x durchlaufen lassen» fährt alle Möglichkeiten ab und zeichnet dabei die Zielfunktion.', 'Extremwertprobleme löst man in fünf Schritten: Variable wählen, Nebenbedingung aufstellen, Zielfunktion mit nur einer Variablen und Definitionsbereich angeben, Ableitung null setzen, Art des Extremums prüfen und das Ergebnis deuten.'],
   stb: ['Lege den Grad fest und gib die Bedingungen an – {{Punkte|Pp}}, {{Extrempunkte|Pe}}, {{Wendepunkte|Pw}} oder {{Steigungen|Ps}} – und ziehe sie im Bild: Sobald es gleich viele Gleichungen wie Unbekannte sind, erscheint das {{Polynom|f}}.', 'Ein Polynom vom Grad n hat n + 1 Koeffizienten. Jede Bedingung (Punkt, Steigung, Extremum f′ = 0, Wendepunkt f″ = 0) liefert eine lineare Gleichung; das Gleichungssystem bestimmt die Koeffizienten.'],
-  tan: ['Ziehe {{Q|Q}} langsam zu {{P|P}} (oder drücke «▶ h → 0»): Die {{Sekante|sec}} durch P und Q dreht sich in die {{Tangente|tan}}, ihre Steigung {{m_s = Δy/h|ms,dy,h}} nähert sich der Ableitung f′(x₀). Mit {{P|P}} wechselst du die Stelle x₀.', 'Der Punkt P liegt fest auf dem Graphen, der Punkt Q wandert. Die Sekante durch P und Q hat die Steigung ms = Δy / h.'],
-  gr: ['Ziehe den {{Punkt|x0}} entlang von {{f|f}} oder lass die Tangente wandern: Die Steigung der {{Tangente|tan}} oben ist die Höhe des Punktes auf {{f′|fp}} unten. An {{Hoch-, Tief- und Wendepunkten|mk}} rastet der Punkt ein, und die Animation wartet, bis du «▶ weiter» drückst.', 'Oben der Graph von f, unten der Graph der Ableitung f′. Ziehe den Punkt: Die Höhe des unteren Punktes ist die Steigung der Tangente oben. Der Ausschnitt richtet sich nach den Nullstellen, Extrem- und Wendepunkten. Ziehen im Bild verschiebt ihn, Mausrad oder zwei Finger zoomen, ein Klick setzt die Stelle; «⟲ Ausschnitt» stellt ihn wieder her.'],
-  rg: ['Gib eine Funktion ein und ziehe den {{Punkt P|x0}} auf dem {{Graphen|f}}: Rechts wird f′(x) mit den Ableitungsregeln berechnet, daraus die Steigung und die Gleichung der {{Tangente|tan}} in P (optional auch {{Normale|nor}} und {{f′|fp}}).', 'Die Ableitung wird Schritt für Schritt mit den Ableitungsregeln berechnet. Danach folgen Tangente und Normale im Punkt P.'],
+  tan: ['Ziehe {{Q|Q}} langsam zu {{P|P}} (oder drücke «▶ h → 0»): Die {{Sekante|sec}} durch P und Q dreht sich in die {{Tangente|tan}}, ihre Steigung {{m_s = Δy/h|ms,dy,h}} nähert sich der Ableitung f′(x₀). Mit {{P|P}} wechselst du die Stelle x₀.', 'Der Punkt P liegt fest auf dem Graphen, der Punkt Q wandert. Die Sekante durch P und Q hat die Steigung ms = (f(x₀ + h) − f(x₀)) / h. Merksatz: Die Ableitung f′(x₀) ist der Grenzwert dieser Sekantensteigungen für h → 0. Sie ist die Steigung der Tangente in P.'],
+  gr: ['Ziehe den {{Punkt|x0}} entlang von {{f|f}} oder lass die Tangente wandern: Die Steigung der {{Tangente|tan}} oben ist die Höhe des Punktes auf {{f′|fp}} unten. An {{Hoch-, Tief- und Wendepunkten|mk}} rastet der Punkt ein, und die Animation wartet, bis du «▶ weiter» drückst.', 'Oben der Graph von f, unten der Graph der Ableitung f′: Die Höhe des unteren Punktes ist die Steigung der Tangente oben. Merksatz: Wo f steigt, ist f′ positiv; wo f fällt, ist f′ negativ. Hoch- und Tiefpunkte von f liegen bei Nullstellen von f′ mit Vorzeichenwechsel, Wendepunkte von f bei Extremstellen von f′.'],
+  rg: ['Gib eine Funktion ein und ziehe den {{Punkt P|x0}} auf dem {{Graphen|f}}: Rechts wird f′(x) mit den Ableitungsregeln berechnet, daraus die Steigung und die Gleichung der {{Tangente|tan}} in P (optional auch {{Normale|nor}} und {{f′|fp}}).', 'Die Ableitung wird Schritt für Schritt mit den Ableitungsregeln berechnet: Potenz-, Faktor- und Summenregel, Produkt-, Quotienten- und Kettenregel. Merksatz: Die Tangente in P(x₀ | f(x₀)) hat die Gleichung y = f′(x₀)·(x − x₀) + f(x₀); die Normale steht senkrecht dazu und hat die Steigung −1/f′(x₀).'],
   prod: ['Klicke auf eine Zeile der {{Rechnung|calc}} oder auf eine Fläche im Bild: Das Bild hebt die Fläche hervor, um die es in dieser Zeile geht – das {{blaue Rechteck f(x)·g(x)|pA}}, das {{ganze Rechteck|pB}}, den {{grünen Streifen ①|p1}}, den {{orangen Streifen ②|p2}} oder die {{Ecke oben rechts|pC}}. Darunter steht, was die Zeile im Bild bedeutet.', 'Das Produkt f(x)·g(x) ist die Fläche eines Rechtecks. Geht x zu x + h, kommen oben und rechts zwei Streifen dazu. Teilt man die Zunahme durch h und lässt h gegen 0 gehen, bleibt f(x)·g′(x) + f′(x)·g(x). Die Ecke oben rechts ist in beiden Richtungen klein und fällt weg.'],
-  kd: ['Gib eine Funktion ein oder wähle ein Beispiel: Am {{Graphen|f}} sind {{Nullstellen|N}}, {{Extrempunkte|ext}} und {{Wendepunkte|W}} markiert, rechts stehen alle Ergebnisse. Der Rechenweg zeigt Schritt für Schritt, wie man sie findet.', 'Alle Eigenschaften des Graphen: Symmetrie, Nullstellen, Extrempunkte, Wendepunkte, Monotonie und Krümmung.']
+  kd: ['Gib eine Funktion ein oder wähle ein Beispiel: Am {{Graphen|f}} sind {{Nullstellen|N}}, {{Extrempunkte|ext}} und {{Wendepunkte|W}} markiert, rechts stehen alle Ergebnisse. Der Rechenweg zeigt Schritt für Schritt, wie man sie findet.', 'Eine Kurvendiskussion geht in festen Schritten vor: Symmetrie, Nullstellen (f(x) = 0), Extrempunkte (f′(x) = 0, die Art mit f″ oder dem Vorzeichenwechsel von f′), Wendepunkte (f″(x) = 0 mit Vorzeichenwechsel von f″), danach Monotonie und Krümmung. Mit diesen Punkten lässt sich der Graph skizzieren.']
 };
 const DIF_EX = [['x^2', 'x²'], ['x^3-3*x', 'x³ − 3x'], ['x^3-6*x^2+9*x', 'x³ − 6x² + 9x'], ['x^4/4-2*x^2', 'x⁴/4 − 2x²'], ['sin(x)', 'sin(x)'], ['x*exp(x)', 'x · eˣ'], ['1/x', '1/x'], ['sqrt(x)', '√x'], ['abs(x)', '|x| (Knick)'], ['x^2*sin(x)', 'x² · sin(x)']];
 const DIF_WIN0 = { x0: -5, x1: 5, y0: null, y1: null };
-const DIF_SHOW0 = { tangent: true, triangle: true, color: 'mono', crit: false, hidefp: false, normal: false, deriv: false, d1: false, d2: false, card: true, hGen: false };
+const DIF_SHOW0 = { tangent: true, triangle: true, color: 'mono', crit: false, hidefp: false, normal: false, deriv: false, d1: false, d2: false, card: true, hGen: false, zoom: false, zfp: false, gr2: false };
+// Hineinzoomen (Ansicht «tan»): Überschrift und Text; DIF.zk = Stufe der Vergrösserung (z = 2^zk)
+// Graphisch ableiten mit zweiter Ableitung (drei Fenster, gescrollt)
+const DIF_DESC_GR2 = ['Ziehe den {{Punkt|x0}} entlang von {{f|f}} oder lass die Tangente wandern: Die Steigung der {{Tangente|tan}} ist die Höhe auf {{f′|fp}}, und die Steigung von f′ ist die Höhe auf {{f″|fpp}}. Mit dem Mausrad oder der Leiste am rechten Rand scrollst du zwischen den drei Graphen.',
+  'Die zweite Ableitung f″ ist die Ableitung von f′. Wo f″ positiv ist, steigt f′ und f ist linksgekrümmt; wo f″ negativ ist, fällt f′ und f ist rechtsgekrümmt. Bei einem Wendepunkt von f hat f′ einen Hoch- oder Tiefpunkt und f″ eine Nullstelle.'];
+const DIF_DESC_ZOOM = ['Vergrössere die Umgebung von {{P|P}} mit dem Regler oder starte die Animation: Der {{markierte Ausschnitt|zbox}} erscheint im orangen Rahmen vergrössert. Je stärker die Vergrösserung, desto weniger unterscheidet sich der {{Graph im Ausschnitt|zf}} von der {{Geraden durch die Randpunkte A und B|zch}}. Ihre Steigung m nähert sich dabei einem festen Wert. Mit {{P|P}} wechselst du die Stelle.',
+  'Unter der Lupe sieht ein glatter Graph in der Nähe eines Punktes immer mehr wie eine Gerade aus. Die Steigung dieser Geraden ist die Steigung des Graphen in diesem Punkt; sie heisst Ableitung. Hat der Graph dort einen Knick, bleibt der Knick bei jeder Vergrösserung sichtbar.'];
+const difLupeK = () => Math.max(0, Math.min(Dif.ZOOM_MAX, Number(DIF.zk) || 0));
+const difLupeWin = () => { try { const m = DIF.S && DIF.S.maps && DIF.S.maps.main; if (m) return m.win; return difWindow({ win: DIF.win, view: 'tan' }, DIF.F.f(0)); } catch (e) { return { x0: -5, x1: 5, y0: -5, y1: 5 }; } };
 
 // Seite von Q (h darf 0 sein: dann merkt sich DIF.side, von wo Q kam)
 function difSg() { return DIF.h < 0 ? -1 : (DIF.h > 0 ? 1 : (DIF.side < 0 ? -1 : 1)); }
 function difSetH(h) { h = Math.round(h * 1e6) / 1e6 + 0; if (h !== 0) DIF.side = h < 0 ? -1 : 1; DIF.h = h; }
 const DIF_LIM_EX = [['(x^2-4)/(x-2)', 2, 'a', '(x² − 4)/(x − 2), x → 2'], ['(x^3-8)/(x-2)', 2, 'a', '(x³ − 8)/(x − 2), x → 2'], ['(x^2+x-6)/(x^2-4)', 2, 'a', '(x² + x − 6)/(x² − 4), x → 2'], ['sin(x)/x', 0, 'a', 'sin(x)/x, x → 0'], ['(exp(x)-1)/x', 0, 'a', '(eˣ − 1)/x, x → 0'], ['1/x^2', 0, 'a', '1/x², x → 0 (Polstelle)'], ['abs(x)/x', 0, 'a', '|x|/x, x → 0 (Sprung)'], ['(2*x^2+1)/(x^2-3)', 0, 'inf', '(2x² + 1)/(x² − 3), x → ±∞'], ['(3*x-1)/(x+2)', 0, 'inf', '(3x − 1)/(x + 2), x → ±∞'], ['(x+1)/(x^2+1)', 0, 'inf', '(x + 1)/(x² + 1), x → ±∞'], ['exp(-x)*x', 0, 'inf', 'x·e⁻ˣ, x → ±∞']];
 const DIF_STB_EX = [['Parabel durch drei Punkte', 2, [{ t: 'p', x: 0, y: 1 }, { t: 'p', x: 1, y: 0 }, { t: 'p', x: 3, y: 4 }]], ['Brückenbogen: Scheitel S(0 | 8), Fusspunkt (10 | 0)', 2, [{ t: 'e', x: 0, y: 8 }, { t: 'p', x: 10, y: 0 }]], ['Hochpunkt H(−1 | 4), Extremstelle 1, durch (0 | 2)', 3, [{ t: 'e', x: -1, y: 4 }, { t: 'ex', x: 1, y: 0 }, { t: 'p', x: 0, y: 2 }]], ['Wendepunkt W(1 | 2) mit Steigung −3, durch (0 | 4)', 3, [{ t: 'w', x: 1, y: 2 }, { t: 's', x: 1, y: -3 }, { t: 'p', x: 0, y: 4 }]], ['Sattelpunkt S(0 | 1), durch (1 | 2)', 3, [{ t: 'e', x: 0, y: 1 }, { t: 'wx', x: 0, y: 0 }, { t: 'p', x: 1, y: 2 }]], ['Grad 4: Tiefpunkt (0 | 0), Hochpunkte bei ±2 mit y = 4', 4, [{ t: 'e', x: 0, y: 0 }, { t: 'e', x: 2, y: 4 }, { t: 'ex', x: -2, y: 0 }]]];
-function difDefaults() { return { view: 'tan', raw: 'x^2', sym: '', par: {}, x0: 1, h: 1, lmode: 'a', ek: 'box', ep: [30, 20], ex: 3, sn: 3, sc: DIF_STB_EX[3][2].map(c => Object.assign({}, c)), pp: DifProd.def(), win: Object.assign({}, DIF_WIN0), show: Object.assign({}, DIF_SHOW0), trace: [] }; }
+function difDefaults() { return { view: 'tan', raw: 'x^2', sym: '', par: {}, x0: 1, h: 1, zk: 0, lmode: 'a', ek: 'box', ep: [30, 20], ex: 3, sn: 3, sc: DIF_STB_EX[3][2].map(c => Object.assign({}, c)), pp: DifProd.def(), win: Object.assign({}, DIF_WIN0), show: Object.assign({}, DIF_SHOW0), trace: [] }; }
 const DIF = Object.assign(difDefaults(), { F: null, K: null, Kkey: '', ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0, cardTitle: '' });
 
 function difActive() { return typeof ENV !== 'undefined' && ENV.cur === 'diff'; }
@@ -116,8 +124,9 @@ function difCardDoc0() {
       case 'lim': return { t: 'Rechenweg: Grenzwert', d: Dif.limDoc(F, DIF.x0, DIF.lmode === 'inf') };
       case 'ext': return { t: 'Rechenweg: Extremwertproblem', d: Dif.extDoc(DIF.ek, DIF.ep) };
       case 'stb': return { t: 'Rechenweg: Polynom aus Bedingungen', d: Dif.stbDoc(DIF.sn, DIF.sc) };
-      case 'tan': { const d = Dif.secDoc(F, DIF.x0, DIF.h); d.b = d.b.concat(Dif.hMethodDoc(F, DIF.show.hGen ? null : DIF.x0).b); return { t: 'Rechenweg: Sekante, Tangente, h-Methode', d }; }
-      case 'gr': { const K = difKd(); return K ? { t: 'Rechenweg: Vorzeichen von f′', d: Dif.monoDoc(K) } : null; }
+      case 'tan': { if (DIF.show.zoom) return { t: 'Rechenweg: Hineinzoomen', d: Dif.zoomDoc(F, DIF.x0, Math.round(difLupeK()), difLupeWin(), !!DIF.show.zfp) };
+        const d = Dif.secDoc(F, DIF.x0, DIF.h); d.b = d.b.concat(Dif.hMethodDoc(F, DIF.show.hGen ? null : DIF.x0).b); return { t: 'Rechenweg: Sekante, Tangente, h-Methode', d }; }
+      case 'gr': { const K = difKd(); return K ? { t: DIF.show.gr2 ? 'Rechenweg: Vorzeichen von f′ und f″' : 'Rechenweg: Vorzeichen von f′', d: Dif.monoDoc(K, !!DIF.show.gr2) } : null; }
       case 'rg': {
         if (!DIF._rules || DIF._rulesRaw !== DIF.raw) { DIF._rules = Dif.rulesDoc(F); DIF._rulesRaw = DIF.raw; }
         const t = Dif.tangentDoc(F, DIF.x0), d = Dif.DOC(); d.b = DIF._rules.b.concat(t.b);
@@ -128,7 +137,7 @@ function difCardDoc0() {
   } catch (e) { return { t: 'Rechenweg', d: null, err: e }; }
   return null;
 }
-function difCardKey() { return [DIF.view, DIF.view === 'lim' ? DIF.lmode : '', DIF.view === 'ext' ? DIF.ek + JSON.stringify(DIF.ep) : '', DIF.view === 'stb' ? DIF.sn + JSON.stringify(DIF.sc) : '', DIF.raw, DIF.view === 'tan' || DIF.view === 'rg' ? DIF.x0 : '', DIF.view === 'tan' ? DIF.show.hGen + ',' + DIF.h : '', DIF.F && !DIF.F.P && (DIF.view === 'gr' || DIF.view === 'kd') ? DIF.win.x0 + ',' + DIF.win.x1 : ''].join('|'); }
+function difCardKey() { return [DIF.view, DIF.view === 'lim' ? DIF.lmode : '', DIF.view === 'ext' ? DIF.ek + JSON.stringify(DIF.ep) : '', DIF.view === 'stb' ? DIF.sn + JSON.stringify(DIF.sc) : '', DIF.raw, DIF.view === 'tan' || DIF.view === 'rg' ? DIF.x0 : '', DIF.view === 'tan' ? DIF.show.hGen + ',' + DIF.h + (DIF.show.zoom ? ',z' + Math.round(difLupeK()) + DIF.show.zfp + JSON.stringify(difLupeWin()) : '') : '', DIF.F && !DIF.F.P && (DIF.view === 'gr' || DIF.view === 'kd') ? DIF.win.x0 + ',' + DIF.win.x1 : ''].join('|'); }
 function difCardSoon() { clearTimeout(DIF.cardT); DIF.cardT = setTimeout(difCardRender, 40); }
 function difCardRender() {
   if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
@@ -147,7 +156,7 @@ function difCardRender() {
 
 // ── Zustand sichern / laden ──
 function difCapture() {
-  return difCopy({ view: DIF.view, raw: DIF.raw, sym: DIF.sym, par: DIF.par, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, pp: DIF.pp, side: difSg(), win: DIF.win, show: DIF.show, trace: DIF.trace.slice(-300) });
+  return difCopy({ view: DIF.view, raw: DIF.raw, sym: DIF.sym, par: DIF.par, x0: DIF.x0, h: DIF.h, zk: Math.round(difLupeK()), lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, pp: DIF.pp, side: difSg(), win: DIF.win, show: DIF.show, trace: DIF.trace.slice(-300) });
 }
 function difApply(s) {
   DIF.anim = null;                                                       // laufende Animation beenden (Rückgängig, Laden, Zurücksetzen)
@@ -156,6 +165,7 @@ function difApply(s) {
     if (DIF_VIEWS.some(v => v[0] === s.view)) d.view = s.view;
     if (typeof s.raw === 'string' && s.raw.length < 400) d.raw = s.raw;
     ['x0', 'h', 'ex'].forEach(k => { const v = Number(s[k]); if (isFinite(v)) d[k] = v; });
+    { const z = Math.round(Number(s.zk)); d.zk = z >= 0 && z <= Dif.ZOOM_MAX ? z : 0; }
     if (s.lmode === 'a' || s.lmode === 'inf') d.lmode = s.lmode;
     if (Dif.EXT[s.ek]) { d.ek = s.ek; if (Array.isArray(s.ep) && s.ep.length === Dif.EXT[s.ek].pv.length && s.ep.every(v => isFinite(Number(v)) && Number(v) > 0)) d.ep = s.ep.map(Number); else d.ep = Dif.EXT[s.ek].pv.slice(); }
     if ([2, 3, 4].indexOf(Number(s.sn)) >= 0) d.sn = Number(s.sn);
@@ -174,7 +184,7 @@ function difApply(s) {
   }
   DIF.anim = null; DIF.drag = null;
   DIF.side = s && Number(s.side) < 0 ? -1 : 1;
-  DIF.view = d.view; DIF.x0 = d.x0; DIF.h = d.h; DIF.lmode = d.lmode; DIF.ek = d.ek; DIF.ep = d.ep; DIF.ex = d.ex; DIF.sn = d.sn; DIF.sc = d.sc; DIF.pp = d.pp; DIF.win = d.win; DIF.show = d.show; DIF.trace = d.trace;
+  DIF.view = d.view; DIF.x0 = d.x0; DIF.h = d.h; DIF.zk = d.zk; DIF.lmode = d.lmode; DIF.ek = d.ek; DIF.ep = d.ep; DIF.ex = d.ex; DIF.sn = d.sn; DIF.sc = d.sc; DIF.pp = d.pp; DIF.win = d.win; DIF.show = d.show; DIF.trace = d.trace;
   DIF.par = typeof Par !== 'undefined' ? Par.clean(s && s.par) : {};
   const sym = s && typeof s.sym === 'string' && s.sym.length < 400 && typeof Par !== 'undefined' && Par.names(s.sym).length ? s.sym : '';
   if (sym) difSetInput(sym, true); else difSetFn(d.raw, true);
@@ -186,7 +196,7 @@ function difApply(s) {
 function difCtx(W, H, exp) {
   const v = DIF.view;
   const sm = v === 'prod' && !exp && ((typeof beamMode !== 'undefined' && beamMode) || W < 640);   // Beweis der Produktregel: im Beamer und auf dem Handy scrollen
-  return { view: v, beam: v === 'prod' && typeof beamMode !== 'undefined' && !!beamMode, scrollMode: sm, scroll: sm ? DIF.prodScroll || 0 : 0, follow: sm && DIF.pp.st !== DIF._plast, F: DIF.F, win: DIF.win, smart: v === 'gr' ? difSmart() : null, x0: DIF.x0, h: DIF.h, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, pp: DIF.pp, show: DIF.show, trace: exp ? [] : DIF.trace, K: (v === 'kd' || (v === 'gr' && DIF.show.crit)) ? difKd() : null, exp: !!exp, marks: v === 'gr' ? difGrMarks() : [],
+  return { view: v, beam: v === 'prod' && typeof beamMode !== 'undefined' && !!beamMode, scrollMode: sm, scroll: sm ? DIF.prodScroll || 0 : 0, follow: sm && DIF.pp.st !== DIF._plast, F: DIF.F, win: DIF.win, smart: v === 'gr' ? difSmart() : null, x0: DIF.x0, h: DIF.h, grScroll: DIF.grScroll || 0, zk: difLupeK(), zfp: !!DIF.show.zfp, lmode: DIF.lmode, ek: DIF.ek, ep: DIF.ep, ex: DIF.ex, sn: DIF.sn, sc: DIF.sc, pp: DIF.pp, show: DIF.show, trace: exp ? [] : DIF.trace, K: (v === 'kd' || (v === 'gr' && DIF.show.crit)) ? difKd() : null, exp: !!exp, marks: v === 'gr' ? difGrMarks() : [],
     reveal: !exp && DIF.anim && DIF.anim.walk ? [DIF.anim.start, DIF.x0] : null, extRev: !exp && DIF.anim && DIF.anim.ext && DIF.anim.ph === 0 ? DIF.ex : null,
     fs: exp ? exp.fs : stSceneFs(W, H, 46) };
 }
@@ -213,14 +223,15 @@ function difDraw(w, h) {
   }
   const S = stSoloBuild(difBuildScene, W, Hs, difCtx(W, Hs), 'dif|' + DIF.view + '|' + JSON.stringify(DIF.show), W < w || Hs < h);   // Karte offen: nur Bild (41_stat_draw.js)
   if (DIF.view === 'prod' && DIF._pbeam !== (typeof beamMode !== 'undefined' && !!beamMode)) setTimeout(difRefreshUI, 0);   // Beamer umgeschaltet: Überschrift anpassen
-  DIF.S = S; if (DIF.view === 'prod') { DIF._plast = DIF.pp.st; if (S.prodNewScroll !== undefined) DIF.prodScroll = S.prodNewScroll; }   // gewählte Zeile wurde ins Blickfeld geschoben
+  DIF.S = S; if (DIF.view === 'gr') DIF.grScroll = S.grScroll || 0;
+  if (DIF.view === 'prod') { DIF._plast = DIF.pp.st; if (S.prodNewScroll !== undefined) DIF.prodScroll = S.prodNewScroll; }   // gewählte Zeile wurde ins Blickfeld geschoben
   statPaint(S, W, Hs);
   if (typeof drawLaserPointer === 'function') drawLaserPointer();
 }
 
 // ── LaTeX ──
 function difLatex() {
-  const view = DIF.view, W = 760, H = view === 'gr' ? 620 : view === 'tan' || view === 'ext' || view === 'lim' ? 520 : 460;
+  const view = DIF.view, W = 760, H = view === 'gr' && DIF.show.gr2 ? 860 : view === 'gr' || (view === 'tan' && DIF.show.zoom) ? 620 : view === 'tan' || view === 'ext' || view === 'lim' ? 520 : 460;
   if (!DIF.F && view !== 'prod') return '% Zuerst eine Funktion eingeben.';
   const S = difBuildScene(W, H, difCtx(W, H, { fs: 11 }));
   return stSceneTex(S, W, H, (DIF_VIEWS.find(q => q[0] === view) || [0, ''])[1], 11);
@@ -306,7 +317,7 @@ function difRefreshUI() {
   const v = DIF.view, sh = DIF.show;
   ui.sel.value = v;
   if (typeof PrfHost !== 'undefined' && PrfHost.panel('diff', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
-  const d = DIF_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); DIF._pbeam = typeof beamMode !== 'undefined' && !!beamMode;
+  const d = v === 'tan' && sh.zoom ? DIF_DESC_ZOOM : v === 'gr' && sh.gr2 ? DIF_DESC_GR2 : DIF_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); DIF._pbeam = typeof beamMode !== 'undefined' && !!beamMode;
   if (typeof envHint === 'function') envHint('diff', v === 'prod' && DIF._pbeam ? '' : d[0], () => DIF.S);   // Beweis im Beamer: keine Anleitung über dem Bild (die Lehrperson erklärt)   // Hinweis als Überschrift über dem Bild
   ui.params.replaceChildren(); ui.params._sync = [];   // Regler, die denselben Wert wie ein Zahlfeld zeigen, gleichen sich hier ab
   const P = ui.params;
@@ -403,7 +414,29 @@ function difRefreshUI() {
     const b1 = difBtn('◀ Schritt', () => go(DIF.pp.st - 1), 'Vorheriger Schritt der Rechnung'), b2 = difBtn('Schritt ▶', () => go(DIF.pp.st + 1), 'Nächster Schritt der Rechnung');
     b1.disabled = st === 0; b2.disabled = st === DifProd.N - 1; ab.append(b1, b2); P.appendChild(ab);
     return;
+  } else if (v === 'tan' && sh.zoom) {
+    group('Entdecken');
+    check('Hineinzoomen: Wird der Graph gerade?', () => sh.zoom, x => { sh.zoom = x; DIF.anim = null; DIF.cardKey = ''; });
+    x0row();
+    {
+      // Regler: jede Raste verdoppelt die Vergrösserung (1-fach … 4096-fach)
+      const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+      const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+      const val = difEl('b', null, ''); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+      top.append(difEl('label', null, 'Vergrösserungsfaktor'), val);
+      const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = Dif.ZOOM_MAX; sl.step = 1; sl.id = 'dif-zk'; sl.style.width = '100%';
+      const sync = () => { const k = Math.round(difLupeK()); sl.value = String(k); val.textContent = '× ' + Math.pow(2, k); };
+      sync(); P._sync.push(sync);
+      sl.addEventListener('input', () => { DIF.anim = null; DIF.zk = Math.round(parseFloat(sl.value)); val.textContent = '× ' + Math.pow(2, DIF.zk); DIF.cardKey = ''; difRedraw(); difCardSoon(); });
+      sl.addEventListener('change', () => { difRefreshUI(); difCommit(); });
+      wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+      const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; const b = difBtn(DIF.anim && DIF.anim.zoom ? '⏸ Pause' : '▶ Hineinzoomen', difLupeToggle); b.id = 'dif-zk-anim'; ab.append(b); P.appendChild(ab);
+    }
+    group('Anzeige');
+    check('Ableitung f′(x₀) zum Vergleich', () => sh.zfp, x => { sh.zfp = x; DIF.cardKey = ''; });
   } else if (v === 'tan') {
+    group('Entdecken');
+    check('Hineinzoomen: Wird der Graph gerade?', () => sh.zoom, x => { sh.zoom = x; DIF.anim = null; DIF.cardKey = ''; });
     x0row();
     group('Abstand h von P nach Q');
     // Regler für |h| (logarithmisch) und Seite
@@ -435,6 +468,7 @@ function difRefreshUI() {
     select('Färbung von f', [['mono', 'Steigen und Fallen'], ['none', 'keine']], () => (sh.color === 'none' ? 'none' : 'mono'), x => { sh.color = x; });
     check('Tangente zeigen', () => sh.tangent, x => { sh.tangent = x; });
     check('Stellen mit f′ = 0 markieren', () => sh.crit, x => { sh.crit = x; });
+    check('Zweite Ableitung f″ zeigen', () => sh.gr2, x => { sh.gr2 = x; DIF.grScroll = 0; DIF.cardKey = ''; });
     check('f′ verstecken (selbst skizzieren)', () => sh.hidefp, x => { sh.hidefp = x; DIF.trace = []; });
     if (sh.hidefp) { const b = difEl('div'); b.style.marginTop = '6px'; b.appendChild(difBtn('Spur löschen', () => { DIF.trace = []; difRedraw(); difCommit(); })); P.appendChild(b); }
   } else if (v === 'rg') {
@@ -482,6 +516,14 @@ function difExtAnimFrame(ts) {
 }
 
 // ── h → 0 (Animation) ──
+// Hineinzoomen: Die Vergrösserung wächst stetig (pro Sekunde knapp eine Verdoppelung), bis der Graph im Ausschnitt gerade aussieht
+function difLupeToggle() {
+  if (DIF.anim) { DIF.anim = null; DIF.zk = Math.round(difLupeK()); DIF.cardKey = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); return; }
+  if (!DIF.F) return;
+  const end = Math.max(4, Dif.zoomEnd(DIF.F, DIF.x0, difLupeWin())); if (difLupeK() >= end) DIF.zk = 0;                 // am Ende angekommen: wieder von vorn
+  DIF.anim = { last: 0, zoom: true, end, wait: 0.5 };
+  DIF.cardKey = ''; difRefreshUI(); difRedraw(); requestAnimationFrame(difAnimFrame);
+}
 function difAnimToggle() {
   const wa = DIF.anim && DIF.anim.walk ? DIF.anim : null;
   if (wa) {                                                              // Tangente wandert: Pause / weiter (der Verlauf von f′ bleibt stehen)
@@ -499,6 +541,14 @@ function difAnimFrame(ts) {
   const a = DIF.anim; if (!a) return;
   if (!difActive()) { DIF.anim = null; return; }
   const dt = a.last ? Math.min(0.1, (ts - a.last) / 1000) : 0.016; a.last = ts;
+  if (a.zoom) {
+    if (DIF.view !== 'tan' || !DIF.show.zoom) { DIF.anim = null; return; }
+    if (a.wait > 0) { a.wait -= dt; requestAnimationFrame(difAnimFrame); return; }
+    const before = Math.floor(difLupeK() + 1e-9); DIF.zk = Math.min(a.end, difLupeK() + dt * 0.85);
+    if (Math.floor(DIF.zk + 1e-9) > before || DIF.zk >= a.end) { DIF.cardKey = ''; difCardSoon(); (DIF.ui && DIF.ui.params._sync || []).forEach(f => f()); }
+    if (DIF.zk >= a.end) { DIF.zk = a.end; DIF.anim = null; DIF.cardKey = ''; difRefreshUI(); difRedraw(); difCardSoon(); difCommit(); return; }
+    difRedraw(); requestAnimationFrame(difAnimFrame); return;
+  }
   if (a.walk) {                                                          // Tangente wandert; an besonderen Stellen kurz anhalten
     if (a.wait) return;                                                  // wartet, bis man «weiter» drückt
     const w = difResolvedWin(), x1 = DIF.x0 + (w.x1 - w.x0) * 0.12 * dt;
@@ -530,7 +580,9 @@ function difAnimFrame(ts) {
     if (DIF.view === 'gr' && !shift) { const px = (m.R - m.L) / (m.win.x1 - m.win.x0); let bd = 10; difGrMarks().forEach(c => { const d = Math.abs(c.x - x) * px; if (d < bd) { bd = d; DIF.x0 = c.x; } }); }   // an besonderen Stellen einrasten
     if (DIF.view === 'gr' && DIF.show.hidefp && DIF.F) { const tr = DIF.trace, last = tr[tr.length - 1]; if (last === undefined || Math.abs(last - DIF.x0) > st * 0.2) { tr.push(DIF.x0); if (tr.length > 300) tr.shift(); } }
   };
-  const onLine = p => { const S = DIF.S, m = S && S.maps.main, sub = S && S.maps.sub; if (!m || (DIF.view !== 'gr' && DIF.view !== 'rg')) return false; const px = m.X(DIF.x0); return isFinite(px) && px >= m.L && px <= m.R && Math.abs(p.x - px) <= 9 && (inMap(m, p) || inMap(sub, p)); };
+  const onLine = p => { const S = DIF.S, m = S && S.maps.main, sub = S && S.maps.sub; if (!m || (DIF.view !== 'gr' && DIF.view !== 'rg')) return false; const px = m.X(DIF.x0); return isFinite(px) && px >= m.L && px <= m.R && Math.abs(p.x - px) <= 9 && (inMap(m, p) || inMap(sub, p) || inMap(S.maps.sub2, p)); };
+  const onBar = p => { const b = DIF.S && DIF.S.grBar; return !!(b && DIF.view === 'gr' && p.x >= b.x0 && p.x <= b.x1); };   // Scroll-Leiste (f″ zugeschaltet)
+  const grScrollTo = v => { const S = DIF.S; DIF.grScroll = Math.max(0, Math.min(S && S.grMax || 0, v)); difRedraw(); };
   // Zwei Finger: zoomen und verschieben
   const pinchOf = e => { const r = cv.getBoundingClientRect(), a = e.touches[0], b = e.touches[1]; return { x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1 }; };
   const down = e => {
@@ -540,16 +592,17 @@ function difAnimFrame(ts) {
       const c = pinchOf(e), m = inMap(S.maps.sub, c) ? S.maps.sub : S.maps.main; if (!m || !inMap(m, c)) { DIF.drag = null; return; }
       DIF.anim = null; DIF.drag = { type: 'pinch', sub: m === S.maps.sub, c, w: difResolvedWin(), wx: m.IX(c.x), wy: m.IY(c.y), mw: (m.win.x1 - m.win.x0) / (m.R - m.L), mh: (m.win.y1 - m.win.y0) / (m.B - m.T) }; return;
     }
-    const p = pos(e); if (DIF.anim) { DIF.anim = null; difRefreshUI(); }
+    const p = pos(e); if (DIF.anim) { if (DIF.anim.zoom) DIF.zk = Math.round(difLupeK()); DIF.anim = null; difRefreshUI(); }
     if (DIF.view === 'prod') { DIF.drag = { type: 'pscroll', x: p.x, y: p.y, s0: DIF.prodScroll || 0, moved: false }; return; }   // Klick (beim Loslassen) oder Scrollen
+    if (onBar(p)) { const b = DIF.S.grBar; DIF.drag = { type: 'gscroll', y: p.y, s0: (p.y < b.ty || p.y > b.ty + b.th) ? Math.max(0, Math.min(DIF.S.grMax, (p.y - b.th / 2) / Math.max(1, b.H - b.th) * DIF.S.grMax)) : DIF.grScroll || 0 }; grScrollTo(DIF.drag.s0); return; }   // in die Leiste geklickt: dorthin springen
     const q = near(p);
     if (q && (DIF.view === 'tan' || DIF.view === 'lim' || DIF.view === 'ext' || DIF.view === 'stb')) { DIF.drag = { type: q.id }; if ((DIF.view === 'ext' || DIF.view === 'stb') && DIF.win.y0 === null) { DIF.win = difResolvedWin(); DIF.drag.auto = true; } }
     else if (q) { DIF.drag = { type: 'x0' }; }
     else if (onLine(p)) { DIF.drag = { type: 'x0' }; }                       // Graphisch ableiten: an der gestrichelten Linie durch x₀ ziehen
-    else if (inMap(S.maps.main, p) || inMap(S.maps.sub, p)) {
+    else if (inMap(S.maps.main, p) || inMap(S.maps.sub, p) || inMap(S.maps.sub2, p)) {
       // Ziehen verschiebt den Ausschnitt; ein Klick ohne Ziehen setzt (bei «Graphisch ableiten» und «Regeln») die Stelle x₀
-      const m = inMap(S.maps.main, p) ? S.maps.main : S.maps.sub, gr = DIF.view === 'gr' || DIF.view === 'rg';
-      DIF.drag = { type: 'pan', sub: m === S.maps.sub, px: p.x, py: p.y, w: difResolvedWin(), click: gr ? m.IX(p.x) : null, shift: e.shiftKey, moved: false };
+      const m = inMap(S.maps.main, p) ? S.maps.main : inMap(S.maps.sub, p) ? S.maps.sub : S.maps.sub2, gr = DIF.view === 'gr' || DIF.view === 'rg';
+      DIF.drag = { type: 'pan', sub: m === S.maps.sub, sub2: m === S.maps.sub2, px: p.x, py: p.y, w: difResolvedWin(), click: gr ? m.IX(p.x) : null, shift: e.shiftKey, moved: false };
     }
     if (DIF.drag) cv.style.cursor = DIF.drag.type === 'pan' ? 'grabbing' : 'pointer';
   };
@@ -564,6 +617,7 @@ function difAnimFrame(ts) {
       DIF.win = n; DIF.Kkey = ''; difRedraw(); return;
     }
     const p = pos(e);
+    if (d && d.type === 'gscroll') { const b = S.grBar; if (b) grScrollTo(d.s0 + (p.y - d.y) * (b.Hv / b.H)); return; }
     if (d && d.type === 'pscroll') {
       if (!d.moved && Math.abs(p.y - d.y) > 6 && S.prodMax > 0 && S.prodView && d.y >= S.prodView[0] && d.y <= S.prodView[1]) d.moved = true;   // nur im Bereich der Rechnung
       if (d.moved) { DIF.prodScroll = Math.max(0, Math.min(S.prodMax || 0, d.s0 - (p.y - d.y))); difRedraw(); }
@@ -575,7 +629,7 @@ function difAnimFrame(ts) {
       if (k !== DIF._phv) { DIF._phv = k; if (!q) envHintOff(); else envHintOn(q.k === 'a' ? (q.zs || ['z' + q.st]) : q.k === 't' ? [q.id] : DifProd.STEPS[q.st].ids); }
       return;
     }
-    if (!d) { cv.style.cursor = near(p) ? 'pointer' : onLine(p) ? 'ew-resize' : (inMap(S.maps.main, p) || inMap(S.maps.sub, p) ? 'grab' : ''); return; }
+    if (!d) { cv.style.cursor = onBar(p) ? 'ns-resize' : near(p) ? 'pointer' : onLine(p) ? 'ew-resize' : (inMap(S.maps.main, p) || inMap(S.maps.sub, p) || inMap(S.maps.sub2, p) ? 'grab' : ''); return; }
     const m = S.maps.main, shift = e.shiftKey;
     if (d.type === 'hl' || d.type === 'hr') {                              // Grenzwert: Abstand h zur Stelle a bzw. x → ±∞
       const x = m.IX(p.x); let hh = DIF.lmode === 'inf' ? 1 / Math.max(1e-3, Math.abs(x)) : Math.abs(x - DIF.x0);
@@ -591,10 +645,10 @@ function difAnimFrame(ts) {
     } else if (d.type === 'pan') {
       if (!d.moved && Math.hypot(p.x - d.px, p.y - d.py) < 4) return;        // noch ein Klick, kein Ziehen
       d.moved = true;
-      const w = d.w, mm = d.sub ? S.maps.sub : m, dx = (p.x - d.px) / (mm.R - mm.L) * (w.x1 - w.x0), dy = (p.y - d.py) / (mm.B - mm.T);
+      const w = d.w, mm = d.sub ? S.maps.sub : d.sub2 ? S.maps.sub2 : m, dx = (p.x - d.px) / (mm.R - mm.L) * (w.x1 - w.x0), dy = (p.y - d.py) / (mm.B - mm.T);
       const n = { x0: w.x0 - dx, x1: w.x1 - dx, y0: w.y0, y1: w.y1 };        // reines Verschieben (y wird nicht neu angepasst)
       if (isFinite(w.s0) && isFinite(w.s1)) { n.s0 = w.s0; n.s1 = w.s1; }
-      if (d.sub) { if (isFinite(w.s0)) { n.s0 = w.s0 + dy * (w.s1 - w.s0); n.s1 = w.s1 + dy * (w.s1 - w.s0); } } else { n.y0 = w.y0 + dy * (w.y1 - w.y0); n.y1 = w.y1 + dy * (w.y1 - w.y0); }
+      if (d.sub2) { /* f″: nur waagrecht verschieben, die Höhe passt sich selbst an */ } else if (d.sub) { if (isFinite(w.s0)) { n.s0 = w.s0 + dy * (w.s1 - w.s0); n.s1 = w.s1 + dy * (w.s1 - w.s0); } } else { n.y0 = w.y0 + dy * (w.y1 - w.y0); n.y1 = w.y1 + dy * (w.y1 - w.y0); }
       DIF.win = n; DIF.Kkey = '';
     }
     difRedraw(); if (d.type !== 'pan') difCardSoon(); if (d.type === 'x0' || d.type === 'P') { const i = DIF.ui && DIF.ui.x0inp; if (i) i.setPlain(difFmtIn(DIF.x0)); }
@@ -603,6 +657,7 @@ function difAnimFrame(ts) {
     if (!difActive()) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
     if (DIF.view === 'prod' && e.type === 'mouseleave' && DIF._phv) { DIF._phv = ''; envHintOff(); }
     if (e.type === 'mouseleave' && !DIF.drag) return;
+    if (DIF.drag && DIF.drag.type === 'gscroll') { DIF.drag = null; cv.style.cursor = ''; return; }
     if (DIF.drag && DIF.drag.type === 'pscroll') {                           // Beweis der Produktregel: Klick wählt den Schritt
       const d = DIF.drag; DIF.drag = null;
       if (!d.moved && e.type !== 'mouseleave' && e.type !== 'touchcancel') { const q = DifProd.hit(DIF.S, d.x, d.y), hl = q && q.k === 't' ? q.id : null; if (q && (q.st !== DIF.pp.st || hl !== DIF.pp.hl)) { DIF.pp.st = q.st; DIF.pp.hl = hl; difRefreshUI(); difRedraw(); difCommit(); } }   // Klick auf einen Teil der Formel: nur diese Fläche
@@ -619,7 +674,9 @@ function difAnimFrame(ts) {
     if (!difActive()) return; e.stopImmediatePropagation(); e.preventDefault();
     const S = DIF.S; if (!S) return;
     if (DIF.view === 'prod') { if (S.prodMax > 0) { DIF.prodScroll = Math.max(0, Math.min(S.prodMax, (DIF.prodScroll || 0) + (e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY))); difRedraw(); } return; }   // Mausrad scrollt
-    const p = pos(e), m = S.maps.main, sub = S.maps.sub; if (!inMap(m, p) && !inMap(sub, p)) return;
+    if (DIF.view === 'gr' && S.grMax > 0 && !e.ctrlKey && !e.metaKey) { grScrollTo((DIF.grScroll || 0) + (e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY)); return; }   // mit f″: Mausrad scrollt, mit Ctrl/Cmd (oder zwei Fingern auf dem Trackpad) wird gezoomt
+    const p = pos(e), m = S.maps.main, sub = S.maps.sub; if (inMap(S.maps.sub2, p)) { difZoom(stWheelF(e), S.maps.sub2.IX(p.x), (m.win.y0 + m.win.y1) / 2, false); difRedraw(); difCardSoon(); clearTimeout(DIF._wt); DIF._wt = setTimeout(() => { difRefreshUI(); difCommit(); }, 400); return; }
+    if (!inMap(m, p) && !inMap(sub, p)) return;
     const f = stWheelF(e), onSub = !inMap(m, p), mm = onSub ? sub : m;
     difZoom(f, mm.IX(p.x), DIF.view === 'gr' ? mm.IY(p.y) : onSub ? (m.win.y0 + m.win.y1) / 2 : m.IY(p.y), DIF.view === 'gr' && onSub); difRedraw(); difCardSoon();
     clearTimeout(DIF._wt); DIF._wt = setTimeout(() => { difRefreshUI(); difCommit(); }, 400);

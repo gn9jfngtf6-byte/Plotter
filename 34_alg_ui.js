@@ -7,9 +7,12 @@
 // Die Umgebung selbst (Umschalten) steht in 32_env.js (Eintrag «alg»).
 // ═══════════════════════════════════════════════════════════════════
 
-const ALG_MODES = [['expand', 'Ausmultiplizieren'], ['bbin1', 'Beweis der ersten binomischen Formel'], ['bbin2', 'Beweis der zweiten binomischen Formel'], ['bbin3', 'Beweis der dritten binomischen Formel'], ['factor', 'Faktorisieren'], ['complete', 'Quadratische Ergänzung'], ['bqe', 'Beweis der quadratischen Ergänzung und der Lösungsformel'], ['binom', 'Binomischer Lehrsatz'], ['pow', 'Potenzen und Wurzeln'], ['log', 'Logarithmen'], ['frac', 'Bruchterme'], ['eq', 'Gleichungen'], ['sys', 'Gleichungssysteme']];
+const ALG_MODES = [['expand', 'Ausmultiplizieren'], ['bbin1', 'Beweis der ersten binomischen Formel'], ['bbin2', 'Beweis der zweiten binomischen Formel'], ['bbin3', 'Beweis der dritten binomischen Formel'], ['factor', 'Faktorisieren'], ['complete', 'Quadratische Ergänzung'], ['bqe', 'Beweis der quadratischen Ergänzung'], ['blf', 'Beweis der Lösungsformel'], ['binom', 'Binomischer Lehrsatz'], ['pow', 'Potenzen und Wurzeln'], ['log', 'Logarithmen'], ['frac', 'Bruchterme'], ['eq', 'Gleichungen'], ['sys', 'Gleichungssysteme']];
 const ALG_MORE_MODES = ['pow', 'root', 'log', 'frac', 'eq', 'sys'];   // Darstellungen aus 35_alg_more.js
 const ALG_HINTS = {
+  expand: 'Produkte mit Klammern eingeben, z. B. (x+3)(x-2), (2a-b)^2 oder 3x(x+4).',
+  factor: 'Summen eingeben, z. B. x^2+5x+6, 4a^2-9b^2 oder 6x^2+9x.',
+  complete: 'Quadratische Terme eingeben, z. B. x^2+6x+5 oder 2x^2-8x+3.',
   binom: 'Gib eine Potenz mit einer Summe aus zwei oder drei Gliedern ein, z. B. (a + b)^5, (2x − 3)^6 oder (a + b + c)^3.',
   pow: 'Potenzen mit ^ schreiben, z. B. (a^2·b)^3 / (a·b^2), 2^3·2^4 oder x^-2. Auch Wurzeln und gebrochene Hochzahlen: sqrt(12), root(3, x), 8^(2/3), x^(3/2).',
   eq: 'Gleichungen mit = schreiben, z. B. 3x+2 = x+8, x^2-5x+6 = 0, 1/x + 1/(x+1) = 1, √(x+2) = x oder 2^x = 20.',

@@ -15,7 +15,7 @@ const QUIZ_ENVS = {
   quad: ['par', 'vtx', 'zer', 'cmb', 'opt'], pow: ['fam', 'neg', 'root', 'gen', 'eq'],
   exp: ['grow', 'e', 'log', 'eq', 'pct'], trig: ['circ', 'disc', 'gen', 'tan', 'rt', 'tri', 'bad'], inv: ['mirror', 'test', 'calc', 'pairs'],
   seq: ['def', 'ari', 'geo', 'sig', 'sum', 'bsu1', 'bsu2', 'lim', 'bsu3', 'ind'], set: ['iv', 'op', 'venn', 'ex'],
-  alg: ['expand', 'bbin1', 'bbin2', 'bbin3', 'factor', 'complete', 'bqe', 'binom', 'pow', 'log', 'frac', 'eq', 'sys'], sim: ['map', 'test', 'ray', 'right', 'bpy'],
+  alg: ['expand', 'bbin1', 'bbin2', 'bbin3', 'factor', 'complete', 'bqe', 'blf', 'binom', 'pow', 'log', 'frac', 'eq', 'sys'], sim: ['map', 'test', 'ray', 'right', 'bpy'],
   '3d': ['pl', 'vec', 'line', 'dot', 'dist', 'sph'],
   stat: ['dice', 'dice2', 'galton', 'pi', 'buffon', 'monty', 'birthday', 'walk', 'clt', 'ci', 'urn', 'bayes'],
   prob: ['data', 'tree', 'bby', 'bin', 'poi', 'ev', 'norm', 'lim', 'test'],

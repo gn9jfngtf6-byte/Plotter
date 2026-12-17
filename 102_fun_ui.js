@@ -13,16 +13,20 @@ const FUN_DESC = {
   def: ['Ziehe die {{senkrechte Gerade x = t|T,vl}} über das Bild: Sie trifft den {{Graphen|f}} nie mehr als einmal – darum ist er ein Funktionsgraph. Markiert sind Nullstellen, y-Achsenabschnitt, Hoch- und Tiefpunkte.', 'Begriffe am Graphen: Definitionsbereich (welche x darf man einsetzen), Wertebereich (welche Werte kommen heraus), Nullstellen, y-Achsenabschnitt, steigend und fallend, Hoch- und Tiefpunkte. Jede senkrechte Gerade trifft den Graphen höchstens einmal.'],
   app: ['Wähle eine Anwendung und ziehe den {{Punkt|X}} auf dem Graphen: An den Achsen liest du die beiden Grössen mit Einheiten ab ({{Ablesehilfen|ab}}), rechts steht, was der Wert bedeutet.', 'Funktionen beschreiben Zusammenhänge zwischen Grössen: Weg und Zeit, Kosten und Minuten, Temperatur und Uhrzeit. Die Achsen tragen dann Grössen mit Einheiten, und jeder Funktionswert hat eine Bedeutung.']
 };
+// Gefässe füllen (Option der Ansicht «Anwendungen mit Einheiten»)
+FUN_DESC.ves = ['Wähle ein {{Gefäss|ves}} und fülle es mit dem Regler oder starte die Animation: Pro Sekunde fliesst gleich viel Wasser hinein. Der {{Punkt (t | h)|X}} zeigt, wie hoch das Wasser nach t Sekunden steht, und zeichnet dabei den Graphen. Vermute zuerst, wie der Graph aussehen wird.',
+  'Die Füllhöhe h hängt von der Zeit t ab: Zu jedem Zeitpunkt gehört genau eine Höhe, h ist also eine Funktion von t. Wo das Gefäss eng ist, steigt das Wasser schnell und der Graph ist steil; wo es weit ist, steigt es langsam und der Graph ist flach.'];
+const funVesG = () => Fun.vesGet(FUN.ves);
 const FUN_EX = [['x^2-2x', 'x² − 2x'], ['2*x+1', '2x + 1'], ['(-1/2)*x+2', '−x/2 + 2'], ['x^3-3x', 'x³ − 3x'], ['-x^2+4', '−x² + 4'], ['x^2/4-1', 'x²/4 − 1'], ['sqrt(x)', '√x'], ['1/x', '1/x'], ['2^x', '2^x'], ['sin(x)', 'sin x'], ['abs(x)-2', '|x| − 2'], ['x^2*(x-2)', 'x²(x − 2)']];
 const FUN_WIN0 = { x0: null, x1: null, y0: null, y1: null };
 // Zuordnung und Wertetabelle (tr70): Stellen von x0 bis x1 im Abstand step; der Schieber geht diese Abstände durch (0: Graph)
 const FUN_MAP_H = [2, 1, 0.5, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01, 0];
 function funMapN() { const h = FUN.step, L = FUN.x1 - FUN.x0; return h > 0 && L >= 0 ? Math.min(4001, Math.floor(L / h + 1e-9) + 1) : 0; }
 const funMapH = v => FUN_MAP_H.reduce((b, h) => (Math.abs(h - v) < Math.abs(b - v) ? h : b), 1);
-const FUN_SHOW0 = { curve: true, coords: false, vals: true, dots: false, mono: true, pts: true, rel: false, card: true };
+const FUN_SHOW0 = { curve: true, coords: false, vals: true, dots: false, mono: true, pts: true, rel: false, card: true, ves: false, vfull: false };
 
 function funDefaults() {
-  return { view: 'map', fn: 'x^2-2x', sym: '', par: {}, x0: -4, x1: 5, step: 1, n: 10, h: 1, sstep: 0.1, t: 1.5, app: 'fall', xm: 3, win: Object.assign({}, FUN_WIN0), show: Object.assign({}, FUN_SHOW0) };
+  return { view: 'map', fn: 'x^2-2x', sym: '', par: {}, x0: -4, x1: 5, step: 1, n: 10, h: 1, sstep: 0.1, t: 1.5, app: 'fall', xm: 3, ves: 'zyl', vt: 0, win: Object.assign({}, FUN_WIN0), show: Object.assign({}, FUN_SHOW0) };
 }
 const FUN = Object.assign(funDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0, Fx: null });
 function funActive() { return typeof ENV !== 'undefined' && ENV.cur === 'intro'; }
@@ -89,10 +93,11 @@ function funCardDoc0() {
     if (v === 'map') return { t: 'Rechenweg: Wertetabelle', d: Fun.mapDoc(Fx, FUN.x0, FUN.step, funMapN(), FUN.x1) };
     if (v === 'bars') { const w = funWinNow(); return { t: 'Rechenweg: Balken und Graph', d: Fun.barsDoc(Fx, FUN.h, FUN.h > 0 ? Fun.bars(Fx, FUN.h, w.x0, w.x1) : []) }; }
     if (v === 'def') { const w = funWinNow(); return { t: 'Rechenweg: Funktionsbegriff', d: Fun.defDoc(Fx, Fun.props(Fx, w.x0, w.x1), w.x0, w.x1, FUN.t) }; }
+    if (FUN.show.ves) return { t: 'Rechenweg: Gefäss füllen', d: Fun.vesDoc(funVesG(), FUN.vt) };
     const A = funApp(); return { t: 'Rechenweg: Anwendung', d: Fun.appDoc(A, Fx, Math.max(A.xmin, Math.min(A.xmax, FUN.xm))) };
   } catch (e) { return { t: 'Rechenweg', d: null, err: e }; }
 }
-function funCardKey() { const v = FUN.view, w = funWinNow(); const k = { map: [FUN.fn, FUN.x0, FUN.x1, FUN.step], bars: [FUN.fn, FUN.h, w.x0, w.x1], def: [FUN.fn, FUN.t, w.x0, w.x1], app: [FUN.app, FUN.xm] }[v]; return v + '|' + JSON.stringify(k); }
+function funCardKey() { const v = FUN.view, w = funWinNow(); const k = { map: [FUN.fn, FUN.x0, FUN.x1, FUN.step], bars: [FUN.fn, FUN.h, w.x0, w.x1], def: [FUN.fn, FUN.t, w.x0, w.x1], app: [FUN.app, FUN.xm, !!FUN.show.ves, FUN.ves, FUN.vt] }[v]; return v + '|' + JSON.stringify(k); }
 function funCardSoon() { clearTimeout(FUN.cardT); FUN.cardT = setTimeout(funCardRender, 40); }
 function funCardRender() {
   const card = $dif('dif-card'), body = $dif('dif-card-body'); if (!card || !body) return;
@@ -110,7 +115,7 @@ function funCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function funCapture() { return difCopy({ view: FUN.view, fn: FUN.fn, sym: FUN.sym, par: FUN.par, x0: FUN.x0, x1: FUN.x1, step: FUN.step, h: FUN.h, sstep: FUN.sstep, t: FUN.t, app: FUN.app, xm: FUN.xm, win: FUN.win, show: FUN.show }); }
+function funCapture() { return difCopy({ view: FUN.view, fn: FUN.fn, sym: FUN.sym, par: FUN.par, x0: FUN.x0, x1: FUN.x1, step: FUN.step, h: FUN.h, sstep: FUN.sstep, t: FUN.t, app: FUN.app, xm: FUN.xm, ves: FUN.ves, vt: FUN.vt, win: FUN.win, show: FUN.show }); }
 function funApply(s) {
   const d = funDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; };
   if (s && typeof s === 'object') {
@@ -122,6 +127,8 @@ function funApply(s) {
     const e = Number(s.x1), L = isFinite(e) ? e - d.x0 : (Math.max(2, Math.min(40, Math.round(d.n))) - 1) * (d.step || 1);
     d.x1 = funR6(d.x0 + (L > 0 ? Math.min(40, L) : 9)); d.n = 10; d.h = Math.max(0, Math.min(4, d.h)); if (!(d.sstep > 0)) d.sstep = 0.1;
     if (Fun.APPS.some(a => a.id === s.app)) d.app = s.app;
+    if (Fun.VES.some(g => g.id === s.ves)) d.ves = s.ves;
+    { const vt = Number(s.vt), T = Fun.vesGet(d.ves).T; d.vt = isFinite(vt) ? Math.max(0, Math.min(T, Math.round(vt * 100) / 100)) : 0; if (d.vt > T - 0.005) d.vt = T; }
     if (s.win && typeof s.win === 'object') {
       const w = s.win, ok = v => (v === null || v === undefined ? null : (isFinite(Number(v)) ? Number(v) : null));
       const a = ok(w.x0), b = ok(w.x1), c = ok(w.y0), e = ok(w.y1);
@@ -140,7 +147,7 @@ function funApply(s) {
 
 // ── Zeichnen ──
 function funCtx(W, H, exp) {
-  return { view: FUN.view, Fx: funFx(), x0: FUN.x0, x1: FUN.x1, step: FUN.step, n: funMapN(), h: FUN.h, t: FUN.t, app: funApp(), xm: FUN.xm, win: FUN.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: FUN.show };
+  return { view: FUN.view, Fx: funFx(), x0: FUN.x0, x1: FUN.x1, step: FUN.step, n: funMapN(), h: FUN.h, t: FUN.t, app: funApp(), xm: FUN.xm, ves: FUN.ves, vt: FUN.vt, win: FUN.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: FUN.show };
 }
 const funDock = w => (FUN.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
 const funDockH = (w, h) => (FUN.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
@@ -164,7 +171,8 @@ function funDraw(w, h) {
 }
 
 // ── LaTeX ──
-function funLatex() { const W = 760, H = 520; const S = funBuildScene(W, H, funCtx(W, H, { fs: 11 })); return stSceneTex(S, W, H, (FUN_VIEWS.find(q => q[0] === FUN.view) || [0, ''])[1], 11); }
+function funLatex() { const vs = FUN.view === 'app' && FUN.show.ves, W = vs ? 900 : 760, H = vs ? 480 : 520;   // Gefäss und Graph nebeneinander
+  const S = funBuildScene(W, H, funCtx(W, H, { fs: 11 })); return stSceneTex(S, W, H, (FUN_VIEWS.find(q => q[0] === FUN.view) || [0, ''])[1], 11); }
 function funCardLatex() { const r = funCardDoc(); if (!r || !r.d) return '% Für diese Ansicht gibt es keinen Rechenweg.'; return '% ' + r.t + ' aus J\\sqrt{10} — benötigt \\usepackage{amsmath,amssymb}\n' + Dif.docTex(r.d); }
 function funMakeLatex(which) { const ui = FUN.ui; if (!ui) return ''; try { ui.ta.value = which === 'calc' ? funCardLatex() : funLatex(); } catch (e) { ui.ta.value = '% Fehler beim Erzeugen: ' + e.message; } return ui.ta.value; }
 function funCopyLatex() { texCopy(FUN.ui, () => funMakeLatex('pic')); }
@@ -208,18 +216,20 @@ function funRefreshUI() {
   const ui = FUN.ui; if (!ui) return;
   const v = FUN.view, sh = FUN.show;
   ui.sel.value = v;
-  const d = FUN_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('intro', d[0], () => FUN.S);   // Hinweis als Überschrift über dem Bild
+  const d = v === 'app' && sh.ves ? FUN_DESC.ves : FUN_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('intro', d[0], () => FUN.S);   // Hinweis als Überschrift über dem Bild
   const showF = v !== 'app';
   ['intro-f-row', 'intro-field-head'].forEach(id => { const e = $dif(id); if (e) e.style.display = showF ? '' : 'none'; });
   { let pb = $dif('intro-par'); const er = $dif('intro-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'intro-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }   // Schieber für Parameter (63_par.js)
     if (pb && typeof Par !== 'undefined') Par.ui(pb, FUN.par, showF && FUN.sym ? Par.names(FUN.sym) : [], () => funParMove(false), () => funParMove(true)); }
   funSyncFields();
-  ui.ex.replaceChildren(Object.assign(difEl('option', null, v === 'app' ? 'Anwendung wählen …' : 'Beispiel wählen …'), { value: '' }));
-  const exs = v === 'app' ? Fun.APPS.map(a => a.name) : FUN_EX.map(p => p[1]);
+  const vesOn = v === 'app' && sh.ves;
+  ui.ex.replaceChildren(Object.assign(difEl('option', null, vesOn ? 'Gefäss wählen …' : v === 'app' ? 'Anwendung wählen …' : 'Beispiel wählen …'), { value: '' }));
+  const exs = vesOn ? Fun.VES.map(g => g.name) : v === 'app' ? Fun.APPS.map(a => a.name) : FUN_EX.map(p => p[1]);
   exs.forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
   ui.ex.onchange = () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return; const k = +i;
-    if (v === 'app') { FUN.app = Fun.APPS[k].id; FUN.xm = Fun.APPS[k].x0; }
+    if (vesOn) { FUN.ves = Fun.VES[k].id; FUN.vt = 0; }
+    else if (v === 'app') { FUN.app = Fun.APPS[k].id; FUN.xm = Fun.APPS[k].x0; }
     else { FUN.fn = FUN_EX[k][0]; FUN.sym = ''; }
     FUN.Fx = null; FUN.anim = null; FUN.win = Object.assign({}, FUN_WIN0); const er = $dif('intro-err'); if (er) er.textContent = '';
     funSyncFields(); FUN.cardKey = ''; funRefreshUI(); difRedraw(); funCardSoon(); difCommit();
@@ -308,10 +318,32 @@ function funRefreshUI() {
     check('Nullstellen, y-Achsenabschnitt, Hoch-/Tiefpunkte', () => sh.pts, x => { sh.pts = x; });
     check('Gegenbeispiel Kreis (keine Funktion)', () => sh.rel, x => { sh.rel = x; });
   } else {
-    select('Anwendung', Fun.APPS.map(a => [a.id, a.name]), () => FUN.app, x => { FUN.app = x; FUN.xm = funApp().x0; FUN.Fx = null; FUN.win = Object.assign({}, FUN_WIN0); });
-    const A = funApp();   // der Sachverhalt steht als «Situation» im Rechenweg
-    group('Markierung auf dem Graphen');
-    numRow(A.xv, () => FUN.xm, x => { FUN.xm = Math.max(A.xmin, Math.min(A.xmax, x)); }, { step: A.step / 2 });
+    group('Entdecken');
+    check('Gefässe füllen: Wie steigt das Wasser?', () => sh.ves, x => { sh.ves = x; FUN.vt = 0; FUN.anim = null; });
+    if (sh.ves) {
+      const G = funVesG();
+      select('Form des Gefässes', Fun.VES.map(g => [g.id, g.name]), () => FUN.ves, x => { FUN.ves = x; FUN.vt = 0; FUN.anim = null; });
+      P.lastChild.querySelector('select').id = 'intro-ves';
+      // Zeit t: Regler von 0 bis zur Zeit, nach der das Gefäss voll ist
+      const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+      const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+      const val = difEl('b'); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+      const show = () => { val.textContent = 't = ' + difFmtIn(Math.round(FUN.vt * 10) / 10) + ' s'; };
+      const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = String(G.T); sl.step = 0.1; sl.id = 'intro-vt'; sl.style.width = '100%'; sl.value = String(FUN.vt);
+      sl.addEventListener('input', () => { FUN.anim = null; FUN.vt = Math.min(G.T, parseFloat(sl.value)); if (FUN.vt > G.T - 0.05) FUN.vt = G.T; show(); FUN.cardKey = ''; difRedraw(); funCardSoon(); });
+      sl.addEventListener('change', () => { funRefreshUI(); difCommit(); });
+      FUN._vtSync = () => { sl.value = String(FUN.vt); show(); };
+      show(); top.append(difEl('label', null, 'Zeit seit Beginn'), val); wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+      const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;';
+      const b1 = difBtn(FUN.anim && FUN.anim.ves ? '⏸ Anhalten' : '▶ Wasser einfüllen', funVesAnimToggle); b1.id = 'intro-vt-anim';
+      ab.append(b1, difBtn('⟲ Leeren', () => { FUN.anim = null; FUN.vt = 0; FUN.cardKey = ''; redo(); })); P.appendChild(ab);
+      check('Ganzen Graphen zeigen', () => sh.vfull, x => { sh.vfull = x; });
+    } else {
+      select('Anwendung', Fun.APPS.map(a => [a.id, a.name]), () => FUN.app, x => { FUN.app = x; FUN.xm = funApp().x0; FUN.Fx = null; FUN.win = Object.assign({}, FUN_WIN0); });
+      const A = funApp();   // der Sachverhalt steht als «Situation» im Rechenweg
+      group('Markierung auf dem Graphen');
+      numRow(A.xv, () => FUN.xm, x => { FUN.xm = Math.max(A.xmin, Math.min(A.xmax, x)); }, { step: A.step / 2 });
+    }
   }
   group('Ausschnitt und Rechenweg');
   const zr = difEl('div'); zr.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:5px;';
@@ -320,6 +352,21 @@ function funRefreshUI() {
   check('Rechenweg als Karte anzeigen', () => sh.card, x => { sh.card = x; });
 }
 
+// ── Animation (Gefäss füllen): Die Zeit läuft, bis das Gefäss voll ist (rund 12 Sekunden); danach bleibt es voll ──
+function funVesAnimToggle() {
+  if (FUN.anim) { FUN.anim = null; FUN.vt = Math.round(FUN.vt * 10) / 10; FUN.cardKey = ''; funRefreshUI(); difRedraw(); funCardSoon(); difCommit(); return; }
+  const G = funVesG(); if (FUN.vt >= G.T - 1e-9) FUN.vt = 0;
+  FUN.anim = { ves: true, last: 0 }; FUN.cardKey = ''; funRefreshUI(); difRedraw(); requestAnimationFrame(funVesAnimFrame);
+}
+function funVesAnimFrame(ts) {
+  const a = FUN.anim; if (!a || !a.ves) return;
+  if (!funActive() || FUN.view !== 'app' || !FUN.show.ves) { FUN.anim = null; return; }
+  const dt = a.last ? Math.min(0.1, (ts - a.last) / 1000) : 0.016; a.last = ts;
+  const G = funVesG(); FUN.vt = Math.min(G.T, FUN.vt + dt * G.T / 12);
+  if (FUN._vtSync) FUN._vtSync();
+  if (FUN.vt >= G.T) { FUN.vt = G.T; FUN.anim = null; FUN.cardKey = ''; funRefreshUI(); difRedraw(); funCardSoon(); difCommit(); return; }
+  FUN.cardKey = ''; difRedraw(); funCardSoon(); requestAnimationFrame(funVesAnimFrame);
+}
 // ── Animation (Zuordnung und Wertetabelle): der Abstand wird Stufe um Stufe kleiner, am Schluss erscheint der Graph ──
 const FUN_MAP_MS = 1100;
 function funMapAnimToggle() {
@@ -367,6 +414,7 @@ function funAnimFrame(ts) {
     const st = Stat.niceStep(m.win.x1 - m.win.x0, 14), sx = funR6(difSnap(x, st, shift)), v = FUN.view;
     if (v === 'map' && id === 'P') { const L = FUN.x1 - FUN.x0, nx = funR6(difSnap(x, FUN.step > 0 && FUN.step >= 0.25 ? FUN.step : 0.5, shift)); FUN.x0 = nx; FUN.x1 = funR6(nx + L); }   // P verschiebt das ganze Intervall
     else if (v === 'def' && id === 'T') FUN.t = sx;
+    else if (v === 'app' && id === 'X' && FUN.show.ves) { const G = funVesG(); FUN.vt = Math.max(0, Math.min(G.T, Math.round(x * 10) / 10)); if (FUN.vt > G.T - 0.05) FUN.vt = G.T; }
     else if (v === 'app' && id === 'X') { const A = funApp(); FUN.xm = Math.max(A.xmin, Math.min(A.xmax, funR6(difSnap(x, A.step / 4, shift)))); }
     FUN.cardKey = '';
   };
@@ -375,7 +423,7 @@ function funAnimFrame(ts) {
     const S = FUN.S; if (!S) return; const p = pos(e); if (FUN.anim) { FUN.anim = null; funRefreshUI(); }
     const q = near(p);
     if (q) { FUN.drag = { type: q.id }; if (FUN.win.x0 === null) { FUN.win = funResolvedWin(); FUN.drag.auto = true; } }
-    else if (inMap(S.maps.main, p)) FUN.drag = { type: 'pan', px: p.x, py: p.y, w: funResolvedWin() };
+    else if (inMap(S.maps.main, p) && !(FUN.view === 'app' && FUN.show.ves)) FUN.drag = { type: 'pan', px: p.x, py: p.y, w: funResolvedWin() };
     if (FUN.drag) cv.style.cursor = FUN.drag.type === 'pan' ? 'grabbing' : 'pointer';
   };
   const move = e => {
@@ -394,7 +442,7 @@ function funAnimFrame(ts) {
   };
   const wheel = e => {
     if (!funActive()) return; e.stopImmediatePropagation(); e.preventDefault();
-    const S = FUN.S; if (!S) return; const p = pos(e), m = S.maps.main; if (!inMap(m, p)) return;
+    const S = FUN.S; if (!S) return; const p = pos(e), m = S.maps.main; if (!inMap(m, p) || (FUN.view === 'app' && FUN.show.ves)) return;
     funZoom(stWheelF(e), m.IX(p.x), m.IY(p.y)); difRedraw();
     clearTimeout(FUN._wt); FUN._wt = setTimeout(() => { funRefreshUI(); FUN.cardKey = ''; funCardSoon(); difCommit(); }, 400);
   };

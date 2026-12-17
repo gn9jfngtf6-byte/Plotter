@@ -15,6 +15,15 @@ const POW_DESC = {
   gen: ['Ziehe den {{Punkt S|S}} (Verschiebung v und h) und den {{roten Punkt a|A}} (Streckung) oder starte die Animation: Die {{Grundfunktion|base}} wird Schritt für Schritt in {{f(x) = a·(x − v)ⁿ + h|f}} verwandelt.', 'Die allgemeine Form f(x) = a·(x−v)ⁿ + h entsteht aus der Grundfunktion xⁿ (oder ⁿ√x, 1/xⁿ) durch Strecken mit a (bei a < 0 gespiegelt), Verschieben um v nach rechts und um h nach oben (Punkt S(v | h)).'],
   eq: ['Ziehe die {{Gerade y = y₀|Y,yl}} auf und ab: Ihre Schnittpunkte mit dem {{Graphen|f}} sind die Lösungen von f(x) = y₀ – je nach Lage zwei, eine oder keine. Der Rechenweg rechts passt sich an.', 'Gleichung f(x) = y₀ lösen: Die Potenz wird isoliert, dann entscheidet die Fallunterscheidung (gerade/ungerade, Wurzel, negative rechte Seite), wie viele Lösungen es gibt. Die Lösungen sind die Schnittstellen mit der Geraden y = y₀.']
 };
+// Wurzel nach Heron (Option der Ansicht «Wurzelfunktionen und Umkehrung»)
+POW_DESC.her = ['Das {{Rechteck|rect}} hat den Flächeninhalt a. Bei jedem Schritt wird eine Seite durch den Mittelwert beider Seiten ersetzt und die andere so angepasst, dass der Flächeninhalt bleibt: Das Rechteck wird zum Quadrat mit der Seite √a. Alle Ecken liegen auf der {{Hyperbel y = a/x|hyp}}; mit dem {{Startpunkt P|P}} beginnst du mit einem anderen Rechteck.',
+  'Das Verfahren von Heron berechnet Quadratwurzeln nur mit den Grundoperationen: Die neue Seite ist der Mittelwert der beiden Seiten x und a/x des alten Rechtecks. Die Wurzel liegt immer zwischen den beiden Seiten, und das Rechteck nähert sich dem Quadrat, dessen Ecke auf der Winkelhalbierenden y = x liegt.'];
+// Vergrössern: Länge, Fläche, Volumen (Option der Ansicht «Potenzfunktionen xⁿ»)
+POW_DESC.lav = ['Ziehe den {{Punkt k|K}} oder starte die Animation: Die {{Kante|seg}}, die {{Seitenfläche|sq}} und der {{ganze Würfel|cube}} wachsen mit dem Faktor k. Im Graphen siehst du, wie schnell {{Länge L|gL}}, {{Fläche A|gA}} und {{Volumen V|gV}} zunehmen.',
+  'Wird ein Körper mit dem Faktor k vergrössert, werden alle Längen k-mal, alle Flächen k²-mal und das Volumen k³-mal so gross. Länge, Fläche und Volumen sind also Potenzfunktionen von k mit den Exponenten 1, 2 und 3.'];
+const POW_LAV_EX = [[0.5, 'k = 0.5'], [1, 'k = 1'], [1.5, 'k = 1.5'], [2, 'k = 2'], [3, 'k = 3']];
+const powHerWin0 = () => { if (typeof AUTOWIN !== 'undefined') delete AUTOWIN.powher; };   // neuer Ausschnitt für ein neues a
+const POW_HER_EX = [[2, '√2'], [3, '√3'], [10, '√10'], [0.5, '√0.5'], [50, '√50'], [200, '√200']];
 // Beispiele
 const POW_FAM_EX = [[2, 'x²'], [3, 'x³'], [4, 'x⁴'], [5, 'x⁵'], [1, 'x'], [6, 'x⁶']];
 const POW_NEG_EX = [[1, '1/x'], [2, '1/x²'], [3, '1/x³'], [4, '1/x⁴']];
@@ -24,11 +33,11 @@ const POW_GEN_EX = [[2, 1, -1, 'pos', 2, 1, '2(x − 1)² − 1'], [-1, 0, 4, 'p
 // [a, v, h, etype, k, rm, y0, Anzeige]
 const POW_EQ_EX = [[1, 0, 0, 'pos', 2, 1, 9, 'x² = 9'], [1, 0, 0, 'pos', 3, 1, -8, 'x³ = −8'], [2, 1, -1, 'pos', 2, 1, 7, '2(x − 1)² − 1 = 7'], [1, 0, 0, 'pos', 4, 1, -1, 'x⁴ = −1'], [1, 0, 0, 'neg', 2, 1, 0.25, '1/x² = 1/4'], [1, 0, 0, 'neg', 1, 1, 0, '1/x = 0'], [1, 2, 1, 'root', 2, 1, 4, '√(x − 2) + 1 = 4'], [1, 0, 0, 'root', 3, 1, -2, '³√x = −2'], [1, 0, 0, 'rat', 3, 2, 4, 'x^(2/3) = 4'], [1, 0, 0, 'pos', 2, 1, 5, 'x² = 5']];
 const POW_WIN0 = { x0: null, x1: null, y0: null, y1: null };
-const POW_SHOW0 = { fam: true, mirror: true, diag: true, pow: true, rat: true, card: true };
+const POW_SHOW0 = { fam: true, mirror: true, diag: true, pow: true, rat: true, card: true, her: false, hyp: true, lav: false };
 const POW_ETYPES = [['pos', 'xⁿ (n natürlich)'], ['neg', '1/xⁿ (negativer Exponent)'], ['root', 'ⁿ√x (Wurzel)'], ['rat', 'x^(m/n) (rationaler Exponent)']];
 
 function powDefaults() {
-  return { view: 'fam', n: 3, m: 1, xp: 1.5, a: 2, v: 1, h: -1, etype: 'pos', k: 2, rm: 1, y0: 7, tt: 1, win: Object.assign({}, POW_WIN0), show: Object.assign({}, POW_SHOW0) };
+  return { view: 'fam', n: 3, m: 1, xp: 1.5, a: 2, v: 1, h: -1, etype: 'pos', k: 2, rm: 1, y0: 7, tt: 1, ha: 10, hx: 10, hk: 0, lk: 2, win: Object.assign({}, POW_WIN0), show: Object.assign({}, POW_SHOW0) };
 }
 const POW = Object.assign(powDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
 function powActive() { return typeof ENV !== 'undefined' && ENV.cur === 'pow'; }
@@ -97,8 +106,10 @@ function powSetupFields() {
 function powCardDoc() {
   try {
     const v = POW.view;
+    if (v === 'fam' && POW.show.lav) return { t: 'Rechenweg: Länge, Fläche, Volumen', d: Pow.lavDoc(POW.lk) };
     if (v === 'fam') return { t: 'Rechenweg: Potenzfunktion', d: Pow.famDoc(POW.n, POW.xp) };
     if (v === 'neg') return { t: 'Rechenweg: Negativer Exponent', d: Pow.negDoc(POW.n, POW.xp) };
+    if (v === 'root' && POW.show.her) return { t: 'Rechenweg: Wurzel nach Heron', d: Pow.heronDoc(POW.ha, POW.hx, POW.hk) };
     if (v === 'root') return { t: 'Rechenweg: Wurzelfunktion', d: Pow.rootDoc(POW.n, POW.m, POW.xp) };
     if (v === 'gen') return { t: 'Rechenweg: Allgemeine Form', d: Pow.genDoc(powF()) };
     return { t: 'Rechenweg: Gleichung', d: Pow.eqDoc(powF(), POW.y0) };
@@ -106,7 +117,7 @@ function powCardDoc() {
 }
 function powCardKey() {
   const v = POW.view, F = [POW.a, POW.v, POW.h, POW.etype, POW.k, POW.rm];
-  const k = { fam: [POW.n, POW.xp], neg: [POW.n, POW.xp], root: [POW.n, POW.m, POW.xp], gen: F, eq: [F, POW.y0] }[v];
+  const k = { fam: [POW.n, POW.xp, !!POW.show.lav, POW.lk], neg: [POW.n, POW.xp], root: [POW.n, POW.m, POW.xp, !!POW.show.her, POW.ha, POW.hx, POW.hk], gen: F, eq: [F, POW.y0] }[v];
   return v + '|' + JSON.stringify(k);
 }
 function powCardSoon() { clearTimeout(POW.cardT); POW.cardT = setTimeout(powCardRender, 40); }
@@ -125,7 +136,7 @@ function powCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function powCapture() { return difCopy({ view: POW.view, n: POW.n, m: POW.m, xp: POW.xp, a: POW.a, v: POW.v, h: POW.h, etype: POW.etype, k: POW.k, rm: POW.rm, y0: POW.y0, tt: POW.tt, win: POW.win, show: POW.show }); }
+function powCapture() { return difCopy({ view: POW.view, n: POW.n, m: POW.m, xp: POW.xp, a: POW.a, v: POW.v, h: POW.h, etype: POW.etype, k: POW.k, rm: POW.rm, y0: POW.y0, tt: POW.tt, ha: POW.ha, hx: POW.hx, hk: POW.hk, lk: POW.lk, win: POW.win, show: POW.show }); }
 function powApply(s) {
   const d = powDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; };
   if (s && typeof s === 'object') {
@@ -133,6 +144,8 @@ function powApply(s) {
     ['n', 'm', 'xp', 'a', 'v', 'h', 'k', 'rm', 'y0'].forEach(key => { d[key] = num(s[key], d[key]); });
     if (d.a === 0) d.a = 1;
     d.tt = Math.max(0, Math.min(1, num(s.tt, 1)));
+    { const o = Pow.heronOk(s.ha, s.hx === undefined ? s.ha : s.hx); d.ha = o.a; d.hx = o.x0; d.hk = Math.max(0, Math.min(Pow.HER_MAX, Math.round(num(s.hk, 0)))); }
+    d.lk = Pow.lavOk(num(s.lk, 2));
     if (POW_ETYPES.some(e => e[0] === s.etype)) d.etype = s.etype;
     if (s.win && typeof s.win === 'object') {
       const w = s.win, ok = v => (v === null || v === undefined ? null : (isFinite(Number(v)) ? Number(v) : null));
@@ -150,7 +163,7 @@ function powApply(s) {
 
 // ── Zeichnen ──
 function powCtx(W, H, exp) {
-  return { view: POW.view, F: powF(), n: POW.n, m: POW.m, xp: POW.xp, y0: POW.y0, tt: POW.tt, win: POW.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: POW.show, flip: POW.anim && POW.anim.flip && !exp ? POW.anim.k : null };
+  return { view: POW.view, F: powF(), n: POW.n, m: POW.m, xp: POW.xp, y0: POW.y0, tt: POW.tt, ha: POW.ha, hx: POW.hx, hk: POW.hk, lk: POW.lk, win: POW.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: POW.show, flip: POW.anim && POW.anim.flip && !exp ? POW.anim.k : null };
 }
 const powDock = w => (POW.show.card && stCardSide(w) ? stCardW(w, 0.36) : 0);
 const powDockH = (w, h) => (POW.show.card && !stCardSide(w) ? Math.round(h * 0.5) : 0);
@@ -174,7 +187,7 @@ function powDraw(w, h) {
 
 // ── LaTeX ──
 function powLatex() {
-  const W = 760, H = 520;
+  const hr = (POW.view === 'root' && POW.show.her) || (POW.view === 'fam' && POW.show.lav), W = hr ? 900 : 760, H = hr ? 500 : 520;   // Heron: Bild und Tabelle nebeneinander
   const S = powBuildScene(W, H, powCtx(W, H, { fs: 11 }));
   return stSceneTex(S, W, H, (POW_VIEWS.find(q => q[0] === POW.view) || [0, ''])[1], 11);
 }
@@ -227,17 +240,21 @@ function powRefreshUI() {
   const ui = POW.ui; if (!ui) return;
   const v = POW.view, sh = POW.show;
   ui.sel.value = v;
-  const d = POW_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('pow', d[0], () => POW.S);   // Hinweis als Überschrift über dem Bild
+  const d = v === 'root' && sh.her ? POW_DESC.her : v === 'fam' && sh.lav ? POW_DESC.lav : POW_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('pow', d[0], () => POW.S);   // Hinweis als Überschrift über dem Bild
   const showF = v === 'gen' || v === 'eq';
   ['pow-f-row', 'pow-field-head'].forEach(id => { const e = $dif(id); if (e) e.style.display = showF ? '' : 'none'; });
   powSyncFields();
   // Beispiele
   ui.ex.replaceChildren(Object.assign(difEl('option', null, 'Beispiel wählen …'), { value: '' }));
-  const exs = v === 'fam' ? POW_FAM_EX.map(p => p[1]) : v === 'neg' ? POW_NEG_EX.map(p => p[1]) : v === 'root' ? POW_ROOT_EX.map(p => p[2]) : v === 'gen' ? POW_GEN_EX.map(p => p[6]) : POW_EQ_EX.map(p => p[7]);
+  const herOn = v === 'root' && sh.her;
+  const lavOn = v === 'fam' && sh.lav;
+  const exs = lavOn ? POW_LAV_EX.map(p => p[1]) : herOn ? POW_HER_EX.map(p => p[1]) : v === 'fam' ? POW_FAM_EX.map(p => p[1]) : v === 'neg' ? POW_NEG_EX.map(p => p[1]) : v === 'root' ? POW_ROOT_EX.map(p => p[2]) : v === 'gen' ? POW_GEN_EX.map(p => p[6]) : POW_EQ_EX.map(p => p[7]);
   exs.forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
   ui.ex.onchange = () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return; const k = +i;
-    if (v === 'fam') POW.n = POW_FAM_EX[k][0];
+    if (lavOn) { POW.lk = POW_LAV_EX[k][0]; POW.anim = null; }
+    else if (herOn) { POW.ha = POW_HER_EX[k][0]; POW.hx = POW.ha; POW.hk = 0; POW.anim = null; powHerWin0(); }
+    else if (v === 'fam') POW.n = POW_FAM_EX[k][0];
     else if (v === 'neg') POW.n = POW_NEG_EX[k][0];
     else if (v === 'root') { POW.n = POW_ROOT_EX[k][0]; POW.m = POW_ROOT_EX[k][1]; sh.rat = true; }
     else if (v === 'gen') { const e = POW_GEN_EX[k]; POW.a = e[0]; POW.v = e[1]; POW.h = e[2]; POW.etype = e[3]; POW.k = e[4]; POW.rm = e[5]; }
@@ -300,7 +317,23 @@ function powRefreshUI() {
     slider('h', () => POW.h, x => { POW.h = x; }, -6, 6, 0.5);
   };
 
-  if (v === 'fam') {
+  if (v === 'fam' && sh.lav) {
+    group('Entdecken');
+    check('Vergrössern: Länge, Fläche, Volumen', () => sh.lav, x => { sh.lav = x; POW.anim = null; POW.win = Object.assign({}, POW_WIN0); });
+    const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+    const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+    const val = difEl('b', null, 'k = ' + difFmtIn(POW.lk)); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+    const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = Pow.LAV_MAX; sl.step = 0.05; sl.id = 'pow-lk'; sl.style.width = '100%'; sl.value = String(POW.lk);
+    sl.addEventListener('input', () => { POW.anim = null; POW.lk = Pow.lavOk(parseFloat(sl.value)); val.textContent = 'k = ' + difFmtIn(POW.lk); POW.cardKey = ''; difRedraw(); powCardSoon(); });
+    sl.addEventListener('change', () => { powRefreshUI(); difCommit(); });
+    POW._lkSync = () => { sl.value = String(POW.lk); val.textContent = 'k = ' + difFmtIn(POW.lk); };
+    top.append(difEl('label', null, 'Vergrösserungsfaktor'), val); wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+    const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;';
+    const b1 = difBtn(POW.anim && POW.anim.lav ? '⏸ Pause' : '▶ Vergrössern', powAnimToggle); b1.id = 'pow-lk-anim';
+    ab.append(b1, difBtn('⟲ k = 1', () => { POW.anim = null; POW.lk = 1; POW.cardKey = ''; redo(); })); P.appendChild(ab);
+  } else if (v === 'fam') {
+    group('Entdecken');
+    check('Vergrössern: Länge, Fläche, Volumen', () => sh.lav, x => { sh.lav = x; POW.anim = null; POW.win = Object.assign({}, POW_WIN0); });
     group('Exponent');
     slider('n', () => POW.n, x => { POW.n = Math.max(1, Math.min(8, Math.round(x))); }, 1, 8, 1);
     group('Punkt P');
@@ -316,7 +349,28 @@ function powRefreshUI() {
     group('Anzeige');
     check('Andere Exponenten zeigen', () => sh.fam, x => { sh.fam = x; });
     check('Spiegelpunkt P′ zeigen', () => sh.mirror, x => { sh.mirror = x; });
+  } else if (v === 'root' && sh.her) {
+    group('Entdecken');
+    check('Wurzel nach Heron: Rechteck wird Quadrat', () => sh.her, x => { sh.her = x; POW.hk = 0; POW.anim = null; POW.win = Object.assign({}, POW_WIN0); powHerWin0(); });
+    group('Zahl a unter der Wurzel');
+    numRow('a', () => POW.ha, x => { const o = Pow.heronOk(x, x); POW.ha = o.a; POW.hx = o.a; POW.hk = 0; POW.win = Object.assign({}, POW_WIN0); powHerWin0(); }, { step: 1 });
+    // Schritt k: Regler 0 … HER_MAX
+    const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+    const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+    const val = difEl('b', null, 'k = ' + POW.hk); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+    const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = Pow.HER_MAX; sl.step = 1; sl.id = 'pow-hk'; sl.style.width = '100%'; sl.value = String(POW.hk);
+    sl.addEventListener('input', () => { POW.anim = null; POW.hk = Math.round(parseFloat(sl.value)); val.textContent = 'k = ' + POW.hk; POW.cardKey = ''; difRedraw(); powCardSoon(); });
+    sl.addEventListener('change', () => { powRefreshUI(); difCommit(); });
+    POW._hkSync = () => { sl.value = String(POW.hk); val.textContent = 'k = ' + POW.hk; };
+    top.append(difEl('label', null, 'Anzahl Schritte'), val); wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+    const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:5px;';
+    const b1 = difBtn(POW.anim && POW.anim.her ? '⏸ Pause' : '▶ Schritt für Schritt', powAnimToggle); b1.id = 'pow-hk-anim';
+    ab.append(b1, difBtn('⟲ k = 0', () => { POW.anim = null; POW.hk = 0; POW.cardKey = ''; redo(); })); P.appendChild(ab);
+    group('Anzeige');
+    check('Hyperbel y = a/x zeigen', () => sh.hyp, x => { sh.hyp = x; });
   } else if (v === 'root') {
+    group('Entdecken');
+    check('Wurzel nach Heron: Rechteck wird Quadrat', () => sh.her, x => { sh.her = x; POW.hk = 0; POW.anim = null; POW.win = Object.assign({}, POW_WIN0); powHerWin0(); });
     group('Wurzelexponent n und Zähler m von x^(m/n)');
     slider('n', () => POW.n, x => { POW.n = Math.max(2, Math.min(6, Math.round(x))); POW.win = Object.assign({}, POW_WIN0); }, 2, 6, 1);
     slider('m', () => POW.m, x => { POW.m = Math.max(1, Math.min(5, Math.round(x))); }, 1, 5, 1);
@@ -347,7 +401,15 @@ function powRefreshUI() {
 
 // ── Animation: Grundfunktion verwandeln ──
 function powAnimToggle() {
-  if (POW.anim) { POW.anim = null; powRefreshUI(); difRedraw(); difCommit(); return; }
+  if (POW.anim) { if (POW.anim.lav) POW.lk = Pow.lavOk(POW.lk); POW.anim = null; powRefreshUI(); difRedraw(); difCommit(); return; }
+  if (POW.view === 'fam' && POW.show.lav) {                               // Vergrössern: k läuft in 6 Sekunden von 0 bis LAV_MAX und bleibt dort
+    if (POW.lk >= Pow.LAV_MAX) POW.lk = 0;
+    POW.anim = { lav: true, last: 0 }; POW.cardKey = ''; powRefreshUI(); difRedraw(); requestAnimationFrame(powLavFrame); return;
+  }
+  if (POW.view === 'root' && POW.show.her) {                              // Heron: ein Schritt pro 1.2 Sekunden, bis das Rechteck ein Quadrat ist
+    if (POW.hk >= powHerEnd()) POW.hk = 0;
+    POW.anim = { her: true, t0: 0 }; POW.cardKey = ''; powRefreshUI(); difRedraw(); powCardSoon(); requestAnimationFrame(powHerFrame); return;
+  }
   if (POW.view === 'root') { POW.show.pow = true; POW.show.diag = true; POW.anim = { last: 0, flip: true, u: 0, k: 1 }; powRefreshUI(); requestAnimationFrame(powAnimFrame); return; }
   if (POW.tt >= 1) POW.tt = 0;
   POW.anim = { last: 0 }; powRefreshUI(); requestAnimationFrame(powAnimFrame);
@@ -368,6 +430,28 @@ function powAnimFrame(ts) {
   difRedraw(); requestAnimationFrame(powAnimFrame);
 }
 
+function powLavFrame(ts) {
+  const a = POW.anim; if (!a || !a.lav) return;
+  if (!powActive() || POW.view !== 'fam' || !POW.show.lav) { POW.anim = null; return; }
+  const dt = a.last ? Math.min(0.1, (ts - a.last) / 1000) : 0.016; a.last = ts;
+  POW.lk = Math.min(Pow.LAV_MAX, POW.lk + dt * Pow.LAV_MAX / 6); if (POW._lkSync) POW._lkSync();
+  if (POW.lk >= Pow.LAV_MAX) { POW.lk = Pow.LAV_MAX; POW.anim = null; POW.cardKey = ''; powRefreshUI(); difRedraw(); powCardSoon(); difCommit(); return; }
+  POW.cardKey = ''; difRedraw(); powCardSoon(); requestAnimationFrame(powLavFrame);
+}
+// Letzter sinnvoller Schritt: das Rechteck ist (fast) ein Quadrat, höchstens HER_MAX
+function powHerEnd() { const L = Pow.heron(POW.ha, POW.hx, Pow.HER_MAX), r = Math.sqrt(Pow.heronOk(POW.ha, POW.hx).a); for (const p of L) if (Math.abs(p.x - p.y) < 1e-9 * Math.max(1, r)) return Math.max(1, p.k); return Pow.HER_MAX; }
+function powHerFrame(ts) {
+  const a = POW.anim; if (!a || !a.her) return;
+  if (!powActive() || POW.view !== 'root' || !POW.show.her) { POW.anim = null; return; }
+  if (!a.t0) a.t0 = ts;
+  if (ts - a.t0 >= 1200) {
+    a.t0 = ts; POW.hk = Math.min(Pow.HER_MAX, POW.hk + 1); POW.cardKey = ''; if (POW._hkSync) POW._hkSync();
+    if (POW.hk >= powHerEnd()) { POW.anim = null; powRefreshUI(); difRedraw(); powCardSoon(); difCommit(); return; }
+    difRedraw(); powCardSoon();
+  }
+  requestAnimationFrame(powHerFrame);
+}
+
 // ── Maus und Berührung auf dem Canvas ──
 (function () {
   const cv = document.getElementById('canvas'); if (!cv) return;
@@ -377,8 +461,10 @@ function powAnimFrame(ts) {
   const setPt = (id, x, y, shift) => {
     const m = POW.S && POW.S.maps.main; if (!m) return;
     const st = Stat.niceStep(m.win.x1 - m.win.x0, 14), sty = Stat.niceStep(m.win.y1 - m.win.y0, 14), sx = powR6(difSnap(x, st, shift)), sy = powR6(difSnap(y, sty, shift)), v = POW.view;
-    if (v === 'fam') POW.xp = sx;
+    if (v === 'fam' && POW.show.lav) { if (id === 'K') POW.lk = Pow.lavOk(difSnap(x, 0.05, shift)); }
+    else if (v === 'fam') POW.xp = sx;
     else if (v === 'neg') POW.xp = sx === 0 ? (x >= 0 ? st : -st) : sx;
+    else if (v === 'root' && POW.show.her) { if (id === 'P') POW.hx = Pow.heronOk(POW.ha, Math.max(st / 4, sx)).x0; }
     else if (v === 'root') { if (POW.show.pow) POW.xp = POW.n % 2 === 0 ? Math.max(0, sx) : sx; else POW.xp = powR6(Pow.pw(POW.n % 2 === 0 ? Math.max(0, sx) : sx, 1, POW.n)); }
     else if (v === 'gen') {
       if (id === 'S') { POW.v = sx; POW.h = sy; }

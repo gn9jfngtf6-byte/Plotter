@@ -143,6 +143,7 @@ function funSceneDef(S, W, H, C) {
 
 // ═════════════ Anwendungen ═════════════
 function funSceneApp(S, W, H, C) {
+  if (C.show && C.show.ves) return funSceneVes(S, W, H, C);
   const A = C.app, Fx = C.Fx, f = Fx.f, fs = C.fs, wide = W >= 820;
   const xm = Math.max(A.xmin, Math.min(A.xmax, C.xm)), ym = f(xm);
   const R = linLayout(W, H, [{ w: 0.58, rows: [2.3] }, { w: 0.42, rows: wide ? [1.9, 1.1] : [1.6] }]);
@@ -163,6 +164,53 @@ function funSceneApp(S, W, H, C) {
   const xs = []; for (let k = 0; k <= 6; k++) { const x = A.xmin + k * A.step; if (x <= A.xmax + 1e-9) xs.push(x); }
   const rows = xs.map(x => [linFmtS(x), isFinite(f(x)) ? linFmtS(f(x)) : '–']);
   linTab(S, R[2], [{ h: A.xlab, w: 5 }, { h: A.ylab, w: 5 }], rows, -1, C);
+}
+
+// ═════════════ Gefässe füllen: Wie steigt das Wasser? (Option von «Anwendungen mit Einheiten») ═════════════
+// Links das Gefäss im Schnitt (Massstab in cm, Wasser blau, Massstab für die Höhe), rechts der Graph h(t), der beim Füllen entsteht.
+function funSceneVes(S, W, H, C) {
+  const G = Fun.vesGet(C.ves), A = Fun.vesAt(G, C.vt), fs = C.fs, wide = W >= 820;
+  const R = linLayout(W, H, [{ w: 0.36, rows: [1] }, { w: 0.64, rows: [1] }], 1.3);
+  if (typeof stKeep === 'function') stKeep(R[0]);                     // Gefäss auch bei offener Karte zeigen
+  // ── Gefäss ──
+  const r = R[0], rmax = Math.max(...G.parts.map(p => Math.max(p.r0, p.r1)));
+  const top = fs * 2.6, bot = fs * 2.6, lw = fs * 3.6, sc = Math.max(1, Math.min((r.w - lw - fs * 1.2) / (2 * rmax), (r.h - top - bot) / (G.H + 3)));
+  const cx = r.x + lw + (r.w - lw - fs * 0.6) / 2, y0 = r.y + r.h - bot, X = u => cx + u * sc, Y = h => y0 - h * sc;
+  S.text(r.x + r.w / 2, r.y + fs * 0.9, G.name, { size: fs * 0.95, col: 'T', al: 'c', bs: 'm', bold: true });
+  const prof = []; G.parts.forEach(p => { prof.push([p.y0, p.r0], [p.y0 + p.d, p.r1]); });       // Radius in Abhängigkeit der Höhe
+  const water = []; if (A.h > 1e-9) {
+    const L = [], Rt = []; prof.forEach(([h, rr]) => { if (h < A.h - 1e-9) { L.push([X(-rr), Y(h)]); Rt.push([X(rr), Y(h)]); } });
+    L.push([X(-A.r), Y(A.h)]); Rt.push([X(A.r), Y(A.h)]);
+    water.push(...L, ...Rt.reverse());
+    S.poly(water, { fill: FN_F, col: FN_F, a: 0.32, close: true, lw: 0.01, noclip: true });
+    S.line(X(-A.r), Y(A.h), X(A.r), Y(A.h), { col: FN_F, lw: 2.2, noclip: true });
+    shlBox(S, 'wat', X(-rmax) - 3, Y(A.h) - 3, X(rmax) + 3, y0 + 3);
+  }
+  if (A.t > 0 && !A.full) S.line(cx, Y(G.H + 2.6), cx, Y(A.h), { col: FN_F, lw: Math.max(2, sc * 0.5), a: 0.7, noclip: true });   // Wasserstrahl
+  S.rect(cx - sc * 1.4, Y(G.H + 3.2), sc * 2.8, sc * 0.8, { fill: 'M', a: 0.5, noclip: true });                                       // Hahn
+  const left = [], right = []; prof.forEach(([h, rr]) => { left.push([X(-rr), Y(h)]); right.push([X(rr), Y(h)]); });
+  S.poly(left.slice().reverse().concat(right), { col: 'T', lw: 2.6, noclip: true });
+  shlBox(S, 'ves', X(-rmax) - 4, Y(G.H) - 4, X(rmax) + 4, y0 + 4);
+  G.parts.slice(1).forEach(p => S.line(X(-rmax) - 2, Y(p.y0), X(rmax) + 2, Y(p.y0), { col: 'M', lw: 0.8, dash: true, a: 0.5, noclip: true }));
+  // Massstab für die Höhe (cm)
+  const rx = X(-rmax) - fs * 1.1, st = G.H > 12 ? 2 : 1;
+  S.line(rx, Y(0), rx, Y(G.H), { col: 'M', lw: 1.2, noclip: true });
+  for (let h = 0; h <= G.H + 1e-9; h += st) { const big = h % (2 * st) === 0; S.line(rx - (big ? fs * 0.45 : fs * 0.25), Y(h), rx, Y(h), { col: 'M', lw: 1, noclip: true }); if (big) S.text(rx - fs * 0.6, Y(h), String(h), { size: fs * 0.75, col: 'M', al: 'r', bs: 'm' }); }
+  S.text(rx, Y(G.H) - fs * 0.9, 'cm', { size: fs * 0.75, col: 'M', al: 'c', bs: 'm' });
+  if (A.h > 1e-9) { S.line(rx, Y(A.h), X(-A.r), Y(A.h), { col: FN_Y, lw: 1.3, dash: true, noclip: true }); S.circ(rx, Y(A.h), 3.5, { fill: FN_Y }); }
+  S.rich(r.x + r.w / 2, y0 + fs * 1.5, 't=' + linFmtS(A.t) + '\\,\\text{s}\\quad V=' + linFmtS(Math.round(A.V * 10) / 10) + '\\,\\text{cm}^3', { size: fs * 0.9, col: 'T', al: 'c', bs: 'm' });
+  // ── Graph h(t) ──
+  const tN = Math.ceil(G.T / 5) * 5, hN = Math.ceil((G.H + 1) / 2) * 2;
+  const m = difFrame(S, R[1], { x0: -tN * 0.04, x1: tN * 1.04, y0: -hN * 0.05, y1: hN * 1.08 }, C, { title: '\\col{b}{h(t)}', xlab: 't\\ \\text{(s)}', ylab: 'h\\ \\text{(cm)}' });
+  S.maps.main = m;
+  const hOf = t => Fun.vesH(G, G.q * Math.max(0, Math.min(G.T, t)));
+  G.parts.slice(1).forEach(p => difSeg(S, m, 0, p.y0, tN, p.y0, { col: 'M', lw: 0.8, dash: true, a: 0.5 }));
+  difSeg(S, m, G.T, 0, G.T, G.H, { col: 'M', lw: 0.8, dash: true, a: 0.4 });
+  if (C.show.vfull) funCurve(S, m, t => (t >= 0 && t <= G.T ? hOf(t) : NaN), { col: FN_F, lw: 1.4, dash: true, a: 0.45, exp: C.exp });
+  if (A.t > 0) funCurve(S, m, t => (t >= 0 && t <= A.t ? hOf(t) : NaN), { hl: 'trace', exp: C.exp });
+  if (A.t > 0) { difSeg(S, m, A.t, 0, A.t, A.h, { hl: 'ab', col: FN_Y, lw: 1.3, dash: true, a: 0.9 }); difSeg(S, m, 0, A.h, A.t, A.h, { hl: 'ab', col: FN_Y, lw: 1.3, dash: true, a: 0.9 }); }
+  linPt(S, m, 'X', A.t, A.h, C, { fill: FN_F, r: 6, lab: '\\col{b}{(' + linFmtS(A.t) + '\\,|\\,' + linFmtS(Math.round(A.h * 100) / 100) + ')}', lines: [[1, isFinite(A.rate) ? A.rate : 50], [0, 1], [1, 0]], w: fs * 8 });
+  return A;
 }
 
 const FUN_SCENES = { map: funSceneMap, bars: funSceneBars, def: funSceneDef, app: funSceneApp };

@@ -18,14 +18,14 @@ const FIN_DEF = {
   conform: { given: 'p', p: 3, i: 0.25, m: 12, K: 1000 }
 };
 const FIN_DESC = {
-  line: ['{{Jede Zahlung|pay}} liegt auf einem {{eigenen Konto|lanes}} und wird einzeln auf den {{gesuchten Zeitpunkt|T}} auf- oder abgezinst. {{Die Tabelle|tab}} zeigt Faktor und Wert je Konto, {{die Rechnung|z}} addiert alle Werte. Zeigst du auf eine Zahlung, ist sie im Zeitstrahl, in der Tabelle und in der Rechnung markiert. «▶ Zahlungen wandern lassen» zeigt Jahr für Jahr, wie jede Zahlung wächst oder schrumpft.', 'Klicke auf einen Zeitpunkt der Achse, um eine Zahlung hinzuzufügen; Klick auf einen Pfeil entfernt sie. Die Beträge änderst du unten in der Liste.'],
-  sum: ['{{Jede Rate|pay}} ist ein Pfeil. Darüber steht ihr Exponent k: so viele Jahre wird sie bis zum {{Zeitpunkt der Bewertung|T}} auf- oder abgezinst. {{Das Summenzeichen|sum}} fasst alle Raten zusammen, {{ausgeschrieben|terms}} steht jede Rate als eigener Summand. Zeigst du auf einen Pfeil, ist sein Summand hier und im Rechenweg markiert.', 'Beobachte, wie sich die Summationsgrenzen verschieben, wenn die erste oder letzte Zahlung wandert.'],
-  save: ['Ein Sparplan: Jede Periode wird dieselbe Rate eingezahlt. Gesucht ist der Endwert oder die nötige Rate.', 'Mit Raten pro Jahr wird mit dem konformen Zinssatz gerechnet.'],
-  loan: ['Ein Kredit wird mit gleichen Raten (Annuität) zurückbezahlt. Der Barwert der Raten ist der Kredit.', 'Im Tilgungsplan sinkt der Zinsanteil, der Tilgungsanteil steigt.'],
-  value: ['Geld hat einen Zeitwert: Beträge zu verschiedenen Zeitpunkten werden mit dem Zinsfaktor auf- oder abgezinst.', 'Gesucht sein kann der Endwert, der Barwert, die Rendite, die Laufzeit oder der Wert bei Abschreibung.'],
-  march: ['Marchzins: Wird ein Kapital nur einen Teil des Jahres verzinst, zählt man die Zinstage nach Schweizer Usanz (Monat = 30 Tage, Jahr = 360 Tage).', 'Der Bringtag zählt nicht, der Holtag zählt. Klicke im Kalender zuerst den Bringtag, dann den Holtag an.'],
+  line: ['{{Jede Zahlung|pay}} liegt auf einem {{eigenen Konto|lanes}} und wird einzeln auf den {{gesuchten Zeitpunkt|T}} auf- oder abgezinst. {{Die Tabelle|tab}} zeigt Faktor und Wert je Konto, {{die Rechnung|z}} addiert alle Werte. Zeigst du auf eine Zahlung, ist sie im Zeitstrahl, in der Tabelle und in der Rechnung markiert. «▶ Zahlungen wandern lassen» zeigt Jahr für Jahr, wie jede Zahlung wächst oder schrumpft.', 'Merksatz: Beträge zu verschiedenen Zeitpunkten darf man erst addieren, wenn alle auf denselben Zeitpunkt umgerechnet sind: aufzinsen mit rᵏ, abzinsen mit r⁻ᵏ (r = 1 + p/100). Klicke auf einen Zeitpunkt der Achse, um eine Zahlung hinzuzufügen; ein Klick auf einen Pfeil entfernt sie.'],
+  sum: ['{{Jede Rate|pay}} ist ein Pfeil. Darüber steht ihr Exponent k: so viele Jahre wird sie bis zum {{Zeitpunkt der Bewertung|T}} auf- oder abgezinst. {{Das Summenzeichen|sum}} fasst alle Raten zusammen, {{ausgeschrieben|terms}} steht jede Rate als eigener Summand. Zeigst du auf einen Pfeil, ist sein Summand hier und im Rechenweg markiert.', 'Merksatz: Gleich grosse Raten bilden eine geometrische Reihe; die Summenformel fasst sie zusammen, zum Beispiel R · (rⁿ − 1)/(r − 1) für den Endwert von n nachschüssigen Raten. Beobachte, wie sich die Summationsgrenzen verschieben, wenn die erste oder letzte Zahlung wandert.'],
+  save: ['Stelle Rate, Zinssatz und Laufzeit ein: Jede {{Rate|pay}} wird bis zum Ende aufgezinst, die Summe ist der {{Endwert|fv}}. In den {{Jahressäulen|bars}} wächst der Zinsanteil von Jahr zu Jahr. Ist die Rate gesucht, gibst du links das Sparziel vor und erhältst die nötige Rate.', 'Merksatz: Der Endwert eines Sparplans mit n nachschüssigen Raten R ist R · (rⁿ − 1)/(r − 1) mit dem Zinsfaktor r = 1 + p/100. Bei vorschüssigen Raten wird jede Rate eine Periode länger verzinst, es kommt ein Faktor r dazu. Bei mehreren Raten pro Jahr rechnet man mit dem konformen Zinssatz.'],
+  loan: ['Stelle Kredit, Zinssatz und Laufzeit ein: Die {{Annuität R|R}} ist so gross, dass der Barwert aller {{Raten|pay}} genau den Kredit ergibt. Zeige auf eine Zeile im {{Tilgungsplan|tab}}: Mit jeder Rate sinkt die Restschuld, und in den {{Jahressäulen|bars}} schrumpft der Zinsanteil.', 'Merksatz: Bei einer Annuität sind alle Raten gleich gross. Jede Rate besteht aus dem Zins auf die Restschuld und der Tilgung; weil die Restschuld sinkt, wird der Zinsanteil kleiner und der Tilgungsanteil grösser. Für nachschüssige Raten gilt R = K · rⁿ · (r − 1)/(rⁿ − 1).'],
+  value: ['Wähle links, was gesucht ist, und stelle die Werte ein: Der {{rote Bogen|arc}} trägt den Faktor rⁿ vom {{Anfangswert K₀|K0}} zum {{Endwert Kₙ|Kn}}. Die {{zwei Kurven|chart}} vergleichen Zinseszins mit einfachem Zins.', 'Merksatz: Ein Betrag K₀ wächst in n Jahren mit Zinseszins auf Kₙ = K₀ · rⁿ mit r = 1 + p/100 (Aufzinsen). Rückwärts ist K₀ = Kₙ : rⁿ (Abzinsen, Barwert). Für die Rendite zieht man die n-te Wurzel aus Kₙ : K₀, für die Laufzeit braucht man den Logarithmus.'],
+  march: ['Klicke im {{Jahreskalender|cal}} zuerst den Bringtag, dann den Holtag an: Gezählt werden die Zinstage nach dem {{Bringtag|bring}} bis und mit dem {{Holtag|hol}}, jeder Monat mit 30 Tagen. Daraus folgt der {{Marchzins z|z}}.', 'Merksatz: Marchzins z = K · p/100 · d/360 mit den Zinstagen d nach Schweizer Usanz (Monat = 30 Tage, Jahr = 360 Tage). Der Bringtag zählt nicht, der Holtag zählt. Der 31. eines Monats und das Monatsende im Februar zählen als 30. Tag.'],
   mline: ['Trage links jede {{Ein- oder Auszahlung|pay}} mit ihrem Datum ein: Jede liegt auf einem {{eigenen Konto|lanes}} und trägt Marchzins bis zum {{Stichtag|T}}. Die {{Tabelle|tab}} zeigt Zinstage und Zins je Konto, am Schluss werden {{Kapital und Zinsen addiert|z}}. «▶ Zinsen wachsen lassen» zeigt, wie der Zins Tag für Tag dazukommt.', 'Prinzip der verschiedenen Konti beim Marchzins: Der Saldo am Jahresanfang und jede Ein- oder Auszahlung werden wie ein eigenes Konto behandelt. Jedes trägt Zins für seine Zinstage bis zum Stichtag (Monat = 30 Tage, Jahr = 360 Tage). Eine Auszahlung zählt als Konto mit negativem Betrag, ihr Zins wird abgezogen. Kapital und Zinsen zusammen ergeben den Saldo am Stichtag.'],
-  conform: ['Wird der Zins mehrmals pro Jahr gutgeschrieben, rechnet man mit dem konformen Zinssatz, der über das Jahr genau den Jahreszins ergibt.', 'Der proportionale Zins p/m ergibt dagegen einen höheren effektiven Jahreszins.']
+  conform: ['Wähle, wie oft pro Jahr verzinst wird: Der {{konforme Zinssatz i|i}} ergibt nach m Verzinsungen genau den Jahreszins. Die {{Tabelle|tab}} und das {{Liniendiagramm|chart}} zeigen, dass der proportionale Zins p/m mehr ergibt.', 'Merksatz: Der konforme Zinssatz i pro Teilperiode erfüllt (1 + i)ᵐ = 1 + p/100, also i = (1 + p/100)^(1/m) − 1. Der proportionale Zinssatz p/m ergibt wegen des Zinseszinses innerhalb des Jahres einen höheren effektiven Jahreszins.']
 };
 const FIN_MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const FIN_PRESETS = [
@@ -41,6 +41,22 @@ const FIN_PRESETS_M = [
   ['halb', 'Abschluss am 30. Juni', { p: 2.5, K0: 0, d2: 30, m2: 6, pay: [{ d: 10, m: 1, a: 6000 }, { d: 25, m: 2, a: 1500 }, { d: 12, m: 4, a: -2000 }] }]
 ];
 
+// Beispiele für die übrigen Ansichten (überschreiben die Anfangswerte der Ansicht)
+const FIN_PRESETS_V = {
+  sum: [['Sparplan: 10 Raten zu 1000 CHF bei 5 %', { p: 5, H: 10, R: 1000, dir: 'auf', first: 1, last: 1 }], ['Rente: Barwert von 20 Raten zu 12 000 CHF', { p: 3, H: 20, R: 12000, dir: 'ab', first: 1, last: 1 }],
+    ['Vorschüssig: erste Rate sofort', { p: 2, H: 8, R: 500, dir: 'auf', first: 0, last: 0 }]],
+  save: [['Säule 3a: 7000 CHF pro Jahr während 30 Jahren', { p: 2, years: 30, m: 1, R: 7000, due: 1 }], ['Monatlich 200 CHF während 10 Jahren', { p: 1.5, years: 10, m: 12, R: 200, due: 0 }],
+    ['Sparziel 50 000 CHF in 15 Jahren: nötige Rate', { p: 2.5, years: 15, m: 1, due: 0, solve: true, target: 50000 }], ['Lernende: 100 CHF pro Monat während 4 Jahren', { p: 1, years: 4, m: 12, R: 100, due: 1 }]],
+  loan: [['Autokredit: 25 000 CHF in 4 Jahren, monatlich', { p: 6.5, K: 25000, years: 4, m: 12, due: 0 }], ['Darlehen: 400 000 CHF in 25 Jahren', { p: 2, K: 400000, years: 25, m: 1, due: 0 }],
+    ['Kleinkredit: 5000 CHF in 2 Jahren, vorschüssig', { p: 9.5, K: 5000, years: 2, m: 12, due: 1 }], ['Studiendarlehen: 12 000 CHF in 6 Jahren', { p: 1, K: 12000, years: 6, m: 1, due: 0 }]],
+  value: [['Erbschaft 10 000 CHF: Wert nach 20 Jahren', { kind: 'auf', K: 10000, p: 2, n: 20 }], ['Heute anlegen für 50 000 CHF in 10 Jahren', { kind: 'ab', K: 50000, p: 3, n: 10 }],
+    ['Rendite: aus 8000 CHF wurden in 6 Jahren 10 000 CHF', { kind: 'rendite', K: 8000, K2: 10000, n: 6 }], ['Laufzeit: Verdoppelung bei 4 %', { kind: 'laufzeit', K: 1000, K2: 2000, p: 4 }],
+    ['Auto für 30 000 CHF: Wert nach 5 Jahren (20 % Abschreibung)', { kind: 'abschr', K: 30000, p: 20, n: 5 }]],
+  march: [['Sparkonto: 15. März bis 30. September', { K: 12000, p: 1.5, d1: 15, m1: 3, d2: 30, m2: 9 }], ['Kurze Anlage: 10. Januar bis 28. Februar', { K: 50000, p: 2, d1: 10, m1: 1, d2: 28, m2: 2 }],
+    ['Über den Jahreswechsel: 1. November bis 31. Januar', { K: 8000, p: 3, d1: 1, m1: 11, d2: 31, m2: 1 }]],
+  conform: [['Monatliche Verzinsung bei 3 % Jahreszins', { given: 'p', p: 3, m: 12, K: 1000 }], ['Vierteljährliche Verzinsung bei 5 % Jahreszins', { given: 'p', p: 5, m: 4, K: 10000 }],
+    ['Kreditkarte: 1.5 % pro Monat', { given: 'i', i: 1.5, m: 12, K: 1000 }], ['Halbjährlich 2 % pro Halbjahr', { given: 'i', i: 2, m: 2, K: 5000 }]]
+};
 function finRangeP() { return { k: 'p', t: 'range', l: 'Zinssatz p (% pro Jahr)', min: 0.25, max: 12, step: 0.25 }; }
 const FIN_M_OPTS = [[1, 'jährlich (1×)'], [2, 'halbjährlich (2×)'], [4, 'vierteljährlich (4×)'], [12, 'monatlich (12×)']];
 function finControls(mode, P) {
@@ -299,6 +315,13 @@ function finRefreshExtra() {
     ps.addEventListener('change', () => { const pr = FIN_PRESETS_M.find(q => q[0] === ps.value); if (!pr) return; FIN.anim = null; Object.assign(P, finCopy(pr[2])); finFix('mline'); finRefreshUI(); finRedraw(); finCommit(); });
     pl.appendChild(ps); box.appendChild(pl);
     ui.extra.appendChild(box);
+  }
+  if (FIN_PRESETS_V[m]) {                                             // Beispiele der übrigen Ansichten
+    const box = finEl('div'); box.style.cssText = 'margin-top:8px;';
+    const ps = finEl('select'); ps.id = 'fin-ex'; ps.style.width = '100%'; const o0 = finEl('option', null, 'Beispiel wählen …'); o0.value = ''; ps.appendChild(o0);
+    FIN_PRESETS_V[m].forEach(([nm], i) => { const o = finEl('option', null, nm); o.value = String(i); ps.appendChild(o); });
+    ps.addEventListener('change', () => { const pr = FIN_PRESETS_V[m][parseInt(ps.value, 10)]; if (!pr) return; FIN.P[m] = finSanitizeP(m, Object.assign(finCopy(FIN_DEF[m]), finCopy(pr[1]))); FIN.hover = -1; FIN.calNext = 'd1'; finFix(m); finRefreshUI(); finRedraw(); finCommit(); });
+    box.appendChild(ps); ui.extra.appendChild(box);
   }
   const lk = finEl('div', 'td-sec'); lk.appendChild(finEl('div', 'subpanel-label', 'Verwandte Umgebungen'));
   const lr = finEl('div'); lr.style.cssText = 'display:grid;grid-template-columns:1fr;gap:5px;margin-top:4px;';

@@ -57,6 +57,7 @@ function powDir(F, x) { const f = Pow.fOf(F), h = 1e-3, d = (f(x + h) - f(x - h)
 
 // ═════════════ Potenzfunktionen x^n ═════════════
 function powSceneFam(S, W, H, C) {
+  if (C.show && C.show.lav) return powSceneLav(S, W, H, C);
   const n = C.n, fs = C.fs, F = Pow.base(n, 1), f = Pow.fOf(F), xp = C.xp, even = n % 2 === 0;
   const wide = W >= 820;
   const R = linLayout(W, H, [{ w: 0.58, rows: [2.3] }, { w: 0.42, rows: wide ? [1.25, 0.95, 1.6] : [1.6, 1.3] }]);
@@ -134,6 +135,7 @@ function powSceneNeg(S, W, H, C) {
 
 // ═════════════ Wurzelfunktion als Umkehrfunktion ═════════════
 function powSceneRoot(S, W, H, C) {
+  if (C.show && C.show.her) return powSceneHeron(S, W, H, C);
   const n = C.n, mm = C.m || 1, fs = C.fs, even = n % 2 === 0, P = Pow.base(n, 1), Rt = Pow.base(1, n), G = Pow.base(mm, n);
   const fP = Pow.fOf(P), fR = Pow.fOf(Rt);
   const xp = even ? Math.max(0, C.xp) : C.xp, yp = fP(xp);
@@ -165,6 +167,96 @@ function powSceneRoot(S, W, H, C) {
   const ks = even ? [0, 1, 2, 3] : [-2, -1, 0, 1, 2];
   const rows = ks.map(k => [linFmt(Math.pow(k, n)).replace('-', '−'), String(k).replace('-', '−')]);
   linTab(S, R[2], [{ h: 'x', w: 4.5 }, { h: rootT, w: 5 }], rows, -1, C);
+}
+
+// ═════════════ Vergrössern: Länge, Fläche, Volumen (Option von «Potenzfunktionen xⁿ») ═════════════
+// Links Kante, Seitenfläche und Würfel (Schrägbild) mit Kantenlänge k cm und Raster aus Einheiten, rechts L(k) = k, A(k) = k², V(k) = k³.
+function powSceneLav(S, W, H, C) {
+  const k = Pow.lavOk(C.lk), fs = C.fs, KM = Pow.LAV_MAX, cL = PW_F, cA = PW_R, cV = PW_Y;
+  const R = linLayout(W, H, [{ w: 0.46, rows: [1] }, { w: 0.54, rows: [1] }], 1.3);
+  stKeep(R[0]);
+  const r = R[0], q = 0.36, u = Math.max(4, Math.min((r.w - fs * 3) / (KM * (2 + q) + 1.2), (r.h - fs * 5.2) / (KM * (1 + q) + 1.1)));
+  const x0 = r.x + fs * 1.2, ySeg = r.y + fs * 2.2, yB = Math.min(r.y + r.h - fs * 2.4, ySeg + fs * 3.4 + KM * u * (1 + q)), xs = x0, xc = x0 + KM * u + u * 1.2;
+  const grid = (ax, ay, bx, by, cx2, cy2, n, col) => { for (let i = 1; i < n; i++) { const t = i / k; if (t >= 1) break; S.line(ax + (bx - ax) * t, ay + (by - ay) * t, ax + (bx - ax) * t + (cx2 - ax), ay + (by - ay) * t + (cy2 - ay), { col, lw: 0.8, a: 0.6, noclip: true }); } };
+  const gN = Math.ceil(k) + 1;
+  // Kante (Länge)
+  S.text(xs, ySeg - fs * 1.1, 'Kante (Länge)', { size: fs * 0.85, col: cL, al: 'l', bs: 'm', bold: true });
+  S.line(xs, ySeg, xs + KM * u, ySeg, { col: 'G', lw: 1, noclip: true }); for (let i = 0; i <= KM; i++) { S.line(xs + i * u, ySeg - fs * 0.25, xs + i * u, ySeg + fs * 0.25, { col: 'M', lw: 1, noclip: true }); S.text(xs + i * u, ySeg + fs * 0.85, String(i), { size: fs * 0.7, col: 'M', al: 'c', bs: 'm' }); }
+  if (k > 0) { S.line(xs, ySeg, xs + k * u, ySeg, { col: cL, lw: 4, noclip: true }); shl(S, 'seg', [[xs, ySeg], [xs + k * u, ySeg]]); }
+  // Seitenfläche (Fläche)
+  const s = k * u;
+  S.text(xs, yB - KM * u * (1 + q) - fs * 0.3, 'Seitenfläche (Fläche)', { size: fs * 0.85, col: cA, al: 'l', bs: 'm', bold: true });
+  S.rect(xs, yB - u, u, u, { stroke: 'M', lw: 1, dash: true, nofill: true, noclip: true });          // Einheitsquadrat
+  if (k > 0) {
+    S.rect(xs, yB - s, s, s, { fill: cA, a: 0.22, stroke: cA, lw: 2.2, noclip: true });
+    grid(xs, yB, xs + s, yB, xs, yB - s, gN, cA); grid(xs, yB, xs, yB - s, xs + s, yB, gN, cA);
+    shlBox(S, 'sq', xs - 3, yB - s - 3, xs + s + 3, yB + 3);
+  }
+  // Würfel im Schrägbild (Volumen)
+  const dx = q * s, dy = -q * s, F = [[xc, yB], [xc + s, yB], [xc + s, yB - s], [xc, yB - s]];
+  S.text(xc, yB - KM * u * (1 + q) - fs * 0.3, 'Würfel (Volumen)', { size: fs * 0.85, col: cV, al: 'l', bs: 'm', bold: true });
+  S.rect(xc, yB - u, u, u, { stroke: 'M', lw: 1, dash: true, nofill: true, noclip: true });
+  if (k > 0) {
+    const top = [F[3], F[2], [F[2][0] + dx, F[2][1] + dy], [F[3][0] + dx, F[3][1] + dy]], side = [F[1], [F[1][0] + dx, F[1][1] + dy], [F[2][0] + dx, F[2][1] + dy], F[2]];
+    S.poly(F, { fill: cV, a: 0.3, col: cV, lw: 0.01, close: true, noclip: true }); S.poly(top, { fill: cV, a: 0.18, col: cV, lw: 0.01, close: true, noclip: true }); S.poly(side, { fill: cV, a: 0.42, col: cV, lw: 0.01, close: true, noclip: true });
+    grid(F[0][0], F[0][1], F[1][0], F[1][1], F[3][0], F[3][1], gN, cV); grid(F[0][0], F[0][1], F[3][0], F[3][1], F[1][0], F[1][1], gN, cV);
+    grid(top[0][0], top[0][1], top[1][0], top[1][1], top[3][0], top[3][1], gN, cV); grid(top[0][0], top[0][1], top[3][0], top[3][1], top[1][0], top[1][1], gN, cV);
+    grid(side[0][0], side[0][1], side[1][0], side[1][1], side[3][0], side[3][1], gN, cV); grid(side[0][0], side[0][1], side[3][0], side[3][1], side[1][0], side[1][1], gN, cV);
+    [F, top, side].forEach(P => S.poly(P, { col: cV, lw: 2, close: true, noclip: true }));
+    shlBox(S, 'cube', xc - 3, yB - s + dy - 3, xc + s + dx + 3, yB + 3);
+  }
+  const kT = linFmtS(k), vf = v => linFmtS(Math.round(v * 1e4) / 1e4);
+  S.rich(r.x + r.w / 2, yB + fs * 1.4, '\\col{b}{L=' + vf(k) + '\\,\\text{cm}}\\quad\\col{g}{A=' + vf(k * k) + '\\,\\text{cm}^2}\\quad\\col{o}{V=' + vf(k * k * k) + '\\,\\text{cm}^3}', { size: fs * 0.9, col: 'T', al: 'c', bs: 'm' });
+  // Graph
+  const yM = Math.max(1.6, k * k * k * 1.2), T0 = { x0: -0.12, x1: KM + 0.2, y0: -yM * 0.05, y1: yM * 1.06 };
+  const w = C.win || {}, own = isFinite(w.x0) && isFinite(w.x1) && isFinite(w.y0) && isFinite(w.y1) && w.x1 > w.x0 && w.y1 > w.y0;
+  const win = own ? powWindow(C, R[1], [], {}) : autoWin('powlav', 'lav', T0, [[k, k * k * k], [k, k * k], [k, k], [0, 0]], C);
+  const m = difFrame(S, R[1], win, C, { title: '\\col{b}{L(k)=k}\\quad\\col{g}{A(k)=k^2}\\quad\\col{o}{V(k)=k^3}', xlab: 'k', ylab: '' });
+  S.maps.main = m;
+  difCurve(S, m, x => (x >= 0 ? x : NaN), { hl: 'gL', col: cL, lw: 2.4, exp: C.exp });
+  difCurve(S, m, x => (x >= 0 ? x * x : NaN), { hl: 'gA', col: cA, lw: 2.4, exp: C.exp });
+  difCurve(S, m, x => (x >= 0 ? x * x * x : NaN), { hl: 'gV', col: cV, lw: 2.4, exp: C.exp });
+  difSeg(S, m, k, 0, k, Math.max(k, k * k * k), { col: 'M', lw: 1.1, dash: true, a: 0.7 });
+  [[k, cL, 'b', 'L'], [k * k, cA, 'g', 'A'], [k * k * k, cV, 'o', 'V']].forEach(([y, col, cc, nm]) => linPt(S, m, null, k, y, C, { fill: col, stroke: col, r: 4.6, lab: '\\col{' + cc + '}{' + nm + '=' + vf(y) + '}', lines: [[0, 1], [1, nm === 'L' ? 1 : nm === 'A' ? 2 * k : 3 * k * k]], w: fs * 6 }));
+  linPt(S, m, 'K', k, 0, C, { fill: 'T', r: 6, lab: '\\text{Faktor }k=' + kT, dy: fs * 1.4, w: fs * 7 });
+  return { k };
+}
+
+// ═════════════ Wurzel nach Heron: Rechteck wird Quadrat (Option von «Wurzelfunktionen und Umkehrung») ═════════════
+// Rechtecke mit Flächeninhalt a und einer Ecke im Ursprung; die gegenüberliegende Ecke liegt auf der Hyperbel y = a/x.
+function powSceneHeron(S, W, H, C) {
+  const o = Pow.heronOk(C.ha, C.hx), a = o.a, L = Pow.heron(a, o.x0, C.hk), fs = C.fs, cur = L[L.length - 1], r = Math.sqrt(a);
+  const R = linLayout(W, H, [{ w: 0.56, rows: [2.3] }, { w: 0.44, rows: [1.15, 1.85] }]);
+  if (R[0].w > R[0].h * 1.25) { const nw = R[0].h * 1.25; R[0].x += (R[0].w - nw) / 2; R[0].w = nw; }
+  const M = Math.max(L[0].x, L[0].y, 1) * 1.08;
+  let win; { const w = C.win || {};                                       // erster Quadrant, gleicher Massstab auf beiden Achsen
+    if (isFinite(w.x0) && isFinite(w.x1) && isFinite(w.y0) && isFinite(w.y1) && w.x1 > w.x0 && w.y1 > w.y0) win = powWindow(C, R[0], [], {});
+    else { const ratio = Math.max(0.25, Math.min(3, (R[0].h - fs * 4.5) / Math.max(50, R[0].w - fs * 3.9))), s0 = M * 1.12, sx = ratio >= 1 ? s0 : s0 / ratio, sy = ratio >= 1 ? s0 * ratio : s0;
+      win = autoWin('powher', 'her|' + ratio.toFixed(2), { x0: -M * 0.06, x1: -M * 0.06 + sx, y0: -M * 0.06, y1: -M * 0.06 + sy }, [[0, 0], [L[0].x, L[0].y], [M / 1.08, M / 1.08]], C); } }
+  const aT = linFmtS(a);
+  const m = difFrame(S, R[0], win, C, { title: '\\col{g}{x\\cdot y=' + aT + '}', xlab: 'x', ylab: 'y' });
+  S.maps.main = m;
+  difLine(S, m, 0, 0, 1, { hl: 'diag', col: 'M', lw: 1.2, dash: true, a: 0.7 });
+  if (C.show.hyp !== false) difCurve(S, m, x => (x > 0 ? a / x : NaN), { hl: 'hyp', col: PW_M, lw: 1.8, a: 0.8, exp: C.exp });
+  const box = (p, o2) => { const q = [[m.X(0), m.Y(0)], [m.X(p.x), m.Y(0)], [m.X(p.x), m.Y(p.y)], [m.X(0), m.Y(p.y)]]; S.poly(q, Object.assign({ close: true }, o2)); return q; };
+  L.slice(0, -1).forEach(p => box(p, { col: 'M', lw: 1, a: 0.45, dash: true }));
+  const q = box(cur, { col: PW_R, fill: PW_R, a: 0.2, lw: 0.01 }); box(cur, { col: PW_R, lw: 2.6 }); shl(S, 'rect', q.concat([q[0]]));
+  // Seiten beschriften
+  const lab = (x, y, s, o2) => difLabel(S, m, x, y, s, C, Object.assign({ w: fs * 7 }, o2 || {}));
+  lab(m.X(cur.x / 2), m.Y(0) - fs * 0.9, '\\col{g}{x_{' + cur.k + '}\\approx' + linFmtS(Number(cur.x.toPrecision(5))) + '}');
+  lab(m.X(cur.x) + fs * 0.4, m.Y(cur.y / 2), '\\col{g}{y_{' + cur.k + '}\\approx' + linFmtS(Number(cur.y.toPrecision(5))) + '}', { dx: fs * 2.6 });
+  L.slice(1).forEach(p => difDot(S, m, p.x, p.y, { fill: PW_R, stroke: PW_R, r: 3.2 }));
+  const done = Math.abs(cur.x - cur.y) < 1e-6 * Math.max(1, r);
+  if (done) linPt(S, m, null, r, r, C, { fill: PW_A, r: 5, lab: '\\col{r}{(\\sqrt{' + aT + '}\\,|\\,\\sqrt{' + aT + '})}', lines: [[1, 1], [1, -a / (r * r)]], w: fs * 9 });
+  linPt(S, m, 'P', o.x0, a / o.x0, C, { fill: PW_F, r: 6, lab: '\\col{b}{P}', w: fs * 2, dy: -fs * 1.2 });
+  // Zahlen rechts
+  const lines = [{ s: '\\col{g}{x_{k+1}=\\tfrac{1}{2}\\left(x_k+y_k\\right),\\quad y_{k+1}=\\frac{' + aT + '}{x_{k+1}}}', bold: true },
+    { s: '\\text{Schritt } k=' + cur.k + ':\\quad x_{' + cur.k + '}\\cdot y_{' + cur.k + '}=' + aT, size: 0.95 },
+    { s: done ? '\\col{r}{\\text{Quadrat: }\\sqrt{' + aT + '}\\approx' + linFmtS(Number(cur.x.toPrecision(10))) + '}' : '\\text{Die Wurzel liegt zwischen } ' + linFmtS(Number(Math.min(cur.x, cur.y).toPrecision(6))) + '\\text{ und }' + linFmtS(Number(Math.max(cur.x, cur.y).toPrecision(6))), size: 0.95 }];
+  difLines(S, R[1], lines, C, { max: fs * 1.12 });
+  const rows = L.map(p => [String(p.k), linFmtS(Number(p.x.toPrecision(9))), linFmtS(Number(p.y.toPrecision(9)))]);
+  linTab(S, R[2], [{ h: 'k', w: 2.4 }, { h: 'x_k', w: 7 }, { h: 'y_k', w: 7 }], rows, rows.length - 1, C);
+  return L;
 }
 
 // ═════════════ allgemeine Form ═════════════

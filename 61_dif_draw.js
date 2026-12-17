@@ -6,7 +6,7 @@
 // ausgegeben wird (stSceneTex). Kurven und Geraden werden hier selbst auf den Bildausschnitt
 // zugeschnitten (TikZ kennt keinen Zuschnitt), Polstellen unterbrechen die Kurve.
 //
-// Ansichten:  tan  Sekante → Tangente (h-Tabelle, Steigungsdreieck)
+// Ansichten:  tan  Differenzenquotient → Differentialquotient (früher «Sekante → Tangente») (h-Tabelle, Steigungsdreieck)
 //             gr   Graphisches Ableiten (f über f')
 //             rg   Ableiten mit Regeln (Tangente und Normale)
 //             kd   Kurvendiskussion (Nullstellen, Extrema, Wendepunkte)
@@ -377,6 +377,7 @@ function difTabFit(S, r, cols, rows, hl, C, hlCol) {
 // ═════════════ Sekante → Tangente ═════════════
 const DIF_SCENES = {};
 function difSceneTan(S, W, H, C) {
+  if (C.show && C.show.zoom) return difSceneZoom(S, W, H, C);
   const F = C.F, f = F.f(0), x0 = C.x0, h = C.h, fs = C.fs;
   // Mit Rechenweg-Karte stehen Tabellen und Formeln dort: das Bild bekommt die ganze Fläche
   const solo = !!(C.show && C.show.card);
@@ -504,8 +505,12 @@ function difMonoColor(F, mode) {
   return x => { const v = g(x); return !isFinite(v) ? 'T' : mode === 'curv' ? (v > 1e-9 ? ST_B : v < -1e-9 ? ST_O : 'T') : (v > 1e-9 ? DIF_UP : v < -1e-9 ? DIF_DOWN : 'T'); };
 }
 function difSceneGr(S, W, H, C) {
-  const F = C.F, f = F.f(0), d1 = F.f(1), x0 = C.x0, fs = C.fs;
-  const R = stLayout(W, H, [{ w: 1, rows: [1.25, 1] }]);
+  const F = C.F, f = F.f(0), d1 = F.f(1), x0 = C.x0, fs = C.fs, two = !!(C.show && C.show.gr2), d2 = two ? F.f(2) : null;
+  // Mit f″: drei Fenster, jedes so hoch wie bisher; die Fläche ist höher als das Bild und wird gescrollt (C.grScroll, Leiste rechts)
+  const Hv = two && !C.exp ? Math.round(Math.max(H * 3.25 / 2.25, fs * 14 * 3.25)) : H, grMax = Math.max(0, Hv - H), scr = Math.max(0, Math.min(grMax, Number(C.grScroll) || 0));
+  const R = stLayout(W - (grMax > 0 ? fs * 0.9 : 0), Hv, [{ w: 1, rows: two ? [1.25, 1, 1] : [1.25, 1] }]);
+  if (scr) R.forEach(r => { r.y -= scr; });
+  S.grMax = grMax; S.grScroll = scr;
   // Ausschnitt: automatisch um die interessanten Stellen (C.smart), sonst der selbst gewählte (C.win mit s0/s1 für f′)
   const sm = C.smart, cw = C.win || {};
   const win = sm ? { x0: sm.x0, x1: sm.x1, y0: sm.y0, y1: sm.y1 } : difWindow(C, f), fp0 = d1(x0), f00 = f(x0);
@@ -520,30 +525,49 @@ function difSceneGr(S, W, H, C) {
   const ya = sm ? [sm.s0, sm.s1] : isFinite(cw.s0) && isFinite(cw.s1) && cw.s1 > cw.s0 ? [cw.s0, cw.s1] : difAutoY(d1, win.x0, win.x1), w2 = { x0: win.x0, x1: win.x1, y0: ya[0], y1: ya[1] };
   const m2 = difFrame(S, R[1], w2, C, { title: "f'(x)", info: C.show.hidefp ? '\\text{Skizziere die Ableitung selbst.}' : hx ? '\\col{v}{\\text{' + hx[1] + '}}' : '', xlab: 'x', ylab: "y" });
   S.maps.main = m1; S.maps.sub = m2;
+  let m3 = null, fpp0 = NaN;
+  if (two) {                                                               // zweite Ableitung: dritte Zeile, eigener y-Bereich
+    fpp0 = d2(x0); const ok2 = isFinite(fpp0), cw2 = fpp0 > 1e-9 ? '\\col{g}{\\text{linksgekrümmt}}' : fpp0 < -1e-9 ? '\\col{o}{\\text{rechtsgekrümmt}}' : '\\text{keine Krümmung}';
+    const y3 = difAutoY(d2, win.x0, win.x1);
+    m3 = difFrame(S, R[2], { x0: win.x0, x1: win.x1, y0: y3[0], y1: y3[1] }, C, { title: 'f″(x)', info: C.show.hidefp ? '' : ok2 && ok ? 'f″(x_0)=' + difNum(Math.abs(fpp0) < 1e-9 ? 0 : fpp0, 3) + '\\ \\ ' + cw2 : '', xlab: 'x', ylab: 'y' });
+    S.maps.sub2 = m3;
+  }
   // Stellen mit f' = 0
   if (C.show.crit && C.K) {
-    C.K.crit.concat([]).forEach(c => { if (c.x > win.x0 && c.x < win.x1) { [m1, m2].forEach(mm => S.line(mm.X(c.x), mm.T, mm.X(c.x), mm.B, { col: ST_V, lw: 1.2, dash: true, a: 0.8 })); } });
+    C.K.crit.concat([]).forEach(c => { if (c.x > win.x0 && c.x < win.x1) { (m3 ? [m1, m2, m3] : [m1, m2]).forEach(mm => S.line(mm.X(c.x), mm.T, mm.X(c.x), mm.B, { col: ST_V, lw: 1.2, dash: true, a: 0.8 })); } });
   }
   difCurve(S, m1, f, { hl: 'f', col: 'T', lw: 2.4, colorAt: difMonoColor(F, C.show.color || 'mono'), exp: C.exp });
   const rv = C.reveal;                                                     // Animation: f′ nur bis zur aktuellen Stelle
   if (!C.show.hidefp) { if (rv) difCurve(S, m2, d1, { hl: 'fp', col: ST_R, lw: 1.2, dash: true, a: 0.25, exp: C.exp }); difCurve(S, m2, rv ? (x => (x >= rv[0] && x <= rv[1] ? d1(x) : NaN)) : d1, { hl: 'fp', col: ST_R, lw: 2.4, exp: C.exp }); }
   else (C.trace || []).forEach(tx => { const y = d1(tx); if (isFinite(y)) difDot(S, m2, tx, y, { fill: ST_R, r: 2.6, a: 0.8 }); });
+  if (m3 && !C.show.hidefp) { if (rv) difCurve(S, m3, d2, { hl: 'fpp', col: ST_O, lw: 1.2, dash: true, a: 0.25, exp: C.exp }); difCurve(S, m3, rv ? (x => (x >= rv[0] && x <= rv[1] ? d2(x) : NaN)) : d2, { hl: 'fpp', col: ST_O, lw: 2.4, exp: C.exp }); }
   if (marks.length <= 20) marks.forEach(c => {                              // Einrastpunkte als Ringe
     const y = f(c.x), px = m1.X(c.x), py = m1.Y(y); if (isFinite(py) && difInside(m1, px, py, 1)) { S.circ(px, py, 5, { stroke: ST_V, lw: 1.6 }); shlC(S, 'mk', px, py, 11); }
     const y2 = d1(c.x), qy = m2.Y(y2); if (!C.show.hidefp && (!rv || c.x <= rv[1]) && isFinite(qy) && difInside(m2, px, qy, 1)) { S.circ(px, qy, 5, { stroke: ST_V, lw: 1.6 }); shlC(S, 'mk', px, qy, 11); }
+    if (m3 && !C.show.hidefp && (!rv || c.x <= rv[1])) { const ry = m3.Y(d2(c.x)); if (isFinite(ry) && difInside(m3, px, ry, 1)) { S.circ(px, ry, 5, { stroke: ST_V, lw: 1.6 }); shlC(S, 'mk', px, ry, 11); } }
   });
   if (ok) {
     if (C.show.tangent !== false && okd) difLine(S, m1, x0, f00, fp0, { hl: 'tan', col: ST_G, lw: 2 });
     const px = m1.X(x0);
     if (isFinite(px) && px >= m1.L && px <= m1.R) {
-      S.line(px, m1.Y(f00), px, m2.B, { col: 'M', lw: 1, dash: true, a: 0.9 });
+      S.line(px, m1.Y(f00), px, (m3 || m2).B, { col: 'M', lw: 1, dash: true, a: 0.9 });
       const P = difDot(S, m1, x0, f00, { fill: 'T', r: 5.2 });
       if (P) S.pts.push({ id: 'x0', x: P[0], y: P[1], r: 11 });
       if (okd) {
         const Q = difDot(S, m2, x0, fp0, { fill: ST_R, stroke: 'T', r: 5.6 });
         if (Q) { S.pts.push({ id: 'x0', x: Q[0], y: Q[1], r: 11 }); S.line(m2.L, Q[1], Q[0], Q[1], { col: ST_R, lw: 1, dash: true, a: 0.7 }); difLabel(S, m2, m2.L - fs * 0.0, Q[1] - fs * 0.0, '', C); }
       }
+      if (m3 && !C.show.hidefp && isFinite(fpp0)) {
+        const Z = difDot(S, m3, x0, fpp0, { fill: ST_O, stroke: 'T', r: 5.6 });
+        if (Z) { S.pts.push({ id: 'x0', x: Z[0], y: Z[1], r: 11 }); S.line(m3.L, Z[1], Z[0], Z[1], { col: ST_O, lw: 1, dash: true, a: 0.7 }); }
+      }
     }
+  }
+  if (grMax > 0) {                                                         // Scroll-Leiste rechts: ziehen oder Mausrad
+    const bx = W - fs * 0.75, bw = fs * 0.5, th = Math.max(fs * 2.5, H * H / Hv), ty = (H - th) * scr / grMax;
+    S.rect(bx, 2, bw, H - 4, { fill: 'G', a: 0.5, r: bw / 2, noclip: true });
+    S.rect(bx, ty + 2, bw, th - 4, { fill: 'M', a: 0.75, r: bw / 2, noclip: true });
+    S.grBar = { x0: bx - fs * 0.6, x1: W, ty, th, H, Hv };
   }
 }
 DIF_SCENES.gr = difSceneGr;
@@ -799,6 +823,62 @@ function difSceneStb(S, W, H, C) {
   L.push(r.ok ? { s: '\\col{b}{f(x)=' + E.pTex(r.P, 'x') + '}', bold: true, hl: 'f' } : { s: rows.length === need ? '\\text{keine eindeutige Lösung}' : '\\text{Gleichungen ergänzen}', col: ST_R });
   difLines(S, R[1], L, C, { max: fs * 1.1 });
 }
+// ═════════════ Hineinzoomen: Wird der Graph gerade? ═════════════
+// Links der Graph mit dem markierten Ausschnitt um P, rechts derselbe Ausschnitt vergrössert (z = 2^C.zk, beide Achsen gleich stark).
+// Im Ausschnitt: Graph, Randpunkte A und B (dort verlässt der Graph den Ausschnitt) und die Gerade durch A und B. Je stärker die
+// Vergrösserung, desto weniger weicht der Graph von dieser Geraden ab; ihre Steigung nähert sich f′(x₀). Bei einem Knick bleibt er.
+function difSceneZoom(S, W, H, C) {
+  const F = C.F, f = F.f(0), x0 = C.x0, fs = C.fs, k = Math.max(0, Math.min(Dif.ZOOM_MAX, Number(C.zk) || 0)), z = Math.pow(2, k);
+  const side = W >= 640, R = side ? stLayout(W, H, [{ w: 0.5, rows: [1] }, { w: 0.5, rows: [1] }]) : stLayout(W, H, [{ w: 1, rows: [1, 1] }]);
+  const win = difWindow(C, f), m = difFrame(S, R[0], win, C, { title: 'f(x)', xlab: 'x', ylab: 'y' });
+  S.maps.main = m;
+  difCurve(S, m, f, { hl: 'f', col: 'T', lw: 2.2, exp: C.exp });
+  const I = Dif.zoomLevel(F, x0, k, win), f0 = I.f0, ok = isFinite(f0);
+  if (!ok) { S.text((m.L + m.R) / 2, m.T + fs * 1.4, 'An dieser Stelle ist f nicht definiert.', { size: fs * 0.9, col: 'M', al: 'c', bs: 'm' }); return; }
+  const rx = I.rx, ry = I.ry, w2 = { x0: x0 - rx, x1: x0 + rx, y0: f0 - ry, y1: f0 + ry };
+  const zT = (Math.abs(z - Math.round(z)) < 1e-9 ? String(Math.round(z)) : Dif.fmtT(z, 1));
+  const m2 = difFrame(S, R[1], w2, C, { title: '\\col{o}{\\text{Ausschnitt }\\times ' + zT + '}' + (I.ok ? '\\quad\\col{r}{m\\approx' + Dif.fmtT(I.m, 4) + '}' : ''), xlab: 'x', ylab: 'y' });
+  S.maps.zoom = m2;
+  // markierter Ausschnitt links, Rahmen rechts, Verbindungslinien
+  const bx0 = Math.max(m.L, m.X(w2.x0)), bx1 = Math.min(m.R, m.X(w2.x1)), by0 = Math.max(m.T, m.Y(w2.y1)), by1 = Math.min(m.B, m.Y(w2.y0)), cx = m.X(x0), cy = m.Y(f0);
+  const vis = cx >= m.L && cx <= m.R && cy >= m.T && cy <= m.B;
+  if (vis) {
+    const bw = Math.max(bx1 - bx0, 7), bh = Math.max(by1 - by0, 7), X0 = bx1 - bx0 < 7 ? cx - 3.5 : bx0, Y0 = by1 - by0 < 7 ? cy - 3.5 : by0;
+    S.rect(X0, Y0, bw, bh, { stroke: ST_O, lw: 2, fill: ST_O, a: 0.12, noclip: true }); shlBox(S, 'zbox', X0 - 3, Y0 - 3, X0 + bw + 3, Y0 + bh + 3);
+    if (k > 0.01) {                                                        // Verbindung zum vergrösserten Ausschnitt (daneben oder darunter)
+      const below = m2.T > m.B, o = { col: ST_O, lw: 1, dash: true, a: 0.7, noclip: true };
+      if (below) { S.line(X0, Y0 + bh, m2.L, m2.T, o); S.line(X0 + bw, Y0 + bh, m2.R, m2.T, o); } else { S.line(X0 + bw, Y0, m2.L, m2.T, o); S.line(X0 + bw, Y0 + bh, m2.L, m2.B, o); }
+    }
+  }
+  S.rect(m2.L, m2.T, m2.R - m2.L, m2.B - m2.T, { stroke: ST_O, lw: 2, nofill: true, noclip: true });
+  // Ausschnitt: Graph, Gerade durch die Randpunkte, Punkte
+  if (I.ok) {
+    { // Gerade durch A und B: beide liegen auf dem Rand des Ausschnitts, die Strecke AB reicht also durch den ganzen Ausschnitt
+      const cx = v => Math.max(m2.L + 1, Math.min(m2.R - 1, v)), cy = v => Math.max(m2.T + 1, Math.min(m2.B - 1, v));
+      const q = [[cx(m2.X(I.A[0])), cy(m2.Y(I.A[1]))], [cx(m2.X(I.B[0])), cy(m2.Y(I.B[1]))]];
+      S.line(q[0][0], q[0][1], q[1][0], q[1][1], { col: ST_R, lw: 1.6, dash: true }); shl(S, 'zch', q);
+    }
+    if (C.zfp) { const T = Dif.dqTable(F, x0); if (T.status === 'ok' && isFinite(T.fp)) { difLine(S, m2, x0, f0, T.fp, { col: ST_G, lw: 1.4, a: 0.9 }); difLine(S, m, x0, f0, T.fp, { col: ST_G, lw: 1.4, a: 0.9 }); } }
+  }
+  difCurve(S, m2, f, { hl: 'zf', col: 'T', lw: 2.6, exp: C.exp });
+  if (I.ok) {
+    // Beschriftung von A und B: neben der Geraden, auf der Seite, auf die sich der Graph nicht wölbt
+    const pa = [m2.X(I.A[0]), m2.Y(I.A[1])], pb = [m2.X(I.B[0]), m2.Y(I.B[1])], dl = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1, ux = (pb[0] - pa[0]) / dl, uy = (pb[1] - pa[1]) / dl;
+    const sd = f0 >= I.A[1] + I.m * (x0 - I.A[0]) ? 1 : -1, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    [['A', I.A, pa, 1], ['B', I.B, pb, -1]].forEach(([nm, p, q, sg]) => {
+      if (!difDot(S, m2, p[0], p[1], { fill: ST_R, stroke: ST_R, r: 4.4 })) return;
+      const lx = cl(q[0] + sg * ux * fs * 1.6 - uy * sd * fs * 1.1, m2.L + fs * 0.9, m2.R - fs * 0.9), ly = cl(q[1] + sg * uy * fs * 1.6 + ux * sd * fs * 1.1, m2.T + fs * 0.9, m2.B - fs * 0.9);
+      difLabel(S, m2, lx, ly, '\\col{r}{' + nm + '}', C, { w: fs * 1.4, size: 0.9 });
+    });
+    const up = I.m >= 0;                                                    // freie Ecke: unten rechts bei steigender, oben rechts bei fallender Geraden
+    S.rich(m2.R - fs * (up ? 2.2 : 0.6), up ? m2.B - fs * 0.9 : m2.T + fs * 0.9, '\\text{Abweichung } ' + Dif.fmtT(I.rel * 100, 2) + '\\,\\%', { size: fs * 0.85, col: 'M', al: 'r', bs: 'm' });
+  } else S.text((m2.L + m2.R) / 2, m2.T + fs * 1.4, 'Im Ausschnitt ist f nicht überall definiert.', { size: fs * 0.9, col: 'M', al: 'c', bs: 'm' });
+  const P2 = difDot(S, m2, x0, f0, { fill: 'T', r: 5.2 }); if (P2) difLabel(S, m2, P2[0], P2[1] - fs * 1.1, 'P', C, { w: fs * 1.5, dx: -fs * 0.5 });
+  const P = difDot(S, m, x0, f0, { fill: 'T', r: 5.2 });
+  if (P) { S.pts.push({ id: 'P', x: P[0], y: P[1], r: 10 }); difLabel(S, m, P[0], P[1] - fs * 1.3, 'P', C, { w: fs * 1.5, dx: -fs * 0.9 }); }
+  return I;
+}
+
 DIF_SCENES.stb = difSceneStb;
 
 function difBuildScene(W, H, C) {
@@ -806,4 +886,4 @@ function difBuildScene(W, H, C) {
   if (fn && (C.F || C.view === 'prod')) fn(S, W, H, C);
   return S;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { difBuildScene, DIF_SCENES, difAutoY, difClip, difCurve, difFrame, difScene };
+if (typeof module !== 'undefined' && module.exports) module.exports = { difBuildScene, DIF_SCENES, difAutoY, difClip, difCurve, difFrame, difScene, difSceneZoom };

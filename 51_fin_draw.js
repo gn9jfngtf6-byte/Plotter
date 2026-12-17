@@ -565,24 +565,28 @@ function finRateTimeline(S, rTop, pp, T, label, C, hover, axisY) {
 function finSceneSave(S, W, H, C) {
   const P = C.P, fs = C.fs, pad = FIN_LAYOUT_PAD(fs), pp = finPer(P), q = pp.q, n = pp.n, cm = '\\text{ CHF}';
   const R = P.solve ? Fin.savingsRate(P.target, q, n, pp.due) : P.R, FV = Fin.savingsFV(R, q, n, pp.due), paid = R * n, rq = Fin.num(q, 6);
+  // gesuchte Rate: in den Gleichungen mit 4 Nachkommastellen, damit die gezeigte Rechnung aufgeht (Anzeige der Rate sonst auf Rappen gerundet)
+  const aR = v => (P.solve && Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 ? Fin.num(v, 4) : finAmtR(v));
   const L = fs * 2.5, axisY = pad + L + fs * 2.2, rTop = { x: pad, y: 0, w: W - 2 * pad, h: axisY + fs * 2.5 };
   const hv = C.hover >= 0 && C.hover < n ? C.hover : -1;              // Nummer der Rate, auf deren Pfeil gezeigt wird
   finRateTimeline(S, rTop, pp, n, Fin.money(R, 0 + (Math.abs(R - Math.round(R)) < 1e-9 ? 0 : 2)), C, hv, axisY);
   S.text(rTop.x + fs * 0.2, pad + fs * 0.3, 'Sparplan: ' + n + ' Raten ' + (pp.due ? '(vorschüssig: erste Rate sofort)' : '(nachschüssig: erste Rate nach einer Periode)') + ', Endwert zum Zeitpunkt ' + n, { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   const y0 = rTop.h + pad * 0.3, hh = H - y0 - pad;
   const lw = W * 0.46, r1 = { x: pad, y: y0, w: lw, h: hh }, r2 = { x: pad + lw + pad, y: y0, w: W - lw - 3 * pad, h: hh };
+  // Verweisziele der Überschrift: Raten, Endwert (Formel), Säulen
+  S.hl = [{ id: 'pay', box: [pad, pad + fs * 0.9, W - pad, axisY + fs * 1.6] }, { id: 'fv', box: [r1.x, r1.y, r1.x + r1.w, r1.y + fs * 7.4] }, { id: 'bars', box: [r2.x, r2.y, r2.x + r2.w, r2.y + r2.h] }];
   // Formel
   const lo = pp.due ? 1 : 0, hi = pp.due ? n : n - 1, lines = [];
   let y = r1.y;
-  S.rich(r1.x + fs * 0.3, y + fs * 1.5, '\\col{g}{\\text{Endwert}}=\\sum_{\\col{v}{k}=\\col{b}{' + lo + '}}^{\\col{r}{' + hi + '}}' + finAmtR(R) + '\\cdot' + rq + '^{k}', { size: fs * 1.25, col: 'T', al: 'l' }); y += fs * 4.4;
-  S.rich(r1.x + fs * 0.3, y + fs * 0.7, '=' + finAmtR(R) + '\\cdot\\frac{' + rq + '^{' + n + '}-1}{' + rq + '-1}' + (pp.due ? '\\cdot' + rq : '') + '\\approx ' + finRM(FV) + cm, { size: fs * 1.15, col: ST_V, al: 'l', bold: true }); y += fs * 2.8;
+  S.rich(r1.x + fs * 0.3, y + fs * 1.5, '\\col{g}{\\text{Endwert}}=\\sum_{\\col{v}{k}=\\col{b}{' + lo + '}}^{\\col{r}{' + hi + '}}' + aR(R) + '\\cdot' + rq + '^{k}', { size: fs * 1.25, col: 'T', al: 'l' }); y += fs * 4.4;
+  S.rich(r1.x + fs * 0.3, y + fs * 0.7, '=' + aR(R) + '\\cdot\\frac{' + rq + '^{' + n + '}-1}{' + rq + '-1}' + (pp.due ? '\\cdot' + rq : '') + '\\approx ' + finRM(FV) + cm, { size: fs * 1.15, col: ST_V, al: 'l', bold: true }); y += fs * 2.8;
   // Summand der Rate, auf die gezeigt wird: Zeitpunkt t, Exponent k = n − t
-  if (hv >= 0) { const t = hv + (pp.due ? 0 : 1), k = n - t, v = R * Math.pow(q, k); S.rich(r1.x + fs * 0.3, y + fs * 0.5, '\\col{v}{t=' + t + '}:\\ k=' + k + '\\ \\Rightarrow\\ ' + finAmtR(R) + '\\cdot' + rq + '^{' + k + '}' + (Math.abs(v - Math.round(v * 100) / 100) < 1e-9 ? '=' : '\\approx ') + finRM(v) + cm, { size: fs * 0.95, col: 'T', al: 'l' }); }
+  if (hv >= 0) { const t = hv + (pp.due ? 0 : 1), k = n - t, v = R * Math.pow(q, k); S.rich(r1.x + fs * 0.3, y + fs * 0.5, '\\col{v}{t=' + t + '}:\\ k=' + k + '\\ \\Rightarrow\\ ' + aR(R) + '\\cdot' + rq + '^{' + k + '}' + (Math.abs(v - Math.round(v * 100) / 100) < 1e-9 ? '=' : '\\approx ') + finRM(v) + cm, { size: fs * 0.95, col: 'T', al: 'l' }); }
   else if (!C.exp) S.text(r1.x + fs * 0.3, y + fs * 0.5, 'Zeige auf einen Pfeil: Hier steht dann sein Summand, im Diagramm ist sein Jahr markiert.', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   y += fs * 1.8;
   const info = [
     { s: (P.solve ? 'Gesuchte Rate: ' + Fin.money(R) + ' CHF pro ' + finUnit(pp.m) : 'Rate: ' + Fin.money(R) + ' CHF pro ' + finUnit(pp.m)), bold: true }, null,
-    { s: 'Eingezahlt: ' + n + ' · ' + Fin.money(R) + ' = ' + Fin.money(paid) + ' CHF' }, { s: 'Zinsen: ' + Fin.money(FV - paid) + ' CHF', col: ST_G }, { s: 'Endwert: ' + Fin.money(FV) + ' CHF', bold: true, col: ST_V },
+    { s: 'Eingezahlt: ' + n + ' · ' + (P.solve ? aR(R) : Fin.money(R)) + ' = ' + Fin.money(paid) + ' CHF' }, { s: 'Zinsen: ' + Fin.money(FV - paid) + ' CHF', col: ST_G }, { s: 'Endwert: ' + Fin.money(FV) + ' CHF', bold: true, col: ST_V },
     null, { s: pp.m === 1 ? 'Jahreszins ' + Fin.pct(P.p, 3) + ', Zinsfaktor r = ' + rq : 'Jahreszins ' + Fin.pct(P.p, 3) + ' → konformer Zins ' + Fin.pct(pp.iPct, 4) + ' pro ' + finUnit(pp.m) + ', r = ' + rq, col: 'M', size: 0.9 },
     { s: 'Der Zeitpunkt der ersten Zahlung bestimmt die obere, der letzten die untere Summationsgrenze.', col: 'M', size: 0.85 }];
   stLines(S, r1.x + fs * 0.3, y, info, C, { fs: stFitLines(info, { w: r1.w, h: r1.y + r1.h - y }, C) });
@@ -630,6 +634,8 @@ function finSceneLoan(S, W, H, C) {
   const lw = wide ? W * 0.5 : W - 2 * pad, r1 = { x: pad, y: y0, w: lw, h: wide ? hh : hh * 0.55 }, r2 = wide ? { x: pad + lw + pad, y: y0, w: W - lw - 3 * pad, h: hh } : { x: pad, y: y0 + r1.h + pad, w: W - 2 * pad, h: hh - r1.h - pad };
   const lo = pp.due ? 0 : 1, hi = pp.due ? n - 1 : n;
   let y = r1.y;
+  // Verweisziele der Überschrift: Raten, Annuität, Tilgungsplan (unten), Säulen
+  S.hl = [{ id: 'pay', box: [pad, pad + fs * 0.9, W - pad, axisY + fs * 1.6] }, { id: 'R', box: [r1.x, y, r1.x + r1.w, y + fs * 6.2] }, { id: 'bars', box: [r2.x, r2.y, r2.x + r2.w, r2.y + r2.h] }];
   S.rich(r1.x + fs * 0.3, y + fs * 1.5, '\\col{g}{' + finAmtR(K) + '}=R\\cdot\\sum_{\\col{v}{k}=\\col{b}{' + lo + '}}^{\\col{r}{' + hi + '}}' + rq + '^{-k}', { size: fs * 1.2, col: 'T', al: 'l' }); y += fs * 3.8;
   S.text(r1.x + fs * 0.3, y + fs * 0.6, 'Annuität:', { size: fs * 1.0, col: 'M', al: 'l', bs: 'm' });
   S.rich(r1.x + fs * 0.3 + finMeasure('Annuität:', fs) + fs * 0.6, y + fs * 0.6, 'R\\approx ' + finRM(R) + cm, { size: fs * 1.2, col: ST_V, al: 'l', bold: true }); y += fs * 2.2;
@@ -645,6 +651,7 @@ function finSceneLoan(S, W, H, C) {
   if (rows.length + 1 > maxRows) { const keep = Math.max(3, maxRows - 3); idx = idx.slice(0, keep).concat([-1], idx.slice(-2)); rows = rows.slice(0, keep).concat([['…', '', '', '', '']], rows.slice(-2)); }
   rows.push(['Σ', '', Fin.money(tot), Fin.money(K), '']); idx.push(-1);
   const tw0 = cols.reduce((a, c) => a + c.w, 0), tfs = Math.max(8, Math.min(fs, (r1.w - fs) / tw0, (r1.y + r1.h - y - fs * 0.5) / ((rows.length + 1) * 1.75)));
+  S.hl.push({ id: 'tab', box: [r1.x, y - fs * 0.4, r1.x + fs * 0.3 + tw0 * tfs + 4, y + fs * 1.1 + (rows.length + 1) * tfs * 1.75 + 4] });
   S.text(r1.x + fs * 0.3, y + fs * 0.4, 'Tilgungsplan (CHF)', { size: fs * 0.92, col: 'T', al: 'l', bs: 'm', bold: true });
   stTable(S, r1.x + fs * 0.3, y + fs * 1.1, cols, rows, { fs: tfs, sum: true, hl: hv >= 0 && idx.indexOf(hv) >= 0 ? idx.indexOf(hv) : undefined }, C);
   idx.forEach((i, j) => { if (i >= 0) S.hit(r1.x + fs * 0.3, y + fs * 1.1 + tfs * 1.75 * (j + 1), tw0 * tfs, tfs * 1.75, { kind: 'payh', i }); });
@@ -689,6 +696,8 @@ function finSceneValue(S, W, H, C) {
     S.poly([[b2[0] - ux * hl - uy * hl * 0.4, b2[1] - uy * hl + ux * hl * 0.4], [b2[0], b2[1]], [b2[0] - ux * hl + uy * hl * 0.4, b2[1] - uy * hl - ux * hl * 0.4]], { col: ST_R, fill: ST_R, close: true, lw: 1 }); }
   const arcLab = kind === 'auf' ? '\\cdot ' + Fin.rText(P.p) + '^{' + P.n + '}' : kind === 'ab' ? ':' + Fin.rText(P.p) + '^{' + P.n + '}' : kind === 'abschr' ? '\\cdot ' + Fin.num(1 - P.p / 100, 6) + '^{' + P.n + '}' : '\\cdot r^{' + finRN(vc.n, 2) + '}';
   S.rich(mid, arcY - ah - fs * 0.9, arcLab, { size: fs, col: ST_R, al: 'c', bold: true });
+  // Verweisziele der Überschrift: Bogen mit Faktor, Anfangs- und Endwert, Diagramm (unten)
+  S.hl = [{ id: 'arc', box: [X(0), arcY - ah - fs * 2.2, X(nShow), arcY + fs * 0.2] }, { id: 'K0', box: [X(0) - fs * 2.6, axisY - fs * 3.1, X(0) + fs * 2.6, axisY + fs * 0.9] }, { id: 'Kn', box: [X(nShow) - fs * 2.6, axisY - fs * 3.1, X(nShow) + fs * 2.6, axisY + fs * 0.9] }];
   // Rechnung
   const y0 = rTop.h + pad * 0.2, hh = H - y0 - pad, wide = W >= 820, lw = wide ? W * 0.47 : W - 2 * pad;
   const r1 = { x: pad, y: y0, w: lw, h: wide ? hh : hh * 0.45 }, r2 = wide ? { x: pad + lw + pad, y: y0, w: W - lw - 3 * pad, h: hh } : { x: pad, y: y0 + r1.h + pad, w: W - 2 * pad, h: hh - r1.h - pad };
@@ -713,6 +722,7 @@ function finSceneValue(S, W, H, C) {
   const lx = r2.x + fs * 5.9 + finMeasure('mit Zinseszins', fs * 0.82) + fs * 1.2;
   S.line(lx, r2.y + fs * 2.0, lx + fs * 1.6, r2.y + fs * 2.0, { col: ST_O, lw: 2, dash: true }); S.text(lx + fs * 1.9, r2.y + fs * 2.0, 'nur einfacher Zins', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' });
   const rch = { x: r2.x, y: r2.y + fs * 2.4, w: r2.w, h: r2.h - fs * 2.4 };
+  S.hl.push({ id: 'chart', box: [r2.x, r2.y, r2.x + r2.w, r2.y + r2.h] });
   const ymax = Math.max(base * Math.pow(qs, nShow), base * (1 + Math.max(0, pShow) / 100 * nShow), base) * 1.08;
   const ch = stLineChart(S, rch, [{ pts: lin, col: ST_O, lw: 1.8 }, { pts: ser, col: ST_B, lw: 2.6 }], { xmin: 0, xmax: nShow, ymin: 0, ymax, xlabel: 'Jahre', yfmt: v => Fin.money(v, 0) }, C);
   S.circ(ch.X(nShow), ch.Y(base * Math.pow(qs, nShow)), 5, { fill: ST_V });
@@ -746,6 +756,10 @@ function finSceneMarch(S, W, H, C) {
       if (isHol) S.text(lx + (d - 0.5) * cw, gy + m * chh + chh / 2, '✓', { size: Math.min(cw, chh) * 0.75, col: '#ffffff', al: 'c', bs: 'm', bold: true });
     }
   }
+  // Verweisziele der Überschrift: Kalender, Bringtag, Holtag (Marchzins z folgt bei der Rechnung)
+  { const cell = k => { const mm = Math.floor(k / 30), dd = k % 30; return [lx + dd * cw - 2, gy + mm * chh - 2, lx + (dd + 1) * cw + 2, gy + (mm + 1) * chh + 2]; };
+    S.hl = [{ id: 'cal', box: [rc.x, gy - fs * 1.2, lx + 30 * cw + 2, gy + 12 * chh + 2] }, { id: 'bring', box: cell(inYear(start - 1)) }];
+    if (days > 0) S.hl.push({ id: 'hol', box: cell(inYear(start - 1 + days)) }); }
   for (let d = 1; d <= 30; d++) if (d === 1 || d % 5 === 0) S.text(lx + (d - 0.5) * cw, gy - fs * 0.6, String(d), { size: fs * 0.78, col: 'M', al: 'c', bs: 'm' });
   // Legende
   const ly = gy + 12 * chh + fs * 0.9;
@@ -763,6 +777,7 @@ function finSceneMarch(S, W, H, C) {
   step('d=(' + m2 + '-' + m1 + ')\\cdot30+(' + a2 + '-' + a1 + ')' + (days < 0 || (m2 - m1) * 30 + (a2 - a1) < 0 ? '+360' : '') + '=\\col{b}{' + days + '}\\ \\text{Tage}');
   if (d1 > 30 || d2 > 30 || Fin.dayAdj(d1, m1, 2023) !== d1 || Fin.dayAdj(d2, m2, 2023) !== d2) S.text(x, y - fs * 0.5, 'Der 31. und das Ende des Februars zählen als 30.', { size: fs * 0.82, col: 'M', al: 'l', bs: 'm' }), y += fs * 0.9;
   step('z=\\frac{d}{360}\\cdot\\frac{p\\cdot K}{100}=\\frac{' + days + '}{360}\\cdot\\frac{' + finRN(P.p, 3) + '\\cdot' + finAmtR(P.K) + '}{100}');
+  S.hl.push({ id: 'z', box: [rr.x, y - fs * 2.4, rr.x + rr.w, y + fs * 1.9] });
   step('\\approx ' + finRM(z) + cm, { col: ST_V, bold: true, size: fs * 1.3 });
   const rest = [{ s: 'Kapital ' + Fin.money(P.K, 0) + ' CHF zu ' + Fin.pct(P.p, 3) + ' für ' + days + ' Tage.', col: 'M', size: 0.9 },
     { s: 'Ein ganzes Jahr hat 360 Tage; ' + days + ' Tage sind ' + Fin.num(days / 360, 4) + ' des Jahres.', col: 'M', size: 0.9 },
@@ -893,10 +908,12 @@ function finSceneConform(S, W, H, C) {
     ln('=(1+' + finRN(P.i / 100, 5) + ')^{' + m + '}-1\\approx ' + finRN(pYear, 4) + '\\,\\%', { col: ST_V, bold: true, size: fs * 1.25 });
     S.text(x, y + fs * 0.3, 'effektiver Jahreszins (nicht ' + Fin.num(P.i * m, 4) + ' %)', { size: fs * 0.88, col: 'M', al: 'l', bs: 'm' }); y += fs * 1.6;
   }
+  S.hl = [{ id: 'i', box: [r1.x, r1.y + fs * 1.4, r1.x + r1.w, y - fs * 0.2] }, { id: 'chart', box: [r2.x, r2.y, r2.x + r2.w, r2.y + r2.h] }];   // Verweisziele der Überschrift
   // Tabelle der Monate
   const cols = [{ h: finUnit(m), w: 4.6, al: 'l' }, { h: 'konform', w: 7.6 }, { h: 'proportional', w: 7.6 }];
   const rows = []; for (let k = 0; k <= m; k++) rows.push([String(k), Fin.money(yp.conform[k]), Fin.money(yp.prop[k])]);
   const tfs = Math.max(8, Math.min(fs, (r1.w - fs) / cols.reduce((a, c) => a + c.w, 0), (r1.y + r1.h - y - fs * 1.6) / ((rows.length + 1) * 1.75)));
+  { const nr = Math.min(rows.length, 13) + 1; S.hl.push({ id: 'tab', box: [r1.x, y - fs * 0.2, x + cols.reduce((a, c) => a + c.w, 0) * tfs + 4, y + fs * 1.0 + (rows.length <= 13 ? nr : 8) * tfs * 1.75 + 4] }); }
   S.text(x, y + fs * 0.4, 'Kapital ' + Fin.money(P.K, 0) + ' CHF im Lauf eines Jahres (CHF)', { size: fs * 0.9, col: 'T', al: 'l', bs: 'm', bold: true });
   if (rows.length <= 13) stTable(S, x, y + fs * 1.0, cols, rows, { fs: tfs }, C);
   else { const keep = rows.slice(0, 4).concat([['…', '', '']], rows.slice(-2)); stTable(S, x, y + fs * 1.0, cols, keep, { fs: tfs }, C); }

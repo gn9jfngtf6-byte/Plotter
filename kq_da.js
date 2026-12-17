@@ -14,7 +14,7 @@
     // ───────────────────────── Kapitel «Grundbegriffe und Häufigkeiten» ─────────────────────────
     gh: {
       goal: r`Du unterscheidest Grundgesamtheit und Stichprobe, beurteilst Stichproben und bestimmst relative Häufigkeiten in Klassen.`,
-      view: 'data',
+      view: 'freq',
       ks: [r`Grundgesamtheit, Stichprobe, Stichprobenumfang`, r`Ist die Stichprobe repräsentativ?`, r`Relative Häufigkeit`, r`Klasseneinteilung mit rechts offenen Intervallen`, r`Typische Fehler bei Häufigkeiten`],
       us: [r`Merke «Grundgesamtheit, Stichprobe, Stichprobenumfang» und die erste Übung dazu`, r`Übung «Ist die Stichprobe repräsentativ?»`, r`Merke «Absolute und relative Häufigkeit, Klasseneinteilung»`, r`Einstieg «Der Schulweg» und Merke «Absolute und relative Häufigkeit, Klasseneinteilung»`, r`Übung «Finden Sie den Fehler» im Kapitel «Grundbegriffe und Häufigkeiten»`],
       qs: [
@@ -78,7 +78,7 @@
     // ───────────────────────── Kapitel «Diagramme» ─────────────────────────
     dg: {
       goal: r`Du berechnest Winkel für Kuchendiagramme, wählst das passende Diagramm und erkennst irreführende Grafiken.`,
-      view: 'data',
+      view: 'chart',
       ks: [r`Winkel im Kuchendiagramm`, r`Rückwärts: vom Winkel zur Anzahl`, r`Welches Diagramm passt?`, r`Histogramm`, r`Irreführende Grafiken`],
       us: [r`Einstieg «Wie kommen wir zur Schule?» und Merke «Balkendiagramm und Kuchendiagramm»`, r`Übung «Rückwärts: Das Kuchendiagramm zeigt das Verkehrsmittel …»`, r`Übung «Welches Diagramm eignet sich am besten?»`, r`Merke «Histogramm»`, r`Übung «Finden Sie den Fehler» im Kapitel «Diagramme»`],
       qs: [
@@ -142,7 +142,7 @@
     // ───────────────────────── Kapitel «Lagemasse» ─────────────────────────
     lm: {
       goal: r`Du bestimmst Mittelwert, Median und Modus und wählst das passende Lagemass.`,
-      view: 'data',
+      view: 'loc',
       ks: [r`Mittelwert`, r`Mittelwert aus einer Häufigkeitstabelle`, r`Median`, r`Welches Lagemass passt?`, r`Typische Fehler bei Lagemassen`],
       us: [r`Merke «Mittelwert, Median, Modus»`, r`Übung «Die Noten einer Prüfung von 25 Lernenden»`, r`Einstieg «Was verdient man in der Firma?» b)`, r`Merke «Welches Lagemass?»`, r`Übung «Finden Sie den Fehler» im Kapitel «Lagemasse»`],
       qs: [
@@ -206,7 +206,7 @@
     // ───────────────────────── Kapitel «Streumasse» ─────────────────────────
     sm: {
       goal: r`Du berechnest Spannweite, Varianz und Standardabweichung und deutest sie.`,
-      view: 'data',
+      view: 'spread',
       ks: [r`Spannweite`, r`Varianz`, r`Standardabweichung`, r`Standardabweichung deuten`, r`Typische Fehler bei Streumassen`],
       us: [r`Merke «Spannweite, Varianz und Standardabweichung»`, r`Übung «Berechnen Sie ohne Taschenrechner-Statistikmodus …»`, r`Merke «Mit dem Taschenrechner»`, r`Übung «Zwei Klassen haben dieselbe Mathematikprüfung geschrieben»`, r`Übung «Finden Sie den Fehler» im Kapitel «Streumasse»`],
       qs: [
@@ -270,7 +270,7 @@
     // ───────────────────────── Kapitel «Quartile und Boxplot» ─────────────────────────
     qb: {
       goal: r`Du bestimmst Quartile und Quartilsdifferenz, liest Boxplots und vergleichst Datenreihen damit.`,
-      view: 'data',
+      view: 'box',
       ks: [r`Quartile bei ungeradem $n$`, r`Quartile bei geradem $n$`, r`Quartilsdifferenz und Ausreisser`, r`Boxplot lesen`, r`Typische Fehler bei Quartilen`],
       us: [r`Merke «Quartile und Quartilsdifferenz»`, r`Einstieg «Zwei Klassen, ein Test» b)`, r`Merke «Quartile und Quartilsdifferenz» (Quartilsdifferenz)`, r`Merke «Boxplot» und die Übung zum Boxplot der Monatslöhne`, r`Übung «Finden Sie den Fehler» im Kapitel «Quartile und Boxplot»`],
       qs: [
@@ -334,7 +334,7 @@
     // ───────────────────────── Kapitel «Bivariate Daten» ─────────────────────────
     bv: {
       goal: r`Du ergänzt Kontingenztafeln, berechnest Anteile mit dem richtigen Bezug und vergleichst Gruppen fair.`,
-      view: null,
+      view: 'biv',
       ks: [r`Kontingenztafel ergänzen`, r`Anteil innerhalb einer Zeile`, r`Anteil innerhalb einer Spalte`, r`Gruppen fair vergleichen`, r`Typische Fehler bei Anteilen`],
       us: [r`Merke «Kontingenztafel» und die Übung zur Firma mit 120 Mitarbeitenden`, r`Merke «Anteile: Von welcher Gruppe?»`, r`Einstieg «Wer trägt einen Velohelm?» und Merke «Anteile: Von welcher Gruppe?»`, r`Einstieg «Wer trägt einen Velohelm?» (Zeitungstitel)`, r`Übung «Finden Sie den Fehler» im Kapitel «Bivariate Daten»`],
       qs: [

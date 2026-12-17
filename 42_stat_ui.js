@@ -24,12 +24,12 @@ const STAT_DESC = {
   dice2: ['Zwei Würfel, die Augensumme wird gezählt.', 'Beobachte: Die Summe 7 kommt am häufigsten, 2 und 12 am seltensten. Es entsteht eine «Dreiecksverteilung».'],
   galton: ['Jede Kugel fällt durch ein Dreieck aus Stiften und geht bei jedem Stift links oder rechts weiter. Unten sammeln sie sich in Fächern.', 'Beobachte: Es entsteht die Glockenkurve. Das ist die Binomialverteilung (rot), die sich der Normalverteilung (violett) annähert. Bei p ≠ 0.5 wird sie schief.'],
   pi: ['Zufallspunkte fallen in ein Quadrat der Seitenlänge 1. Der Anteil im Viertelkreis ist π/4.', 'Beobachte: Mit mehr Punkten nähert sich 4·k/n der Zahl π, aber langsam.'],
-  buffon: ['Nadeln fallen auf ein Papier mit parallelen Linien im Abstand 1. Gezählt wird, wie oft eine Nadel eine Linie trifft.', 'Beobachte: Der Trefferanteil ist 2·l/π. Daraus lässt sich π schätzen.'],
+  buffon: ['Nadeln der Länge l fallen auf ein Papier mit parallelen Linien im Abstand 1. Gezählt wird, wie oft eine Nadel eine Linie trifft.', 'Beobachte: Der Trefferanteil ist 2·l/π. Daraus lässt sich π schätzen.'],
   monty: ['Hinter einer von drei Türen steht ein Auto. Du wählst eine Tür, der Moderator öffnet eine Ziegen-Tür. Bleiben oder wechseln?', 'Beobachte: Wechseln gewinnt in 2 von 3 Fällen. Spiel selbst ein paar Runden und lass dann viele Spiele simulieren.'],
   birthday: ['In einer Gruppe von k Personen wird geprüft, ob zwei am selben Tag Geburtstag haben.', 'Beobachte: Schon bei 23 Personen ist die Wahrscheinlichkeit grösser als 50 %.'],
   walk: ['Jeder Läufer geht bei jedem Schritt mit Wahrscheinlichkeit p einen Schritt nach rechts (+1), sonst nach links (−1).', 'Beobachte: Die Streuung wächst nur wie √t, und die Orte der Läufer verteilen sich wie eine Normalverteilung.'],
   clt: ['Aus einer Verteilung werden Stichproben der Grösse n gezogen. Gezählt werden ihre Mittelwerte.', 'Beobachte: Egal wie die Ausgangsverteilung aussieht: Die Mittelwerte folgen einer Glockenkurve, die mit n schmaler wird (σ/√n).'],
-  ci: ['Aus einer Grundgesamtheit mit bekanntem Wert wird immer wieder eine Stichprobe gezogen und daraus ein Konfidenzintervall gebildet.', 'Beobachte: Ungefähr der Anteil «Vertrauensniveau» der Intervalle überdeckt den wahren Wert. Die roten verfehlen ihn.'],
+  ci: ['Aus einer Grundgesamtheit mit bekanntem Wert wird immer wieder eine Stichprobe gezogen und daraus ein Konfidenzintervall gebildet.', 'Beobachte: Bei einem Vertrauensniveau von 95 % überdecken auf lange Sicht etwa 95 % der Intervalle den wahren Wert, bei 90 % etwa 90 %. Die roten verfehlen ihn.'],
   urn: ['Aus einer Urne mit n nummerierten Kugeln werden k Kugeln gezogen. Zwei Fragen legen das Modell fest: Wird zurückgelegt? Zählt die Reihenfolge?', 'Beobachte: Die vier Kombinationen ergeben vier Zählformeln. Mit «Neue Ziehung» siehst du ein Beispiel; die Rechnung zeigt die Anzahl der Möglichkeiten und die Wahrscheinlichkeit.'],
   bayes: ['Ein Test für eine seltene Krankheit ist nicht perfekt. Wie sicher ist man nach einem positiven Test wirklich krank?', 'Beobachte: Bei seltenen Krankheiten sind die meisten positiv Getesteten gesund (violett), obwohl der Test gut ist.']
 };
@@ -442,11 +442,11 @@ function statDraw(w, h) {
 }
 
 // ── LaTeX (TikZ) ─────────────────────────────────────────────────────
-const ST_TEX = { 'π': '$\\pi$', 'σ': '$\\sigma$', 'μ': '$\\mu$', '≈': '$\\approx$', '≤': '$\\le$', '≥': '$\\ge$', '±': '$\\pm$', '·': '$\\cdot$', '√': '$\\sqrt{}$', '−': '$-$', '×': '$\\times$', '∞': '$\\infty$', '²': '$^2$', '³': '$^3$', 'ⁿ': '$^n$', '→': '$\\to$', '°': '$^\\circ$', '…': '\\ldots{}', '–': '--', '|': '$|$', 'x̄': '$\\bar{x}$', 'p̂': '$\\hat{p}$', 'Σ': '$\\Sigma$', '■': '\\rule{0.8ex}{0.8ex}', '⇒': '$\\Rightarrow$', '÷': '$\\div$', 'α': '$\\alpha$', '✓': 'ok' };
+const ST_TEX = { 'π': '$\\pi$', 'σ': '$\\sigma$', 'μ': '$\\mu$', '≈': '$\\approx$', '≤': '$\\le$', '≥': '$\\ge$', '±': '$\\pm$', '·': '$\\cdot$', '√': '$\\sqrt{}$', '−': '$-$', '×': '$\\times$', '∞': '$\\infty$', '²': '$^2$', '³': '$^3$', 'ⁿ': '$^n$', '→': '$\\to$', '°': '$^\\circ$', '…': '\\ldots{}', '–': '--', '|': '$|$', 'x̄': '$\\bar{x}$', 'p̂': '$\\hat{p}$', 'Σ': '$\\Sigma$', '■': '\\rule{0.8ex}{0.8ex}', '⇒': '$\\Rightarrow$', '÷': '$\\div$', 'α': '$\\alpha$', 'ε': '$\\varepsilon$', 'δ': '$\\delta$', '✓': 'ok' };
 function statTexText(s) {
   let o = String(s).replace(/[\\{}]/g, c => (c === '\\' ? '\\textbackslash{}' : '\\' + c)).replace(/([&%#_$^~])/g, (m, c) => (c === '^' ? '\\^{}' : c === '~' ? '\\~{}' : '\\' + c));
   const SUPM = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ᵗ': 't', 'ˣ': 'x', 'ⁿ': 'n' };
-  o = o.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ᵗˣⁿ]+/g, m => '$^{' + m.split('').map(c => SUPM[c]).join('') + '}$').replace(/\u2009/g, '\\,').replace(/x̄|p̂/g, m => ST_TEX[m]).replace(/[πσμ≈≤≥±·√−×∞²³ⁿ→°…–|÷Σα✓■⇒]/g, m => ST_TEX[m] || m);
+  o = o.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ᵗˣⁿ]+/g, m => '$^{' + m.split('').map(c => SUPM[c]).join('') + '}$').replace(/\u2009/g, '\\,').replace(/x̄|p̂/g, m => ST_TEX[m]).replace(/[πσμ≈≤≥±·√−×∞²³ⁿ→°…–|÷Σαεδ✓■⇒]/g, (m, i, str) => ((m === 'ε' || m === 'δ') && /[\u0370-\u03ff\u1f00-\u1fff]/.test(str.charAt(i - 1) + str.charAt(i + 1)) ? m : ST_TEX[m] || m));   // ε, δ nur als einzelne Zeichen (nicht in griechischem Text)
   o = o.replace(/[①②③④]/g, c => '\\textcircled{\\scriptsize ' + ('①②③④'.indexOf(c) + 1) + '}').replace(/′/g, "'");   // Kreisziffern, Strich (Ableitung) für pdflatex
   return o;
 }
@@ -538,6 +538,10 @@ function stAxisTex(m, fr, Gs, k, H, cn, lwp) {
     if (fr.xt) { opt.push('xtick={' + fr.xt.map(t => f(t[0])).join(',') + '}'); opt.push('xticklabels={' + fr.xt.map(t => '{' + (typeof finRichTex === 'function' ? finRichTex(t[1]) : f(t[0])) + '}').join(',') + '}'); }
     else opt.push('xtick distance=' + f(fr.sx));
     opt.push('ytick distance=' + f(fr.sy));
+    // stark gezoomter Ausschnitt: Achsenzahlen mit genügend Nachkommastellen (pgfplots rundet sonst auf 2 Stellen)
+    const prc = st => (st > 0 && st < 0.01 ? Math.min(8, Math.ceil(-Math.log10(st) - 1e-9)) : 0), px = fr.xt ? 0 : prc(fr.sx), py = prc(fr.sy);
+    if (px) opt.push('xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=' + px + '}');
+    if (py) opt.push('yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=' + py + '}');
   }
   if (anyExpr) opt.push('restrict y to domain=' + f(w.y0 - 3 * hgt) + ':' + f(w.y1 + 3 * hgt));
   const fns = C.filter(c => c.fn).map(c => c.fn + '(\\x)=' + c.expr.replace(/\bx\b/g, '\\x') + ';');
@@ -571,7 +575,7 @@ const ST_PGF_STYLE = '\\pgfplotsset{jframe/.style={anchor=south west, scale only
 // Szene → TikZ (gemeinsam mit der Finanzmathematik, 52_fin_ui.js)
 // LaTeX der Szene, mit dem Hinweis der Kontrolle, falls eine Rechnung auf der Zeichenfläche nicht stimmt
 function stSceneTex(S, W, H, label, fs0) {
-  const t = stSceneTexRaw(S, W, H, label, fs0); let bad = [];
+  const t = stSceneTexRaw(S, W, H, label, fs0).replace(/″/g, "''").replace(/′/g, "'"); let bad = [];   // Striche der Ableitung: LaTeX kennt ″ und ′ nicht
   try { if (typeof JCheck !== 'undefined') bad = JCheck.sceneBad(S); } catch (e) { bad = []; }
   return bad.length ? '\\emph{' + JCheck.MSG + '}\\par\n' + t : t;
 }

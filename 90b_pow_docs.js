@@ -164,3 +164,76 @@
   Pow.doc = doc; Pow.sceneLines = sceneLines;
   Pow.famDoc = (n, x) => doc(fam(n, x)); Pow.negDoc = (n, x) => doc(negp(n, x)); Pow.rootDoc = (n, m, x) => doc(root(n, m, x)); Pow.genDoc = F => doc(gen(F)); Pow.eqDoc = (F, y) => doc(eq(F, y));
 })();
+
+// ───────── Wurzel nach Heron: Rechteck wird Quadrat (Option der Ansicht «Wurzelfunktionen und Umkehrung») ─────────
+// Rechteck mit Flächeninhalt a, Seiten x und a/x. Neue Seite = Mittelwert der beiden Seiten: x_{k+1} = (x_k + a/x_k)/2.
+//   Pow.HER_MAX               höchste Schrittzahl
+//   Pow.heron(a, x0, k)       [{k, x, y}] für die Schritte 0 … k (y = a/x)
+//   Pow.heronOk(a, x0)        bereinigte Werte {a, x0} (a > 0, x0 > 0)
+//   Pow.heronDoc(a, x0, k)    Rechenweg
+(function () {
+  const { DOC, fmtT } = Dif, HER_MAX = 10;
+  const sig = (v, d) => { if (!isFinite(v)) return String(v); const r = Number(v.toPrecision(d || 9)); return fmtT(r, 12); };   // höchstens d gültige Ziffern
+  const exactDec = v => isFinite(v) && Math.abs(v * 1e6 - Math.round(v * 1e6)) < 1e-7 * Math.max(1, Math.abs(v));
+  function heronOk(a, x0) {
+    a = Number(a); if (!(a > 0) || !isFinite(a)) a = 10; a = Math.min(1000, Math.max(0.01, a));
+    x0 = Number(x0); if (!(x0 > 0) || !isFinite(x0)) x0 = a; x0 = Math.min(Math.max(a, 1) * 4, Math.max(Math.min(a, 1) / 4, x0));
+    return { a, x0 };
+  }
+  function heron(a, x0, k) {
+    const o = heronOk(a, x0); k = Math.max(0, Math.min(HER_MAX, Math.round(Number(k)) || 0));
+    const L = [{ k: 0, x: o.x0, y: o.a / o.x0 }];
+    for (let i = 1; i <= k; i++) { const p = L[i - 1], x = (p.x + p.y) / 2; L.push({ k: i, x, y: o.a / x }); }
+    return L;
+  }
+  // Anzahl übereinstimmender Nachkommastellen mit √a (höchstens 12)
+  function goodDigits(v, a) { const e = Math.abs(v - Math.sqrt(a)); if (e < 1e-13) return 12; return Math.max(0, Math.min(12, Math.floor(-Math.log10(e / 0.5)))); }
+  function heronDoc(a, x0, k) {
+    const o = heronOk(a, x0), L = heron(o.a, o.x0, k), d = DOC(), aT = sig(o.a), last = L[L.length - 1], r = Math.sqrt(o.a);
+    d.h('Wurzel nach Heron: Rechteck wird Quadrat');
+    d.p('**Idee:** Gesucht ist $\\sqrt{' + aT + '}$, die Seite eines Quadrats mit Flächeninhalt $' + aT + '$. Man beginnt mit einem Rechteck mit diesem Flächeninhalt und macht es Schritt für Schritt quadratischer: Die neue Seite ist der Mittelwert der beiden alten Seiten, die andere Seite wird so gewählt, dass der Flächeninhalt gleich bleibt.');
+    d.e('x_{k+1}=\\frac{1}{2}\\left(x_k+\\frac{' + aT + '}{x_k}\\right),\\qquad y_{k+1}=\\frac{' + aT + '}{x_{k+1}}');
+    d.p('**Start:** Rechteck mit den Seiten');
+    d.e('x_0=' + sig(o.x0) + ',\\qquad y_0=\\frac{' + aT + '}{' + sig(o.x0) + '}' + (exactDec(L[0].y) ? '=' : '\\approx') + sig(L[0].y));
+    L.slice(1).forEach((p, i) => {
+      const q = L[i], xs = sig(q.x), ys = sig(q.y), xn = (Number(xs) + Number(ys)) / 2;
+      d.p('**Schritt ' + (i + 1) + ':**');
+      d.e('x_{' + (i + 1) + '}=\\frac{1}{2}\\left(' + xs + '+' + ys + '\\right)' + (exactDec(xn) && Math.abs(xn - p.x) < 1e-12 * Math.max(1, p.x) ? '=' : '\\approx') + sig(p.x));
+      d.e('y_{' + (i + 1) + '}=\\frac{' + aT + '}{' + sig(p.x) + '}' + (exactDec(p.y) ? '=' : '\\approx') + sig(p.y));
+    });
+    d.b.push({ k: 'tab', head: ['$k$', '$x_k$', '$y_k$', '$x_k\\cdot y_k$', 'richtige Stellen'], rows: L.map(p => ['$' + p.k + '$', '$' + sig(p.x, 8) + '$', '$' + sig(p.y, 8) + '$', '$' + sig(o.a) + '$', '$' + goodDigits(p.x, o.a) + '$']) });
+    d.note('Die Wurzel liegt immer zwischen den beiden Seiten $x_k$ und $y_k$, ihr Mittelwert liegt näher bei der Wurzel. Ist man einmal nahe dran, verdoppelt sich die Anzahl richtiger Stellen bei jedem Schritt ungefähr.');
+    const done = Math.abs(last.x - last.y) < 1e-9 * Math.max(1, r);
+    if (L.length === 1 && !done) d.res('Am Anfang: Die Wurzel liegt zwischen $' + sig(Math.min(last.x, last.y), 8) + '$ und $' + sig(Math.max(last.x, last.y), 8) + '$');
+    else d.res(done ? 'Das Rechteck ist ein Quadrat: $\\sqrt{' + aT + '}\\approx' + sig(last.x, 10) + '$' : 'Nach ' + (L.length - 1) + (L.length === 2 ? ' Schritt' : ' Schritten') + ': $x_{' + (L.length - 1) + '}\\approx' + sig(last.x, 10) + '$, die Wurzel liegt zwischen $' + sig(Math.min(last.x, last.y), 8) + '$ und $' + sig(Math.max(last.x, last.y), 8) + '$');
+    return d;
+  }
+  Object.assign(Pow, { HER_MAX, heron, heronOk, heronDoc, heronDigits: goodDigits });
+})();
+
+// ───────── Vergrössern: Länge, Fläche, Volumen (Option der Ansicht «Potenzfunktionen xⁿ») ─────────
+// Ein Würfel mit Kante 1 cm wird mit dem Faktor k vergrössert: L(k) = k, A(k) = k², V(k) = k³.
+//   Pow.LAV_MAX   grösster Faktor     Pow.lavOk(k)   Faktor 0 … LAV_MAX, auf Hundertstel     Pow.lavDoc(k)   Rechenweg
+(function () {
+  const { DOC, fmtT } = Dif, LAV_MAX = 3;
+  const lavOk = k => { k = Number(k); if (!isFinite(k)) k = 2; return Math.round(Math.max(0, Math.min(LAV_MAX, k)) * 100) / 100; };
+  const f = v => fmtT(Math.round(v * 1e8) / 1e8, 8), par = t => (/^-/.test(t) ? '\\left(' + t + '\\right)' : t);
+  function lavDoc(k) {
+    k = lavOk(k); const d = DOC(), kT = f(k), L = k, A = k * k, V = k * k * k, cm = '\\,\\text{cm}';
+    d.h('Vergrössern: Länge, Fläche, Volumen');
+    d.p('**Ausgangslage:** Ein Würfel mit der Kantenlänge $1' + cm + '$ wird mit dem Faktor $k=' + kT + '$ vergrössert. Dabei wird jede Länge $k$-mal so gross.');
+    d.p('**Länge** (eine Kante):');
+    d.e('L=' + kT + '\\cdot1' + cm + '=' + f(L) + cm);
+    d.p('**Fläche** (eine Seitenfläche): Beide Seiten werden $k$-mal so lang.');
+    d.e('A=' + par(kT) + '\\cdot' + par(kT) + '\\cdot1' + cm + '^2=' + par(kT) + '^2\\cdot1' + cm + '^2=' + f(A) + cm + '^2');
+    d.p('**Volumen** (der ganze Würfel): Alle drei Kanten werden $k$-mal so lang.');
+    d.e('V=' + par(kT) + '\\cdot' + par(kT) + '\\cdot' + par(kT) + '\\cdot1' + cm + '^3=' + par(kT) + '^3\\cdot1' + cm + '^3=' + f(V) + cm + '^3');
+    if (k >= 1 && Math.abs(k - Math.round(k)) < 1e-9) d.p('**Abzählen:** In die Seitenfläche passen $' + kT + '^2=' + f(A) + '$ Einheitsquadrate, in den Würfel $' + kT + '^3=' + f(V) + '$ Einheitswürfel.');
+    const ks = [0.5, 1, 1.5, 2, 3, 4, 10];
+    d.b.push({ k: 'tab', head: ['Faktor $k$', 'Länge (cm)', 'Fläche (cm²)', 'Volumen (cm³)'], rows: ks.map(q => ['$' + f(q) + '$', '$' + f(q) + '$', '$' + f(q * q) + '$', '$' + f(q * q * q) + '$']) });
+    d.note('Länge, Fläche und Volumen sind Potenzfunktionen des Faktors: $L(k)=k$, $A(k)=k^2$, $V(k)=k^3$. Für $k>1$ wächst das Volumen am schnellsten, für $0<k<1$ schrumpft es am schnellsten.');
+    d.res(k === 0 ? 'Faktor $k=0$: Der Würfel schrumpft auf einen Punkt' : 'Faktor $k=' + kT + '$: Länge $\\times' + kT + '$, Fläche $\\times' + f(A) + '$, Volumen $\\times' + f(V) + '$');
+    return d;
+  }
+  Object.assign(Pow, { LAV_MAX, lavOk, lavDoc });
+})();

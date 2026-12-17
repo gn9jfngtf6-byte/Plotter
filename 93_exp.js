@@ -18,6 +18,8 @@
 //   Expo.logExact(bq, yq)         log_b y als Bruch, wenn er aufgeht (sonst null)
 //   Expo.logb(b, y)               log_b y numerisch
 //   Expo.eN(n)                    (1 + 1/n)^n
+//   Expo.ez(n)                    Zahl e aus der Verzinsung: n Zinsperioden, Faktor q = 1 + 1/n, Kapital K = q^n nach einem Jahr (Expo.EZ_N: wählbare n)
+//   Expo.step(F, n)               Zwischenwerte: Schritt 1/2^n mit dem Faktor q = b^(1/2^n) pro Schritt (Wurzelschreibweise, exakt wenn möglich)
 //   Expo.fromAst(ast), Expo.raw(F)   Eingabe «2*3^x+1», «e^x», «100*1.05^x», «0.5^x» → F und zurück
 //   Rechenwege (Schritte und SV.Doc): 93b_exp_docs.js
 // ═════════════════════════════════════════════════════════════════
@@ -169,6 +171,23 @@ const Expo = (function () {
     return s;
   }
 
-  return { rnd, Qn, mk, fOf, evalExact, logExact, logb, growth, doubling, solve, eN, bTex, bTexP, fTex, logTex, logTexB, aPre, fromAst, raw, iroot };
+  // ── Zwischenwerte: Schritt 1/2^n, Faktor q = b^(1/2^n) pro Schritt ──
+  // {n, N = 2^n, dx, q, qq (exakter Bruch, wenn die Wurzel aufgeht, sonst null), tex (Wurzelschreibweise), prev (Faktor der Stufe davor)}
+  function step(F, n) {
+    n = Math.max(0, Math.min(STEP_MAX, Math.round(Number(n)) || 0)); const N = Math.pow(2, n), q = Math.pow(F.b, 1 / N);
+    let qq = null;
+    if (!F.e) { if (n === 0) qq = F.bq; else { const rn = iroot(F.bq.n, N), rd = iroot(F.bq.d, N); if (rn !== null && rd !== null && rd !== 0n) qq = div(E.Q(Number(rn)), E.Q(Number(rd))); } }
+    const tex = n === 0 ? bTex(F) : (n === 1 ? '\\sqrt{' : '\\sqrt[' + N + ']{') + bTex(F) + '}';
+    return { n, N, dx: 1 / N, q, qq, tex, prev: n > 0 ? Math.pow(F.b, 2 / N) : null };
+  }
+  const STEP_MAX = 12;
+  // ── Die Zahl e aus der Verzinsung: 1 Fr. zu 100 % pro Jahr, Zins in n gleichen Teilen gutgeschrieben ──
+  // EZ_N: wählbare Anzahl Zinsperioden (Regler, logarithmisch gestuft); EZ_NAMES: Perioden mit Namen
+  const EZ_N = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 26, 36, 52, 75, 100, 150, 200, 365, 500, 1000, 2000, 5000, 8760, 20000, 100000, 1000000];
+  const EZ_NAMES = { 1: 'jährlich', 2: 'halbjährlich', 4: 'vierteljährlich', 12: 'monatlich', 52: 'wöchentlich', 365: 'täglich', 8760: 'stündlich' };
+  const ezSnap = n => { n = Number(n); if (!(n >= 1)) return 1; let best = 1, bd = Infinity; EZ_N.forEach(v => { const d = Math.abs(Math.log(v / n)); if (d < bd) { bd = d; best = v; } }); return best; };
+  // {n, q = 1 + 1/n, K = q^n (Kapital nach einem Jahr), pct (Zins pro Periode in %), gap = e − K}
+  const ez = n => { n = ezSnap(n); const q = 1 + 1 / n, K = Math.pow(q, n); return { n, q, K, pct: 100 / n, gap: Math.E - K, at: t => Math.pow(q, Math.floor(t * n + 1e-9)) }; };
+  return { rnd, Qn, mk, fOf, evalExact, logExact, logb, growth, doubling, solve, eN, bTex, bTexP, fTex, logTex, logTexB, aPre, fromAst, raw, iroot, step, STEP_MAX, ez, ezSnap, EZ_N, EZ_NAMES };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Expo;

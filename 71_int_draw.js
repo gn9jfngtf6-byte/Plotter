@@ -86,6 +86,7 @@ const itgSegN = (S, m, x1, y1, x2, y2, o) => difSeg(S, m, x1, y1, x2, y2, o);
 
 // ═════════════ Ober-/Untersumme → Integral ═════════════
 function itgSceneSum(S, W, H, C) {
+  if (C.show && C.show.tacho) return itgSceneTacho(S, W, H, C);
   const F = C.F, f = F.f(0), a = C.a, b = C.b, n = C.n, fs = C.fs;
   const R = stLayout(W, H, [{ w: 0.58, rows: [2.3] }, { w: 0.42, rows: [1.45, 1.05] }]);
   const win = itgWindow(C, [f]), m = difFrame(S, R[0], win, C, { title: 'f(x)', xlab: 'x', ylab: 'y', info: '\\text{n}=' + n });
@@ -527,6 +528,43 @@ function itgSceneSub(S, W, H, C) {
   if (!canM && C.sm > 0) difLabel(S, m1, (m1.L + m1.R) / 2, m1.T + fs, '\\text{Übergang nur bei wachsendem g}', C, { col: ST_R });
 }
 const simpOr = n => { try { return calcSimplify(n); } catch (e) { return n; } };
+
+// ═════════════ Weg aus dem Tacho (Option von «Ober-/Untersumme → Integral») ═════════════
+// Oben die Strasse mit geschätzter und wirklicher Position, unten v(t) mit den Rechtecken der Ablesungen.
+function itgCar(S, x, y, w, col, a) {                                    // kleines Auto von der Seite, Mitte unten bei (x | y)
+  const h = w * 0.32; S.rect(x - w / 2, y - h - w * 0.12, w, h, { fill: col, a: a || 1, r: h * 0.3, noclip: true }); S.rect(x - w * 0.28, y - h - w * 0.12 - h * 0.7, w * 0.5, h * 0.75, { fill: col, a: (a || 1) * 0.85, r: h * 0.25, noclip: true });
+  [-0.28, 0.28].forEach(d => S.circ(x + d * w, y - w * 0.1, w * 0.11, { fill: 'T', noclip: true }));
+}
+const itgFS = v => Dif.fmtT(v, 4);                                      // Zahl im Bild (Dezimalpunkt wie im Rechenweg)
+function itgSceneTacho(S, W, H, C) {
+  const P = Int.tachoGet(C.tp), A = Int.tachoAt(P, C.tn), fs = C.fs, T = P.T;
+  const rt = Math.max(0.3, Math.min(0.7, fs * 7 / Math.max(50, H - fs * 7)));   // die Strasse braucht etwa sieben Zeilen Höhe
+  const R = stLayout(W, H, [{ w: 1, rows: [rt, 1] }]);
+  stKeepFrame(R[0]);                                                     // wie ein Graphenfenster behandeln: volle Höhe auch bei offener Karte
+  // Strasse
+  const r = R[0], sMax = Math.max(A.exact, A.est), step = Stat.niceStep(sMax, 6), sEnd = Math.ceil(sMax * 1.06 / step) * step;
+  const L = r.x + fs * 2.4, Rr = r.x + r.w - fs * 2.4, X = s => L + (Rr - L) * s / sEnd, yR = r.y + r.h - fs * 2.2, cw = Math.max(fs * 2.2, Math.min(fs * 3.4, (Rr - L) / 14));
+  S.rect(L - fs, yR - fs * 0.15, Rr - L + 2 * fs, fs * 0.3, { fill: 'M', a: 0.35, noclip: true });
+  for (let s = 0; s <= sEnd + 1e-9; s += step) { S.line(X(s), yR + fs * 0.15, X(s), yR + fs * 0.55, { col: 'M', lw: 1, noclip: true }); S.text(X(s), yR + fs * 1.05, itgFS(s), { size: fs * 0.72, col: 'M', al: 'c', bs: 'm' }); }
+  S.text(Rr + fs * 1.2, yR + fs * 1.05, 'm', { size: fs * 0.72, col: 'M', al: 'c', bs: 'm' });
+  itgCar(S, X(A.exact), yR - fs * 0.15, cw, ST_B); shlC(S, 'true', X(A.exact), yR - cw * 0.3, cw * 0.65);
+  itgCar(S, X(A.est), yR - fs * 0.15, cw, ST_O, 0.85); shlC(S, 'est', X(A.est), yR - cw * 0.3, cw * 0.65);
+  const tl = [[X(A.exact), '\\col{b}{\\text{gefahren: }' + itgFS(Math.round(A.exact * 10) / 10) + '\\,\\text{m}}'], [X(A.est), '\\col{o}{\\text{geschätzt: }' + itgFS(Math.round(A.est * 10) / 10) + '\\,\\text{m}}']];
+  const up = A.est <= A.exact ? [1, 0] : [0, 1];                           // die Beschriftung weiter links steht weiter oben
+  const yTop = Math.max(r.y + fs * 0.8, yR - cw * 0.75 - fs * 2.05);           // auf dem Handy wenig Platz: oben bleiben
+  tl.forEach((q, i) => S.rich(Math.max(L + fs * 4, Math.min(Rr - fs * 4, q[0])), yTop + fs * 1.25 * (1 - up[i]), q[1], { size: fs * 0.88, col: 'T', al: 'c', bs: 'm' }));
+  // Tempo-Zeit-Diagramm
+  let vMax = 0; for (let i = 0; i <= 200; i++) vMax = Math.max(vMax, Int.tachoV(P, T * i / 200));
+  const m = difFrame(S, R[1], { x0: -T * 0.04, x1: T * 1.04, y0: -vMax * 0.06, y1: vMax * 1.2 }, C, { title: '\\col{b}{v(t)=' + P.vT + '}', xlab: 't\\ \\text{(s)}', ylab: 'v\\ \\text{(m/s)}', info: 'n=' + A.n });
+  S.maps.main = m;
+  const stair = [[m.X(0), m.Y(0)]]; A.rd.forEach(q => { stair.push([m.X(q.t), m.Y(q.v)], [m.X(q.t + A.dt), m.Y(q.v)]); }); stair.push([m.X(T), m.Y(0)]);
+  S.poly(shlP(S, 'rect', stair), { fill: ST_O, col: ST_O, a: 0.28, close: true, lw: 1.2 });
+  if (A.n <= 50) A.rd.forEach(q => S.rect(m.X(q.t), m.Y(q.v), m.X(q.t + A.dt) - m.X(q.t), m.Y(0) - m.Y(q.v), { stroke: ST_O, lw: 1, nofill: true }));
+  difCurve(S, m, t => (t >= 0 && t <= T ? Int.tachoV(P, t) : NaN), { hl: 'v', col: ST_B, lw: 2.6, exp: C.exp });
+  if (A.n <= 20) A.rd.forEach(q => difDot(S, m, q.t, q.v, { fill: ST_O, stroke: ST_O, r: 3.6 }));
+  if (A.n <= 8) A.rd.forEach(q => { const w = m.X(q.t + A.dt) - m.X(q.t); if (w > fs * 3.2 && q.v * A.dt > 0) S.rich(m.X(q.t) + w / 2, (m.Y(q.v) + m.Y(0)) / 2, itgFS(Math.round(q.v * A.dt * 10) / 10) + '\\,\\text{m}', { size: fs * 0.8, col: 'T', al: 'c', bs: 'm' }); });
+  return A;
+}
 
 const ITG_SCENES = { sum: itgSceneSum, hs: itgSceneHs, rg: itgSceneRg, ar: itgSceneAr, rot: itgSceneRot, horn: itgSceneHorn, pi: itgScenePi, sub: itgSceneSub };
 function itgBuildScene(W, H, C) {

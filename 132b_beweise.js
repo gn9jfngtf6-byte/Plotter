@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════
 // 132b_beweise.js — Beweise im Bild: weitere Beschreibungen, Zuordnung zu den Themen und Gastgeber
 //
-// Beschreibungen (PRF_DEF, Aufbau wie in 132_beweise.js): drei binomische Formeln, quadratische Ergänzung mit
+// Beschreibungen (PRF_DEF, Aufbau wie in 132_beweise.js): drei binomische Formeln, quadratische Ergänzung,
 // Lösungsformel, drei Summenformeln, Satz des Pythagoras, Grenzwert sin(h)/h, Ableitung des Sinus,
 // Additionstheorem, totale Wahrscheinlichkeit und Satz von Bayes, Determinante als Fläche.
 // Am Schluss: PRF_ENV (welcher Beweis in welchem Thema erscheint) und PrfHost (zeigt den Beweis im Thema an).
@@ -104,35 +104,90 @@ const prfSq = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + (h === undefined 
   };
 })();
 
-// ═════════════ Quadratische Ergänzung und Lösungsformel (Thema Algebra) ═════════════
+// ═════════════ Quadratische Ergänzung (Thema Algebra) ═════════════
+// Zwei Gleichungen, jede als bildliche Gleichung: jeder Summand ist eine Figur (gleiche Marke in Rechnung und Bild).
 (function () {
   const x = 5, h = 1.5, B_ = (s, i0, i1, lab) => ({ s, i0, i1, lab }), hb = '\\frac{b}{2}', hl = 'b/2';   // hl: Beschriftung der Klammern (ohne Bruchstrich, braucht weniger Höhe)
-  const A = { c: 0, r: 0, col: 'b', ids: ['eA'], lab: 'x^2', go: 0 };
-  const P0 = { cols: [x, 2 * h], rows: [x], cells: [A, { c: 1, r: 0, col: 'g', ids: ['eR'], lab: 'b\\cdot x', go: 0, zs: ['z0', 'z3'] }], br: [B_('b', 0, 0, 'x'), B_('b', 1, 1, 'b'), B_('l', 0, 0, 'x')] };
-  const e1 = { c: 1, r: 0, col: 'g', ids: ['e1', 'eR'], tag: 1, go: 1, zs: ['z1'] }, e2 = { c: 2, r: 0, col: 'o', ids: ['e2', 'eR'], tag: 2, go: 1, zs: ['z1'] };
-  const P1 = { cols: [x, h, h], rows: [x], cells: [Object.assign({}, A, { go: 1 }), e1, e2], br: [B_('b', 0, 0, 'x'), B_('b', 1, 1, hl), B_('b', 2, 2, hl), B_('l', 0, 0, 'x')] };
-  const co = { c: 1, r: 1, col: 'r', dash: true, ids: ['eC'], go: 2, zs: ['z2', 'z4', 'z5'] };
-  const P2 = { cols: [x, h], rows: [x, h], cells: [Object.assign({}, A, { go: 2 }), Object.assign({}, e1, { c: 0, r: 1, ids: ['e1'], go: 2, zs: ['z2'] }), Object.assign({}, e2, { c: 1, r: 0, ids: ['e2'], go: 2, zs: ['z2'] }), co],
-    br: [B_('b', 0, 0, 'x'), B_('b', 1, 1, hl), B_('l', 0, 0, 'x'), B_('l', 1, 1, hl), B_('t', 0, 1, 'x+' + hl)], grp: [{ id: 'eW', c0: 0, r0: 0, c1: 2, r1: 2, col: 'v' }] };
-  const P1c = Object.assign({}, P1, { br: [B_('b', 0, 0, 'x'), B_('b', 1, 2, 'b'), B_('l', 0, 0, 'x')], cap: 'x^2+b\\cdot x' });
-  const P2c = Object.assign({}, P2, { br: [B_('b', 0, 1, 'x+' + hl), B_('l', 0, 1, 'x+' + hl)], cap: '\\left(x+' + hb + '\\right)^2' });
-  const Pc = { cols: [x, h], rows: [x, h], cells: [co], br: [B_('t', 1, 1, hl), B_('r', 1, 1, hl)], ghost: true, cap: '\\col{r}{\\left(' + hb + '\\right)^2}' };
-  const W = '\\mk{eW}{\\left(x+' + hb + '\\right)^2}', Cn = '\\mk{eC}{\\col{r}{\\left(' + hb + '\\right)^2}}';
+  const cQ = go => ({ c: 0, r: 0, col: 'b', ids: ['eA'], lab: 'x^2', go, zs: ['z0', 'z1'] });
+  const FQ = { cols: [x], rows: [x], cells: [cQ(0)], br: [B_('b', 0, 0, 'x')], cap: 'x^2' };
+  const FR = { cols: [2 * h], rows: [x], cells: [{ c: 0, r: 0, col: 'g', ids: ['eR'], lab: 'b\\cdot x', go: 0, zs: ['z0', 'z1'] }], br: [B_('b', 0, 0, 'b')], cap: 'b\\cdot x' };
+  const FC = { cols: [h], rows: [h], cells: [{ c: 0, r: 0, col: 'r', ids: ['eC'], go: 1, zs: ['z1'] }], br: [B_('b', 0, 0, hl)], cap: '\\col{r}{\\left(' + hb + '\\right)^2}' };
+  // ganzes Quadrat: Streifen ① oben, Streifen ② rechts, Ecke oben rechts
+  const PW = { cols: [x, h], rows: [x, h], cells: [cQ(1), { c: 0, r: 1, col: 'g', ids: ['e1', 'eR'], tag: 1, go: 1, zs: ['z0', 'z1'] }, { c: 1, r: 0, col: 'g', ids: ['e2', 'eR'], tag: 2, go: 1, zs: ['z0', 'z1'] }, { c: 1, r: 1, col: 'r', ids: ['eC'], go: 1, zs: ['z1'] }],
+    br: [B_('b', 0, 1, 'x+' + hl)], grp: [{ id: 'eW', c0: 0, r0: 0, c1: 2, r1: 2, col: 'v', go: 1, zs: ['z1'] }], cap: '\\left(x+' + hb + '\\right)^2' };
+  // schmal (Handy): links und rechts je eine zusammengesetzte Figur
+  const P0 = { cols: [x, 2 * h], rows: [x], cells: [cQ(0), { c: 1, r: 0, col: 'g', ids: ['eR'], lab: 'b\\cdot x', go: 0, zs: ['z0', 'z1'] }], br: [B_('b', 0, 0, 'x'), B_('b', 1, 1, 'b')], cap: 'x^2+b\\cdot x' };
+  // Winkelfigur für die erste Gleichung: Streifen ① oben, Streifen ② rechts, ohne Ecke
+  const PL = { cols: [x, h], rows: [x, h], cells: PW.cells.slice(0, 3).map(c => Object.assign({}, c, { go: 0, zs: ['z0', 'z1'] })), br: [B_('b', 0, 0, 'x'), B_('b', 1, 1, hl), B_('r', 0, 0, 'x'), B_('r', 1, 1, hl)], cap: 'x^2+' + hb + '\\cdot x+' + hb + '\\cdot x' };
+  const A = '\\mk{eA}{\\col{b}{x^2}}', R = '\\mk{eR}{\\col{g}{b\\cdot x}}';
   PRF_DEF.bqe = {
-    title: 'Beweis der quadratischen Ergänzung und der Lösungsformel',
+    title: 'Beweis der quadratischen Ergänzung',
     head: PRF_H0 + 'das ' + prfL('Quadrat x²', 'eA') + ' oder das ' + prfL('Rechteck b·x', 'eR') + PRF_H1,
-    about: 'x² + bx ist ein Quadrat und ein Rechteck. Halbiert man das Rechteck und legt eine Hälfte oben an, fehlt zum grossen Quadrat nur die Ecke (b/2)². So entsteht die quadratische Ergänzung, und aus ihr folgt die Lösungsformel für x² + bx + c = 0.', pre: 'x^2+b\\cdot x', sep: 2, res: 'x=-' + hb + '\\pm\\sqrt{\\left(' + hb + '\\right)^2-c}', resName: 'Lösungsformel',
-    hc: { eA: ST_B, eR: ST_G, e1: ST_G, e2: ST_O, eW: ST_V, eC: ST_R },
+    about: 'x² + bx ist ein Quadrat und ein Rechteck. Halbiert man das Rechteck und legt die Hälften oben und rechts an das Quadrat, fehlt zum grossen Quadrat nur die Ecke (b/2)². Deshalb ist x² + bx + (b/2)² = (x + b/2)².', res: '',
+    hc: { eA: ST_B, eR: ST_G, e1: ST_G, e2: ST_G, eW: ST_V, eC: ST_R },
     steps: [
-      { n: 'Quadrat und Rechteck', s: '\\mk{eA}{\\col{b}{x^2}}+\\mk{eR}{\\col{g}{b\\cdot x}}', op: '', ids: ['eA', 'eR'], hue: ST_B, t: 'x² ist ein Quadrat mit der Seite x. b·x ist ein Rechteck mit den Seiten b und x; es liegt rechts neben dem Quadrat.' },
-      { n: 'Rechteck halbieren', s: '=\\mk{eA}{\\col{b}{x^2}}+\\overbrace{\\mk{e1}{\\col{g}{' + hb + '\\cdot x}}}^{①}+\\overbrace{\\mk{e2}{\\col{o}{' + hb + '\\cdot x}}}^{②}', op: 'halbieren', ids: ['e1', 'e2'], hue: ST_G, t: 'Das Rechteck wird der Länge nach in zwei gleiche Streifen ① und ② geschnitten. Jeder hat die Breite b/2 und die Länge x.' },
-      { n: 'Zum Quadrat ergänzen', s: '=' + W + '-' + Cn, op: 'ergänzen', box: true, ids: ['eW', 'eC'], hue: ST_R, t: 'Der Streifen ① wird oben angelegt. Zum Quadrat mit der Seite x + b/2 fehlt nur die rote Ecke mit der Fläche (b/2)². Man rechnet mit dem ganzen Quadrat und zieht die Ecke wieder ab.' },
-      { n: 'Die Gleichung', s: '\\mk{eA}{x^2}+\\mk{eR}{b\\cdot x}+c=0', op: '', ids: ['eA', 'eR'], hue: PRF_N, t: 'Jetzt wird die Gleichung x² + bx + c = 0 gelöst. Die ersten beiden Summanden sind das Quadrat und das Rechteck aus dem Bild.' },
-      { n: 'Ergänzung einsetzen', s: W + '-' + Cn + '+c=0', op: 'ergänzen', ids: ['eW', 'eC'], hue: ST_V, t: 'Für x² + bx wird die quadratische Ergänzung eingesetzt: das ganze Quadrat ohne die rote Ecke.' },
-      { n: 'Umstellen', s: W + '=' + Cn + '-c', op: 'umstellen', ids: ['eW'], hue: ST_O, t: 'Links steht nur noch die Fläche des ganzen Quadrats. Rechts steht eine Zahl, die man aus b und c berechnen kann.' },
-      { n: 'Wurzel ziehen', s: '\\mk{eW}{x+' + hb + '}=\\pm\\sqrt{\\left(' + hb + '\\right)^2-c}', op: 'Wurzel ziehen', ids: ['eW'], hue: ST_T, t: 'Die Seite des ganzen Quadrats ist die Wurzel aus seiner Fläche. Beim Rechnen kommt auch die negative Wurzel in Frage, deshalb steht ±. Ist die Zahl unter der Wurzel negativ, gibt es keine Lösung.' }
+      { n: 'Rechteck halbieren', s: A + '+' + R + '=' + A + '+\\overbrace{\\mk{e1}{\\col{g}{' + hb + '\\cdot x}}}^{①}+\\overbrace{\\mk{e2}{\\col{g}{' + hb + '\\cdot x}}}^{②}', op: 'halbieren', ids: ['eR', 'e1', 'e2'], hue: ST_G, t: 'Das Rechteck b·x wird der Länge nach in zwei gleiche Streifen ① und ② geschnitten. Jeder hat die Breite b/2 und die Länge x. Der Streifen ① liegt oben, der Streifen ② rechts am Quadrat; zusammen haben sie wieder die Fläche b·x.' },
+      { n: 'Zum Quadrat ergänzen', s: A + '+' + R + '+\\mk{eC}{\\col{r}{\\left(' + hb + '\\right)^2}}=\\mk{eW}{\\left(x+' + hb + '\\right)^2}', op: 'ergänzen', box: true, ids: ['eC', 'eW'], hue: ST_R, t: 'Den Streifen oben und rechts am Quadrat x² fehlt nur noch die rote Ecke (b/2)². Mit ihr entsteht ein Quadrat mit der Seite x + b/2. Das ist die quadratische Ergänzung.' }
     ],
-    pic: Prf.gridPic((st, narrow) => (st === 0 || st === 3 ? P0 : st === 1 ? P1 : st === 2 && !narrow ? [P1c, '=', P2c, '-', Pc] : P2))
+    pic: Prf.gridPic((st, narrow) => (narrow ? [[P0, '=', PL], [PW]][st] : [[FQ, '+', FR, '=', PL], [FQ, '+', FR, '+', FC, '=', PW]][st]))
+  };
+})();
+
+// ═════════════ Lösungsformel (Thema Algebra) ═════════════
+// Rechnung wie im Dossier «Gleichungen» (Herleitung der Lösungsformel), Bild wie in der Lernaufgabe «Quadratisch ergänzen» im selben Dossier:
+// links das Quadrat x² mit zwei Rechtecken (rechts und oben), rechts eine gleich grosse Figur in derselben Form; nach dem Ergänzen zwei gleiche Quadrate.
+// Jeder Summand der Rechnung ist eine Figur (gleiche Marke): Flächen als Zellen, Längen als farbige Seite ihres Quadrats.
+// Masse im Bild: x = 3, a = 1.5, b/(2a) = 1.6, also b/a = 3.2, b = 4.8, −c/a = 18.6 (Winkelfigur), −c = 27.9. Im Bild ist c negativ (gestrichelter Block).
+(function () {
+  const x = 3, k = 1.6, a = 1.5, w = x + k, B_ = (s, i0, i1, lab, o) => Object.assign({ s, i0, i1, lab }, o || {}), hb = '\\frac{b}{2a}', ba = '\\frac{b}{a}', ca = '\\frac{c}{a}', ek = '\\left(' + hb + '\\right)^2';
+  const one = (wd, cell, br) => ({ cols: [wd], rows: [x], cells: [Object.assign({ c: 0, r: 0 }, cell)], br: br || [], fk: 1.5 });
+  // Zeilen 1 und 2: jeder Summand ein Block mit der Höhe x; c ist negativ und deshalb gestrichelt
+  const R1 = [one(a * x, { col: 'b', ids: ['fA'], lab: 'a\\cdot x^2', go: 0, zs: ['z0', 'z1'] }, [B_('b', 0, 0, 'a\\cdot x'), B_('l', 0, 0, 'x')]), '+',
+    one(2 * k * a, { col: 'g', ids: ['fB'], lab: 'b\\cdot x', go: 0, zs: ['z0', 'z1'] }, [B_('b', 0, 0, 'b')]), '+',
+    one((x * x + 2 * k * x) * a / x, { col: 'n', a: 0.1, dash: true, ids: ['fC'], lab: 'c', go: 0, zs: ['z0', 'z1', 'z2'] }), '=', '0'];
+  const R2 = [one(x, { col: 'b', ids: ['fA'], lab: 'x^2', go: 1, zs: ['z1', 'z2'] }, [B_('b', 0, 0, 'x'), B_('l', 0, 0, 'x')]), '+',
+    one(2 * k, { col: 'g', ids: ['fB'], lab: ba + '\\cdot x', go: 1, zs: ['z1', 'z2'] }, [B_('b', 0, 0, ba)]), '+',
+    one((x * x + 2 * k * x) / x, { col: 'n', a: 0.1, dash: true, ids: ['fC'], lab: ca, go: 1, zs: ['z0', 'z1', 'z2'] }), '=', '0'];
+  // linke Seite: Quadrat x², Rechtecke rechts und oben, Ecke
+  const qA = { c: 0, r: 0, col: 'b', ids: ['fA'], lab: 'x^2', go: 2, zs: ['z2', 'z3'] };
+  const s1 = { c: 0, r: 1, col: 'g', ids: ['fB'], lab: hb + '\\cdot x', go: 2, zs: ['z2', 'z3'] }, s2 = { c: 1, r: 0, col: 'g', ids: ['fB'], lab: hb + '\\cdot x', go: 2, zs: ['z2', 'z3'] };
+  const brL = [B_('b', 0, 0, 'x'), B_('b', 1, 1, hb), B_('l', 0, 0, 'x'), B_('l', 1, 1, hb)];
+  const GL = { cols: [x, k], rows: [x, k], cells: [qA, s1, s2], br: brL };
+  const GW = { cols: [x, k], rows: [x, k], cells: [qA, s1, s2, { c: 1, r: 1, col: 'r', ids: ['fE'], lab: ek, go: 3, zs: ['z3'] }], br: brL };
+  const GV = { cols: [w], rows: [w], cells: [{ c: 0, r: 0, col: 'v', ids: ['fW'], lab: '\\left(x+' + hb + '\\right)^2', go: 4, zs: ['z4'] }], br: [B_('b', 0, 0, 'x+' + hb)] };
+  // rechte Seite: gleich grosse Fläche −c/a in derselben Form (ein Umriss), dazu die Ecke
+  const LP = [[0, 0], [w, 0], [w, x], [x, x], [x, w], [0, w]], gc = (c, r, lab) => ({ c, r, col: 'n', noline: true, ids: ['fC'], lab, go: 2, zs: ['z2', 'z3', 'z4'] });
+  const grey = [gc(0, 0, '-' + ca), gc(0, 1), gc(1, 0)], OL = [{ pts: LP, id: 'fC', col: 'n' }];
+  const HL = { cols: [x, k], rows: [x, k], cells: grey, outl: OL };
+  const HW = { cols: [x, k], rows: [x, k], cells: grey.concat([{ c: 1, r: 1, col: 'r', ids: ['fF'], lab: ek, go: 3, zs: ['z3', 'z4'] }]), outl: OL };
+  // Seiten als Strecken: x, b/(2a) und die Wurzel (Seite des grossen Quadrats rechts)
+  const r1 = '\\sqrt{-' + ca + '+' + ek + '}', r2 = '\\sqrt{-' + ca + '+\\frac{b^2}{4a^2}}', r3 = '\\sqrt{\\frac{b^2-4ac}{4a^2}}', r4 = '\\frac{\\sqrt{b^2-4ac}}{2a}';
+  const eX = { id: 'fX', col: 'b', go: 5, zs: ['z5', 'z6', 'z7', 'z8'] }, eK = { id: 'fK', col: 'r', go: 5, zs: ['z5', 'z6', 'z7', 'z8'] }, eS = { id: 'fS', col: 'v', go: 5, zs: ['z5', 'z6', 'z7', 'z8'] };
+  const G6 = { cols: [x, k], rows: [x, k], cells: [{ c: 0, r: 0, col: 'b', a: 0.12, lab: 'x^2' }, { c: 0, r: 1, col: 'g', a: 0.12 }, { c: 1, r: 0, col: 'g', a: 0.12 }, { c: 1, r: 1, col: 'r', a: 0.12 }], br: [B_('b', 0, 0, 'x', eX), B_('b', 1, 1, hb, eK)] };
+  const SQ = (lab, side) => ({ cols: [w], rows: [w], cells: [{ c: 0, r: 0, col: 'v', a: 0.14, lab }], br: [B_('b', 0, 0, side, eS)] });
+  const GX = { cols: [x], rows: [x], cells: [{ c: 0, r: 0, col: 'b', a: 0.12, lab: 'x^2' }], br: [B_('b', 0, 0, 'x', eX)] };
+  const GK = { cols: [k], rows: [k], cells: [{ c: 0, r: 0, col: 'r', a: 0.12 }], br: [B_('b', 0, 0, hb, eK)] };
+  const F1 = '-' + ca + '+' + ek, F2 = '-' + ca + '+\\frac{b^2}{4a^2}', F3 = '\\frac{b^2-4ac}{4a^2}';
+  const mA = '\\mk{fA}{\\col{b}{', mB = '\\mk{fB}{\\col{g}{', Cr = '\\mk{fC}{-' + ca + '}', E = id => '\\mk{' + id + '}{\\col{r}{' + ek + '}}', X1 = '\\mk{fX}{\\col{b}{x_{1,2}}}', Kk = '\\mk{fK}{\\col{r}{' + hb + '}}';
+  PRF_DEF.blf = {
+    title: 'Beweis der Lösungsformel',
+    head: PRF_H0 + 'das ' + prfL('Rechteck a·x²', 'fA') + ', das ' + prfL('Rechteck b·x', 'fB') + ' oder den ' + prfL('gestrichelten Block', 'fC') + PRF_H1,
+    about: 'Man löst ax² + bx + c = 0 wie im Dossier «Gleichungen» durch quadratisches Ergänzen. Das Bild folgt der Lernaufgabe im Dossier: Links und rechts vom Gleichheitszeichen stehen gleich grosse Figuren. Nach dem Ergänzen sind es zwei gleiche Quadrate; ihre Seiten liefern die Lösung.',
+    pre: 'x_{1,2}', scroll: true, picMax: 0.4, fzK: 1.05, res: 'x_{1,2}=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}', resName: 'Lösungsformel',
+    hc: { fA: ST_B, fB: ST_G, fC: PRF_N, fE: ST_R, fF: ST_R, fW: ST_V, fX: ST_B, fK: ST_R, fS: ST_V },
+    steps: [
+      { n: 'Die Gleichung', s: mA + 'a\\cdot x^2}}+' + mB + 'b\\cdot x}}+\\mk{fC}{c}=0', op: '', ids: ['fA', 'fB'], hue: ST_B, t: 'a·x² und b·x sind Rechtecke mit der Höhe x. Damit die Summe 0 sein kann, ist c im Bild negativ: Der gestrichelte Block steht für c, also für eine Fläche, die fehlt.' },
+      { n: 'Durch a teilen', s: mA + 'x^2}}+' + mB + ba + '\\cdot x}}+\\mk{fC}{' + ca + '}=0', op: ': a', ids: ['fA', 'fB'], hue: ST_G, t: 'Jede Fläche wird durch a geteilt: Alle Blöcke behalten die Höhe x und werden a-mal schmaler. Aus a·x² wird das Quadrat x².' },
+      { n: 'c/a auf die andere Seite', s: mA + 'x^2}}+' + mB + ba + '\\cdot x}}=' + Cr, op: '− c/a', ids: ['fB', 'fC'], hue: PRF_N, t: 'Wie in der Lernaufgabe im Dossier wird das Rechteck halbiert; die Hälften liegen rechts und oben am Quadrat. Rechts steht jetzt die Fläche −c/a. Sie ist gleich gross wie die Figur links und deshalb in derselben Form gezeichnet.' },
+      { n: 'Quadratisch ergänzen', s: mA + 'x^2}}+' + mB + ba + '\\cdot x}}+' + E('fE') + '=' + Cr + '+' + E('fF'), op: '+ (b/(2a))²', ids: ['fE', 'fF'], hue: ST_R, t: 'In der Ecke fehlt ein Quadrat mit der Seite b/(2a). Es wird auf beiden Seiten hinzugefügt, damit die Gleichung gültig bleibt. Links und rechts steht jetzt ein grosses Quadrat.' },
+      { n: 'Binomische Formel', s: '\\mk{fW}{\\left(x+' + hb + '\\right)^2}=' + Cr + '+' + E('fF'), op: 'binomische Formel', ids: ['fW'], hue: ST_V, t: 'Das grosse Quadrat links hat die Seite x + b/(2a); seine Fläche ist (x + b/(2a))². Rechts hat sich nichts geändert.' },
+      { n: 'Wurzel ziehen', s: X1 + '+' + Kk + '=\\pm\\mk{fS}{' + r1 + '}', op: '± Wurzel', ids: ['fX', 'fK', 'fS'], hue: ST_T, t: 'Beide Quadrate sind gleich gross, also sind ihre Seiten gleich lang. Links ist die Seite x + b/(2a), rechts die Wurzel aus der Fläche. Beim Rechnen kommt auch die negative Wurzel in Frage, deshalb steht ±.' },
+      { n: 'b/(2a) abziehen', s: X1 + '=-' + Kk + '\\pm\\mk{fS}{' + r2 + '}', op: '− b/(2a)', ids: ['fX', 'fK', 'fS'], hue: ST_B, t: 'Jeder Summand ist jetzt eine Strecke: x ist die Seite des blauen Quadrats, b/(2a) die Seite der roten Ecke und die Wurzel die Seite des grossen Quadrats. Unter der Wurzel ist (b/(2a))² als b²/(4a²) geschrieben.' },
+      { n: 'Auf den Nenner 4a² erweitern', s: X1 + '=-' + Kk + '\\pm\\mk{fS}{' + r3 + '}', op: 'erweitern', ids: ['fS'], hue: ST_O, t: 'Die Fläche des grossen Quadrats wird als ein einziger Bruch geschrieben: −c/a wird auf den Nenner 4a² erweitert und mit b²/(4a²) zusammengefasst. Das Bild bleibt gleich.' },
+      { n: 'Wurzel aus dem Nenner', s: X1 + '=-' + Kk + '\\pm\\mk{fS}{' + r4 + '}', op: '√(4a²) = 2a', ids: ['fS'], hue: ST_G, t: 'Die Wurzel aus dem Nenner ist √(4a²) = 2a. Die Seite des grossen Quadrats ist damit √(b² − 4ac)/(2a). Auf einen Bruchstrich gebracht, ergibt das die Lösungsformel.' }
+    ],
+    pic: Prf.gridPic(st => [R1, R2, [GL, '=', HL], [GW, '=', HW], [GV, '=', HW], [G6, '=', '\\pm', SQ(F1, r1)],
+      [GX, '=', '-', GK, '\\pm', SQ(F2, r2)], [GX, '=', '-', GK, '\\pm', SQ(F3, r3)], [GX, '=', '-', GK, '\\pm', SQ(F3, r4)]][st])
   };
 })();
 
@@ -429,7 +484,7 @@ const prfSq = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + (h === undefined 
 
 // ═════════════ Zuordnung zu den Themen ═════════════
 // Thema → Ansichten, die Beweise sind (Schlüssel wie in PRF_DEF; dieselben Schlüssel stehen in den Ansichtslisten der Themen)
-const PRF_ENV = { alg: ['bbin1', 'bbin2', 'bbin3', 'bqe'], seq: ['bsu1', 'bsu2', 'bsu3'], sim: ['bpy'], trig: ['bad'], vec2: ['bdt'], diff: ['bsq', 'bsl', 'bsn'], int: ['bhs', 'bpi'], prob: ['bby'] };
+const PRF_ENV = { alg: ['bbin1', 'bbin2', 'bbin3', 'bqe', 'blf'], seq: ['bsu1', 'bsu2', 'bsu3'], sim: ['bpy'], trig: ['bad'], vec2: ['bdt'], diff: ['bsq', 'bsl', 'bsn'], int: ['bhs', 'bpi'], prob: ['bby'] };
 // gewählte Ansicht je Thema
 const PRF_CURVIEW = {
   alg: () => (typeof ALG !== 'undefined' ? ALG.mode : null), seq: () => (typeof SEQ !== 'undefined' ? SEQ.view : null), sim: () => (typeof SIM !== 'undefined' ? SIM.view : null),
@@ -461,7 +516,7 @@ const PrfHost = (function () {
   function reset(env) { (PRF_ENV[env] || []).forEach(v => { delete H.st[v]; delete H.scroll[v]; delete H.last[v]; }); }
   // ── Bild ──
   function build(c, W, Hh, exp) {
-    const st = state(c.view), bm = prfBeam() && !exp, sm = !exp && (bm || W < 640), S = difScene();
+    const st = state(c.view), bm = prfBeam() && !exp, sm = !exp && (bm || W < 640 || !!c.P.scroll), S = difScene();
     const C = { view: c.view, fs: exp ? exp.fs : stSceneFs(W, Hh, 46), exp: !!exp, pp: { st: st.st, hl: st.hl }, beam: bm, scrollMode: sm, scroll: sm ? H.scroll[c.view] || 0 : 0, follow: sm && H.last[c.view] !== st.st };
     try { Prf.scene(S, W, Hh, C, c.P); } catch (e) { if (typeof console !== 'undefined') console.warn('Beweis', c.view, e); }
     return S;

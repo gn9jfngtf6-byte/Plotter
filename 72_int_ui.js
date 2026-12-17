@@ -9,9 +9,9 @@
 
 const ITG_VIEWS = [['sum', 'Ober-/Untersumme → Integral'], ['hs', 'Integralfunktion und Hauptsatz'], ['bhs', 'Beweis des Hauptsatzes'], ['rg', 'Stammfunktion mit Regeln'], ['pi', 'Partielle Integration (Bild)'], ['bpi', 'Beweis der partiellen Integration'], ['sub', 'Substitution (Bild)'], ['ar', 'Flächen zwischen Kurven'], ['rot', 'Rotationskörper'], ['horn', 'Gabriels Horn (uneigentliches Integral)']];
 const ITG_DESC = {
-  sum: ['Erhöhe die Anzahl n der Streifen (oder starte die Animation): {{Untersumme|lo}} und {{Obersumme|up}} nähern sich demselben Wert – dem Integral von {{f|f}} zwischen {{a|a}} und {{b|b}}. Ziehe a und b, um die Grenzen zu ändern.', 'Zwischen f und der x-Achse liegen von a bis b n gleich breite Rechtecke. Die Untersumme (grün) nimmt den kleinsten, die Obersumme (blau) den grössten Funktionswert jedes Streifens.'],
-  hs: ['Ziehe den {{Punkt x|x}} oder klicke ins Bild: Unten zeigt die {{Integralfunktion Fa|Fa}}, wie viel Fläche unter {{f|f}} von {{a|a}} bis x gesammelt ist. Ihre {{Steigung|tan}} ist an jeder Stelle f(x) – das ist der Hauptsatz.', 'Oben der Graph von f mit der gefärbten Fläche von a bis x, unten die Integralfunktion Fa(x) = ∫ f. Ziehe den Punkt x: Der untere Punkt zeigt, wie viel Fläche bis dahin gesammelt wurde.'],
-  rg: ['Gib eine Funktion ein und ziehe {{a|a}} und {{b|b}}: Rechts wird die {{Stammfunktion F|F}} mit den Integrationsregeln bestimmt und das Integral als F(b) − F(a) berechnet. Stammfunktionen unterscheiden sich nur um eine Konstante C.', 'Die Stammfunktion wird Schritt für Schritt mit den Integrationsregeln bestimmt. Danach folgt das bestimmte Integral zwischen a und b.'],
+  sum: ['Erhöhe die Anzahl n der Streifen (oder starte die Animation): {{Untersumme|lo}} und {{Obersumme|up}} nähern sich demselben Wert – dem Integral von {{f|f}} zwischen {{a|a}} und {{b|b}}. Ziehe a und b, um die Grenzen zu ändern.', 'Zwischen f und der x-Achse liegen von a bis b n gleich breite Streifen. Die Untersumme (grün) nimmt in jedem Streifen den kleinsten, die Obersumme (blau) den grössten Funktionswert. Merksatz: Nähern sich Unter- und Obersumme für n → ∞ demselben Wert, so ist dieser Wert das bestimmte Integral von f zwischen a und b. Stücke unter der x-Achse zählen dabei negativ.'],
+  hs: ['Ziehe den {{Punkt x|x}} oder klicke ins Bild: Unten zeigt die {{Integralfunktion Fa|Fa}}, wie viel Fläche unter {{f|f}} von {{a|a}} bis x gesammelt ist. Ihre {{Steigung|tan}} ist an jeder Stelle f(x) – das ist der Hauptsatz.', 'Oben der Graph von f mit der gefärbten Fläche von a bis x, unten die Integralfunktion Fa(x), die Fläche unter f von a bis x. Merksatz (Hauptsatz): Die Integralfunktion ist eine Stammfunktion von f, also Fa′(x) = f(x). Darum berechnet man ein Integral mit irgendeiner Stammfunktion F: Das Integral von f zwischen a und b ist F(b) − F(a).'],
+  rg: ['Gib eine Funktion ein und ziehe {{a|a}} und {{b|b}}: Rechts wird die {{Stammfunktion F|F}} mit den Integrationsregeln bestimmt und das Integral als F(b) − F(a) berechnet. Stammfunktionen unterscheiden sich nur um eine Konstante C.', 'Eine Stammfunktion F von f erfüllt F′ = f. Man findet sie, indem man die Ableitungsregeln rückwärts anwendet, zum Beispiel gehört zu xⁿ die Stammfunktion xⁿ⁺¹/(n + 1) + C (für n ≠ −1). Merksatz: Das bestimmte Integral von f zwischen a und b ist F(b) − F(a); die Konstante C fällt dabei weg.'],
   ar: ['Ziehe {{a|a}} und {{b|b}} (oder wähle «zwischen f und g»): Die Fläche zwischen {{f|f}} und der x-Achse bzw. {{g|g}} wird an den Schnittstellen geteilt – Stücke darüber sind grün, darunter orange. Flächen zählen immer positiv.', 'Die Fläche zwischen f und der x-Achse (oder zwischen f und g) von a bis b wird an den Schnittstellen in Stücke geteilt. Stücke über der Achse (bzw. über g) sind grün, darunter orange.'],
   pi: ['Ziehe {{a|pa}}, {{b|pb}} und {{x|t}} auf der {{Kurve (u(x) | v(x))|cur}}: Die {{blaue Fläche|udv}} ∫ u dv und die {{grüne Fläche|vdu}} ∫ v du ergeben zusammen das grosse Rechteck u(b)·v(b) ohne das {{kleine graue|rect}} – das ist die partielle Integration.', 'Partielle Integration: ∫ u·v′ dx = [u·v] − ∫ u′·v dx. Im Bild läuft der Punkt (u(x) | v(x)) für x von a bis b. Die blaue Fläche links der Kurve ist ∫ u dv = ∫ u·v′ dx, die grüne Fläche unter der Kurve ist ∫ v du = ∫ v·u′ dx.'],
   sub: ['Ziehe den {{violetten Punkt|st}} oder die Grenzen {{a|sa}} und {{b|sb}}, oder starte die Verformung: Jeder Streifen unter {{f(g(x))·g′(x)|h}} wird über {{u = g(x)|g}} zu einem Streifen unter {{f(u)|fu}} – g′(x)-mal so breit, g′(x)-mal so niedrig, gleiche Fläche.', 'Substitution: ∫ f(g(x)) · g′(x) dx = ∫ f(u) du mit u = g(x). Links ist die Fläche von a bis b in gleich breite, farbige Streifen geteilt. In der Mitte bildet u = g(x) jede Streifengrenze auf die u-Achse ab, rechts liegen dieselben Streifen unter f(u).'],
@@ -42,6 +42,10 @@ const ITG_SUB_EX = [
 const itgUtoX = r => String(r || '').replace(/(?<![A-Za-z])u(?![A-Za-z])/g, 'x');       // f wird mit u eingegeben, intern in x gerechnet
 const itgXtoU = r => String(r || '').replace(/(?<![A-Za-z])x(?![A-Za-z])/g, 'u');
 // Gabriels Horn: Ende b des Horns (Beispiele, erlaubter Bereich; der Schieber läuft logarithmisch von 1.5 bis 1000)
+// Weg aus dem Tacho (Option der Ansicht «Ober-/Untersumme → Integral»)
+ITG_DESC.tacho = ['Der Tacho wird n-mal abgelesen, und bis zur nächsten Ablesung rechnet man mit diesem Tempo. Jedes {{Rechteck|rect}} unter dem {{Tempo-Zeit-Graphen|v}} ist ein Wegstück. Erhöhe n mit dem Regler oder starte die Animation: Die {{geschätzte Position|est}} rückt an die {{wirklich gefahrene Strecke|true}} heran.',
+  'Wer nur den Tacho sieht, kann den Weg schätzen: Tempo mal Zeit für jedes Zeitstück, dann alles addieren. Je öfter man abliest, desto genauer wird die Schätzung. Der genaue Weg ist die Fläche unter dem Tempo-Zeit-Graphen, also das Integral der Geschwindigkeit.'];
+const itgTachoOn = () => ITG.view === 'sum' && ITG.show.tacho;
 const ITG_HORN_EX = [2, 5, 10, 50, 100, 1000], ITG_HORN_MIN = 1.01, ITG_HORN_MAX = 10000;
 const itgHornFix = v => { v = Number(v); if (!isFinite(v)) return 10; v = Math.max(ITG_HORN_MIN, Math.min(ITG_HORN_MAX, v)); return Math.round(v * 100) / 100; };
 // Schieber 0 … 100 ↔ b: logarithmisch, auf zwei geltende Ziffern gerundet (1.5, 2.4, 10, 15, 240, 1000)
@@ -50,9 +54,9 @@ const itgHornToS = b => Math.max(0, Math.min(100, Math.round(100 * Math.log(Math
 // Beispiele für f und g: [f, g, a, b]
 const ITG_PAIRS = [['x^2', 'x+2', -1, 2], ['x^2', '2*x', 0, 2], ['x^3', 'x', -1, 1], ['-x^2+4', 'x^2-4', -2, 2], ['sin(x)', 'cos(x)', 0.7854, 3.927]];
 const ITG_WIN0 = { x0: null, x1: null, y0: null, y1: null };
-const ITG_SHOW0 = { lower: true, upper: true, shade: true, tangent: true, fill: true, anti: true, family: false, card: true };
+const ITG_SHOW0 = { lower: true, upper: true, shade: true, tangent: true, fill: true, anti: true, family: false, card: true, tacho: false };
 
-function itgDefaults() { return { view: 'sum', raw: 'x^2', rawG: 'x+2', sym: '', symG: '', par: {}, mode: 'axis', a: 0, b: 2, n: 6, x: 1.5, rotN: 12, hb: 10, pu: 'x', pv: 'exp(x)', pa: 0.5, pb: 1.5, pt: 1, pex: 0, sf: 'cos(x)', sg: 'x^2', sa: 0, sb: 1.5, sn: 6, st: 0.8, sm: 0, win: Object.assign({}, ITG_WIN0), show: Object.assign({}, ITG_SHOW0) }; }
+function itgDefaults() { return { view: 'sum', raw: 'x^2', rawG: 'x+2', sym: '', symG: '', par: {}, mode: 'axis', a: 0, b: 2, n: 6, x: 1.5, rotN: 12, hb: 10, pu: 'x', pv: 'exp(x)', pa: 0.5, pb: 1.5, pt: 1, pex: 0, sf: 'cos(x)', sg: 'x^2', sa: 0, sb: 1.5, sn: 6, st: 0.8, sm: 0, tp: 'brems', tn: 4, win: Object.assign({}, ITG_WIN0), show: Object.assign({}, ITG_SHOW0) }; }
 const ITG = Object.assign(itgDefaults(), { F: null, G: null, U: null, V: null, SF: null, SG: null, ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
 
 function itgActive() { return typeof ENV !== 'undefined' && ENV.cur === 'int'; }
@@ -180,6 +184,7 @@ function itgCardDoc() {
   d.b = d.b.concat(r.d.b); return Object.assign({}, r, { d });
 }
 function itgCardDoc0() {
+  if (itgTachoOn()) { try { return { t: 'Rechenweg: Weg aus dem Tacho', d: Int.tachoDoc(ITG.tp, ITG.tn) }; } catch (e) { return { t: 'Rechenweg', d: null, err: e }; } }
   if (ITG.view === 'horn') { try { return { t: 'Rechenweg: Gabriels Horn', d: Int.hornDoc(ITG.hb) }; } catch (e) { return { t: 'Rechenweg', d: null, err: e }; } }
   const F = ITG.F; if (!F) return null;
   const lo = Math.min(ITG.a, ITG.b), hi = Math.max(ITG.a, ITG.b);
@@ -196,7 +201,7 @@ function itgCardDoc0() {
   } catch (e) { return { t: 'Rechenweg', d: null, err: e }; }
   return null;
 }
-function itgCardKey() { const v = ITG.view; if (v === 'horn') return 'horn|' + ITG.hb; if (v === 'pi') return ['pi', ITG.pu, ITG.pv, ITG.pa, ITG.pb].join('|'); if (v === 'sub') return ['sub', ITG.sf, ITG.sg, ITG.sa, ITG.sb].join('|'); return [v, ITG.raw, v === 'ar' && ITG.mode === 'g' ? ITG.rawG : '', v === 'ar' ? ITG.mode : '', v === 'rg' || v === 'sum' || v === 'ar' || v === 'rot' ? ITG.a + ',' + ITG.b : '', v === 'hs' ? ITG.a + ',' + ITG.x : ''].join('|'); }
+function itgCardKey() { const v = ITG.view; if (itgTachoOn()) return 'tacho|' + ITG.tp + '|' + ITG.tn; if (v === 'horn') return 'horn|' + ITG.hb; if (v === 'pi') return ['pi', ITG.pu, ITG.pv, ITG.pa, ITG.pb].join('|'); if (v === 'sub') return ['sub', ITG.sf, ITG.sg, ITG.sa, ITG.sb].join('|'); return [v, ITG.raw, v === 'ar' && ITG.mode === 'g' ? ITG.rawG : '', v === 'ar' ? ITG.mode : '', v === 'rg' || v === 'sum' || v === 'ar' || v === 'rot' ? ITG.a + ',' + ITG.b : '', v === 'hs' ? ITG.a + ',' + ITG.x : ''].join('|'); }
 function itgCardSoon() { clearTimeout(ITG.cardT); ITG.cardT = setTimeout(itgCardRender, 40); }
 function itgCardRender() {
   if (typeof PrfHost !== 'undefined' && PrfHost.cur()) return;   // Beweis im Bild: keine Rechenweg-Karte (132b_beweise.js)
@@ -215,7 +220,7 @@ function itgCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function itgCapture() { return difCopy({ view: ITG.view, raw: ITG.raw, rawG: ITG.rawG, sym: ITG.sym, symG: ITG.symG, par: ITG.par, mode: ITG.mode, a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, hb: ITG.hb, pu: ITG.pu, pv: ITG.pv, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, sf: ITG.sf, sg: ITG.sg, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, win: ITG.win, show: ITG.show }); }
+function itgCapture() { return difCopy({ view: ITG.view, raw: ITG.raw, rawG: ITG.rawG, sym: ITG.sym, symG: ITG.symG, par: ITG.par, mode: ITG.mode, a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, hb: ITG.hb, pu: ITG.pu, pv: ITG.pv, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, sf: ITG.sf, sg: ITG.sg, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, tp: ITG.tp, tn: ITG.tn, win: ITG.win, show: ITG.show }); }
 function itgApply(s) {
   const d = itgDefaults();
   if (s && typeof s === 'object') {
@@ -226,6 +231,8 @@ function itgApply(s) {
     ['a', 'b', 'x', 'pa', 'pb', 'pt', 'sa', 'sb', 'st'].forEach(k => { const v = Number(s[k]); if (isFinite(v)) d[k] = v; });
     { const v = Math.round(Number(s.sn)); if (isFinite(v) && v >= 1 && v <= 60) d.sn = v; }
     { const v = Number(s.sm); if (isFinite(v) && v >= 0 && v <= 1) d.sm = v; }
+    if (Int.TACHO.some(p => p.id === s.tp)) d.tp = s.tp;
+    { const v = Math.round(Number(s.tn)); if (isFinite(v) && v >= 1 && v <= Int.TACHO_NMAX) d.tn = v; }
     if (typeof s.sf === 'string' && s.sf.length < 400) d.sf = s.sf;
     if (typeof s.sg === 'string' && s.sg.length < 400) d.sg = s.sg;
     if (typeof s.pu === 'string' && s.pu.length < 400) d.pu = s.pu;
@@ -248,14 +255,14 @@ function itgApply(s) {
   if (sF) itgSetInput(sF, true); else itgSetFn(d.raw, true); if (!ITG.F) ITG.raw = d.raw;
   if (sG) itgSetGInput(sG); else itgSetG(d.rawG); if (!ITG.G) ITG.rawG = d.rawG;
   ITG.pa = d.pa; ITG.pb = d.pb; ITG.pt = d.pt; if (!itgSetPi(d.pu, d.pv)) { ITG.pu = d.pu; ITG.pv = d.pv; }
-  ITG.sa = d.sa; ITG.sb = d.sb; ITG.sn = d.sn; ITG.st = d.st; ITG.sm = d.sm; if (!itgSetSub(d.sf, d.sg)) { ITG.sf = d.sf; ITG.sg = d.sg; }
+  ITG.sa = d.sa; ITG.sb = d.sb; ITG.sn = d.sn; ITG.st = d.st; ITG.sm = d.sm; ITG.tp = d.tp; ITG.tn = d.tn; if (!itgSetSub(d.sf, d.sg)) { ITG.sf = d.sf; ITG.sg = d.sg; }
   itgSyncFields(); itgRefreshUI(); difRedraw(); itgCardSoon();
 }
 
 // ── Zeichnen ──
 function itgCtx(W, H, exp) {
   return { view: ITG.view, F: ITG.F, G: ITG.G, mode: ITG.mode, win: ITG.win, smart: itgSmart(), a: ITG.a, b: ITG.b, n: ITG.n, x: ITG.x, rotN: ITG.rotN, hb: ITG.hb, hornX1: ITG.drag && ITG.drag.type === 'hb' && !exp ? ITG.drag.x1 : null, show: ITG.show, exp: !!exp, rotAng: ITG.anim && ITG.anim.rot && ITG.anim.ang < 2 * Math.PI && !exp ? ITG.anim.ang : null,
-    U: ITG.U, V: ITG.V, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, SF: ITG.SF, SG: ITG.SG, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm,
+    U: ITG.U, V: ITG.V, pa: ITG.pa, pb: ITG.pb, pt: ITG.pt, SF: ITG.SF, SG: ITG.SG, sa: ITG.sa, sb: ITG.sb, sn: ITG.sn, st: ITG.st, sm: ITG.sm, tp: ITG.tp, tn: ITG.tn,
     fs: exp ? exp.fs : stSceneFs(W, H, 46) };
 }
 const itgDock = w => (ITG.show.card && itgViewOk() && stCardSide(w) ? stCardW(w, 0.36) : 0);
@@ -335,6 +342,7 @@ function itgBuildUI() {
   ui.ex = $dif('itg-ex');
   ui.ex.addEventListener('change', () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return;
+    if (itgTachoOn()) { ITG.anim = null; ITG.tp = Int.TACHO[+i].id; ITG.cardKey = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); return; }
     if (ITG.view === 'horn') { ITG.anim = null; ITG.hb = itgHornFix(ITG_HORN_EX[+i]); ITG.cardKey = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); return; }
     if (ITG.view === 'sub') { const e = ITG_SUB_EX[+i]; if (itgSetSub(itgUtoX(e[1]), e[2])) { ITG.sa = e[3]; ITG.sb = e[4]; ITG.st = e[3] + (e[4] - e[3]) * 0.55; ITG.win = Object.assign({}, ITG_WIN0); itgSyncFields(); const er = $dif('itg-err'); if (er) er.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); } return; }
     if (ITG.view === 'pi') { const e = ITG_PI_EX[+i]; if (itgSetPi(e[1], e[2])) { ITG.pa = e[3]; ITG.pb = e[4]; ITG.pt = (e[3] + e[4]) / 2; ITG.win = Object.assign({}, ITG_WIN0); itgSyncFields(); const er = $dif('itg-err'); if (er) er.textContent = ''; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); } return; }
@@ -362,9 +370,9 @@ function itgRefreshUI() {
   const v = ITG.view, sh = ITG.show;
   ui.sel.value = v;
   if (typeof PrfHost !== 'undefined' && PrfHost.panel('int', v, { root: ui.desc.parentElement, sel: ui.sel, desc: ui.desc })) return;   // Beweis im Bild: der Gastgeber baut das Panel (132b_beweise.js)
-  const d = ITG_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('int', d[0], () => ITG.S);   // Hinweis als Überschrift über dem Bild
+  const d = itgTachoOn() ? ITG_DESC.tacho : ITG_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('int', d[0], () => ITG.S);   // Hinweis als Überschrift über dem Bild
   const grow = $dif('itg-g-row'); if (grow) grow.style.display = (v === 'ar' && ITG.mode === 'g') || v === 'pi' || v === 'sub' ? '' : 'none';
-  { const horn = v === 'horn', fi = $dif('itg-fn-input'), fr = fi && fi.parentElement, hd = $dif('itg-f-head'), er0 = $dif('itg-err');       // Gabriels Horn: f(x) = 1/x ist fest, kein Funktionsfeld
+  { const horn = v === 'horn' || itgTachoOn(), fi = $dif('itg-fn-input'), fr = fi && fi.parentElement, hd = $dif('itg-f-head'), er0 = $dif('itg-err');       // Gabriels Horn: f(x) = 1/x ist fest, kein Funktionsfeld
     if (fr && fr.id !== 'itg-panel') fr.style.display = horn ? 'none' : ''; if (hd) hd.style.display = horn ? 'none' : ''; if (er0) er0.style.display = horn ? 'none' : ''; }
   { let pb = $dif('itg-par'); const er = $dif('itg-err'); if (!pb && er) { pb = difEl('div'); pb.id = 'itg-par'; pb.style.margin = '4px 0 6px'; er.after(pb); }   // Schieber für Parameter (63_par.js)
     if (pb && itgParOn()) Par.ui(pb, ITG.par, v === 'pi' || v === 'sub' || v === 'horn' ? [] : Par.names(ITG.sym || '').concat(v === 'ar' && ITG.mode === 'g' && ITG.symG ? Par.names(ITG.symG) : []).filter((n, i, a) => a.indexOf(n) === i).sort(), () => itgParMove(false), () => itgParMove(true)); }
@@ -372,11 +380,11 @@ function itgRefreshUI() {
     if (fl) fl.textContent = v === 'pi' ? 'u(x) =' : v === 'sub' ? 'f(u) =' : 'f(x) ='; if (gl) gl.textContent = v === 'pi' ? 'v(x) =' : 'g(x) =';
     if (fh) fh.textContent = v === 'pi' ? 'Funktionen u und v (gesucht ∫ u · v′ dx)' : v === 'sub' ? 'Äussere Funktion f und innere Funktion g (gesucht ∫ f(g(x)) · g′(x) dx)' : 'Funktion'; }
   // Beispiele: je nach Ansicht
-  const exKind = v === 'pi' || v === 'sub' || v === 'horn' ? v : 'f';
+  const exKind = itgTachoOn() ? 'tacho' : v === 'pi' || v === 'sub' || v === 'horn' ? v : 'f';
   if (ui.exFor !== exKind) {
     ui.exFor = exKind;
     ui.ex.replaceChildren(Object.assign(difEl('option', null, 'Beispiel wählen …'), { value: '' }));
-    (v === 'horn' ? ITG_HORN_EX.map(e => 'b = ' + e) : v === 'pi' ? ITG_PI_EX.map(e => e[0]) : v === 'sub' ? ITG_SUB_EX.map(e => e[0]) : ITG_EX.map(e => e[1])).forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
+    (exKind === 'tacho' ? Int.TACHO.map(p => p.name) : v === 'horn' ? ITG_HORN_EX.map(e => 'b = ' + e) : v === 'pi' ? ITG_PI_EX.map(e => e[0]) : v === 'sub' ? ITG_SUB_EX.map(e => e[0]) : ITG_EX.map(e => e[1])).forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
   }
   ui.params.replaceChildren(); ui.params._sync = [];   // Regler, die denselben Wert wie ein Zahlfeld zeigen, gleichen sich hier ab
   const P = ui.params;
@@ -405,7 +413,26 @@ function itgRefreshUI() {
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
   const limits = () => { ui.ainp = numRow('Untere Grenze a', () => ITG.a, x => { ITG.a = x; ITG.cardKey = ''; }); ui.binp = numRow('Obere Grenze b', () => ITG.b, x => { ITG.b = x; ITG.cardKey = ''; }); };
 
-  if (v === 'sum') {
+  if (v === 'sum' && sh.tacho) {
+    group('Entdecken');
+    check('Weg aus dem Tacho', () => sh.tacho, x => { sh.tacho = x; ITG.anim = null; });
+    select('Fahrt', Int.TACHO.map(p => [p.id, p.name]), () => ITG.tp, x => { ITG.tp = x; ITG.anim = null; ITG.cardKey = ''; });
+    P.lastChild.querySelector('select').id = 'itg-tp';
+    const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+    const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+    const val = difEl('b', null, 'n = ' + ITG.tn); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+    top.append(difEl('label', null, 'Anzahl Ablesungen'), val);
+    const sl = difEl('input'); sl.type = 'range'; sl.min = 1; sl.max = Int.TACHO_NMAX; sl.step = 1; sl.value = String(ITG.tn); sl.style.width = '100%'; sl.id = 'itg-tn';
+    sl.addEventListener('input', () => { ITG.anim = null; ITG.tn = Math.round(parseFloat(sl.value)); val.textContent = 'n = ' + ITG.tn; ITG.cardKey = ''; difRedraw(); itgCardSoon(); });
+    sl.addEventListener('change', () => { itgRefreshUI(); difCommit(); });
+    P._sync.push(() => { sl.value = String(ITG.tn); val.textContent = 'n = ' + ITG.tn; });
+    wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+    const ab = difEl('div'); ab.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px;';
+    const b1 = difBtn(ITG.anim && ITG.anim.tacho ? '⏸ Pause' : '▶ Öfter ablesen', itgAnimToggle); b1.id = 'itg-tn-anim';
+    ab.append(b1, difBtn('⟲ n = 4', () => { ITG.anim = null; ITG.tn = 4; ITG.cardKey = ''; redo(); })); P.appendChild(ab);
+  } else if (v === 'sum') {
+    group('Entdecken');
+    check('Weg aus dem Tacho', () => sh.tacho, x => { sh.tacho = x; ITG.anim = null; });
     group('Grenzen');
     limits();
     group('Anzahl Streifen n');
@@ -545,7 +572,8 @@ function itgPiParamAt(m, p, free) {
 // ── Animation: n → ∞ bzw. x läuft nach rechts ──
 function itgAnimToggle() {
   if (ITG.anim) { ITG.anim = null; itgRefreshUI(); difCommit(); return; }
-  if (ITG.view === 'sum') { if (ITG.n >= 1000) ITG.n = 2; ITG.anim = { last: 0, f: ITG.n }; }
+  if (itgTachoOn()) { if (ITG.tn >= Int.TACHO_NMAX) ITG.tn = 1; ITG.anim = { last: 0, tacho: true, f: ITG.tn }; ITG.cardKey = ''; }
+  else if (ITG.view === 'sum') { if (ITG.n >= 1000) ITG.n = 2; ITG.anim = { last: 0, f: ITG.n }; }
   else if (ITG.view === 'sub') ITG.anim = { last: 0, dir: ITG.sm >= 1 ? -1 : 1 };
   else if (ITG.view === 'rot') ITG.anim = { last: 0, rot: true, ang: 0, f: 1, wait: 0 };
   else if (ITG.view === 'horn') { if (ITG.hb >= 1000) ITG.hb = 1.5; ITG.anim = { last: 0, horn: true, f: ITG.hb }; }
@@ -560,6 +588,13 @@ function itgAnimFrame(ts) {
   const a = ITG.anim; if (!a) return;
   if (!itgActive()) { ITG.anim = null; return; }
   const dt = a.last ? Math.min(0.1, (ts - a.last) / 1000) : 0.016; a.last = ts;
+  if (a.tacho) {                                                          // Tacho: zuerst langsam (eine Ablesung mehr pro halbe Sekunde), dann schneller bis 50
+    if (!itgTachoOn()) { ITG.anim = null; return; }
+    a.f = Math.max(a.f + dt * 2, a.f * Math.pow(10, dt * 0.3)); const nn = Math.min(Int.TACHO_NMAX, Math.round(a.f));
+    if (nn !== ITG.tn) { ITG.tn = nn; ITG.cardKey = ''; itgCardSoon(); (ITG.ui && ITG.ui.params._sync || []).forEach(f => f()); }
+    if (ITG.tn >= Int.TACHO_NMAX) { ITG.anim = null; itgRefreshUI(); difRedraw(); itgCardSoon(); difCommit(); return; }
+    difRedraw(); requestAnimationFrame(itgAnimFrame); return;
+  }
   if (ITG.view === 'sum') {
     a.f = Math.max(a.f + dt * 2, a.f * Math.pow(10, dt * 0.45));
     if (a.f >= 1000) { ITG.n = 1000; ITG.anim = null; itgRefreshUI(); difRedraw(); difCommit(); return; }

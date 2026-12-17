@@ -20,7 +20,7 @@ const AlgLearn = (function () {
     pow: 'Jede Hochzahl ist eine Reihe von Bausteinen: Multiplizieren legt Reihen aneinander, Dividieren kürzt Bausteine weg. Eine Hochzahl m/n besteht aus m Bruchbausteinen der Breite 1/n.',
     log: 'Der Logarithmus fragt nach der Hochzahl: «2 hoch wie viel ergibt 8?» Er ist die Umkehrung des Potenzierens. Unten steht der Rechenweg Schritt für Schritt.',
     frac: 'Gleiche Faktoren in Zähler und Nenner kürzt man. Die Definitionsmenge sagt, wo der Nenner null würde. Unten steht der Rechenweg Schritt für Schritt.',
-    eq: 'Eine Gleichung ist eine Waage: Was man auf einer Seite tut, tut man auch auf der anderen. Quadratische Gleichungen sind Nullstellen einer Parabel.',
+    eq: 'Eine Gleichung ist eine Waage: Was man auf einer Seite tut, tut man auch auf der anderen. Die Lösungen einer quadratischen Gleichung sind die Nullstellen einer Parabel.',
     sys: 'Jede Gleichung mit zwei Unbekannten ist eine Gerade. Die Lösung des Systems ist der Schnittpunkt der beiden Geraden. Bei drei Gleichungen ist jede Gleichung eine Ebene im Raum: Man führt das System auf zwei Gleichungen zurück (Additions- oder Einsetzungsverfahren) oder eliminiert nach Gauss.'
   };
 

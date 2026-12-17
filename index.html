@@ -297,7 +297,7 @@ math-field.func-inp-ce::part(menu-toggle) {
 @media (any-pointer: coarse) {
   /* Zeile «f(x) = [Feld] [Übernehmen]»: Der Knopf rutscht unter das Feld, damit dieses die ganze Breite bekommt. */
   #sidebar .toolbar:has(> math-field.func-inp-ce) { flex-wrap: wrap !important; }
-  #sidebar .toolbar:has(> math-field.func-inp-ce) > math-field.func-inp-ce { flex: 1 1 150px !important; }
+  #sidebar .toolbar:has(> math-field.func-inp-ce) > math-field.func-inp-ce { flex: 1 1 calc(100% - 60px) !important; }   /* wie überall (tr162): Knopf immer darunter */
   #sidebar .toolbar:has(> math-field.func-inp-ce) > button { margin-left: auto; }
 }
 @media (pointer: coarse) {
@@ -417,6 +417,25 @@ body.beam math-field.func-inp-ce {
   padding: 5px 8px;
 }
 
+/* Formelfelder bekommen mehr Platz (tr157 nur Beamer, seit tr162 immer):
+   – Zeile «f(x) = [Feld] [Übernehmen]»: «Übernehmen» steht unter dem Feld, das Feld nimmt die ganze Breite.
+   – Funktions-, Folgen- und Ungleichungslisten, 3D-Ebenen: das Feld bekommt eine eigene Zeile unter Farbpunkt, Name und Knöpfen.
+   – Zahlenfeld mit ◀ ▶ («Untere Grenze a ◀ [ ] ▶»): die Beschriftung steht darüber, das Feld füllt die Zeile.
+   Braucht :has (Safari ab 15.4); ältere Browser zeigen die bisherige Anordnung. */
+.toolbar:has(> math-field.func-inp-ce),
+div:not(.settings-row):not(.func-row):not(.td-row):has(> math-field.func-inp-ce + button) { flex-wrap: wrap !important; row-gap: 6px; }
+.toolbar > math-field.func-inp-ce,
+div:not(.settings-row):not(.func-row):not(.td-row) > math-field.func-inp-ce:has(+ button) { flex: 1 1 calc(100% - 60px) !important; min-width: 0 !important; }
+:is(.func-row, .td-row):has(> math-field.func-inp-ce) { flex-wrap: wrap; row-gap: 4px; }
+:is(.func-row, .td-row) > math-field.func-inp-ce { order: 9; flex: 1 1 100% !important; min-width: 0 !important; }
+.func-row:has(> math-field.func-inp-ce) > div:not(.dot) { flex-direction: row !important; margin-left: auto; }
+.settings-row:has(> button + math-field.func-inp-ce + button) { flex-wrap: wrap !important; row-gap: 3px; }
+.settings-row:has(> button + math-field.func-inp-ce + button) > label:first-child { flex: 1 1 100%; }
+.td-addrow { flex-wrap: wrap; row-gap: 6px; }
+.td-addrow > #td-input-slot { flex: 1 1 100% !important; }
+/* – übrige Zahlenfelder (Baukasten-Themen, Wertetabellen): füllen den freien Platz der Zeile */
+.settings-row > math-field.func-inp-ce { flex-grow: 1 !important; }
+
 /* Bruch-Taste der Tastatur: Platzhalter-Kästchen bleiben klein genug für die Taste */
 body.beam .kbd .kfrac .pf-num, body.beam .kbd .kfrac .pf-den { font-size: 15px !important; line-height: 1.05; }
 body.beam .kbd .kfrac .preview-frac { transform: none; }
@@ -507,7 +526,7 @@ body.beam select { font-size: 17px; }
 /* Kleine Abschnitts-Überschrift innerhalb eines Panels (z.B. "Zwei Punkte",
    "Steigungsform") — hilft, mehrere Methoden/Funktionen innerhalb eines
    Panels sauber zu gliedern statt sie unstrukturiert aneinanderzureihen. */
-.subpanel-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 4px; }
+.subpanel-label { font-size: 11px; font-weight: 700; letter-spacing: 0.01em; color: var(--accent); margin-bottom: 4px; }   /* keine Grossbuchstaben: Titel enthalten oft Mathematik (f, g, π, x) */
 
 
 /* ═══════════════════════════════════════════════════
@@ -2628,6 +2647,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="129_muster.js"></script><!-- Mathematische Muster: Rechenkern -->
 <script src="129b_muster_ui.js"></script><!-- Mathematische Muster: Bilder, Anmeldung beim Baukasten -->
 <script src="129c_komb.js"></script><!-- Kombinatorik: Produktregel, Anordnen, Auswählen k aus n (Urnenmodelle), Wege im Gitter -->
+<script src="129d_stet.js"></script><!-- Stetigkeit: ε-δ-Bedingung am Graphen, unstetige Stellen -->
+<script src="129e_dat.js"></script><!-- Datenanalyse: Häufigkeiten, Diagramme, Lage- und Streumasse, Boxplot, Kontingenztafel (Dossier HMS 3. Jahr) -->
 <script src="132_beweise.js"></script><!-- Beweise im Bild als Ansichten der Themen: Ableitung von x², Hauptsatz, partielle Integration (Beschreibungen) -->
 <script src="132b_beweise.js"></script><!-- Beweise im Bild: binomische Formeln, quadratische Ergänzung, Summenformeln, Pythagoras, Sinus, Additionstheorem, Bayes, Determinante; Zuordnung zu den Themen und Gastgeber PrfHost -->
 <script src="115_kbd.js"></script><!-- Bildschirmtastatur für Handy, Tablet und Touchscreen (alle Eingabefelder) -->

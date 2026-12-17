@@ -1,7 +1,7 @@
 // ═════════════════════════════════════════════════════════════════
 // MODUL 80b: lin_docs — Rechenwege der Umgebung «Lineare Funktionen» (ohne DOM, node-testbar)
 //
-//   Lin.parDoc(L, dx)                  Steigung, y-Achsenabschnitt, Nullstelle, Winkel
+//   Lin.parDoc(L, dx, sdx)             Steigung, y-Achsenabschnitt, Nullstelle, Winkel (sdx > 0: Treppe aus Steigungsdreiecken)
 //   Lin.twoDoc(x1,y1,x2,y2)            Gerade durch zwei Punkte
 //   Lin.psDoc(x1,y1,m)                 Gerade durch einen Punkt mit Steigung
 //   Lin.relDoc(L, x, y, kind)          Parallele ('par') oder Senkrechte ('perp') zu L durch P
@@ -39,14 +39,24 @@
     d.res('Nullstelle $x_0=' + t(Z.xq) + (E.qIsInt(Z.xq) ? '' : '\\approx' + nv(Z.x)) + '$, also $N(' + t(Z.xq) + '\\,|\\,0)$');
     return Z;
   }
-  function parDoc(L, dx) {
+  function parDoc(L, dx, sdx) {
     const d = DOC();
     d.h('Die Gerade $y=mx+q$');
     d.e(Lin.lineTex(L, 'f(x)'));
     if (L.vert) { d.note('Eine senkrechte Gerade ist keine Funktion.'); return d; }
     const DX = Lin.Qn(dx || 1), DY = E.qMul(L.mq, DX);
-    d.p('**Steigung** $m$: Wächst $x$ um $\\Delta x$, so ändert sich $y$ um $\\Delta y=m\\cdot\\Delta x$.');
-    d.e('m=\\frac{\\Delta y}{\\Delta x}=' + fr(DY, DX, L.mq));
+    if (sdx > 0) {                                                     // Treppe aus Steigungsdreiecken mit der Basis sdx
+      const SX = Lin.Qn(sdx), SY = E.qMul(L.mq, SX), sy = E.qNum(SY), exact = Math.abs(sy * 1e6 - Math.round(sy * 1e6)) < 1e-6;
+      const dec = v => fmtT(v, 6), sys = exact ? dec(sy) : t(SY);
+      d.p('**Treppe aus Steigungsdreiecken:** Jedes Dreieck hat die Basis $\\Delta x=' + dec(E.qNum(SX)) + '$ und die Höhe $\\Delta y=m\\cdot\\Delta x$.');
+      d.e('\\Delta y=' + tp(L.mq) + '\\cdot' + dec(E.qNum(SX)) + '=' + sys);
+      d.p('**Steigung** $m$: das Verhältnis der beiden Katheten.');
+      d.e('m=\\frac{\\Delta y}{\\Delta x}=\\frac{' + sys + '}{' + dec(E.qNum(SX)) + '}=' + t(L.mq));
+      d.note('Das Verhältnis $\\Delta y:\\Delta x$ ist für jede Basis gleich $m$. Werden die Dreiecke immer kleiner, rücken die Punkte zusammen und bilden die Gerade.');
+    } else {
+      d.p('**Steigung** $m$: Wächst $x$ um $\\Delta x$, so ändert sich $y$ um $\\Delta y=m\\cdot\\Delta x$.');
+      d.e('m=\\frac{\\Delta y}{\\Delta x}=' + fr(DY, DX, L.mq));
+    }
     d.p('**y-Achsenabschnitt** $q$: Der Wert bei $x=0$.');
     d.e('f(0)=' + (E.qIsZero(L.mq) ? t(L.qq) : t(L.mq) + '\\cdot0' + (E.qIsZero(L.qq) ? '' : sgnAdd(L.qq)) + '=' + t(L.qq)));
     zeroSteps(d, L);

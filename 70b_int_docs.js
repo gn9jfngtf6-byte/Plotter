@@ -433,3 +433,52 @@
 
   Object.assign(Int, { sumDoc, defDoc, antiDoc, hsDoc, areaDoc, rotDoc, piDoc, piNums, subDoc, subFn, hornDoc, hornB, INT_RULES: RULES });
 })();
+
+// ───────── Weg aus dem Tacho (Option der Ansicht «Ober-/Untersumme → Integral») ─────────
+// Tempo v(t) in m/s (Polynom, Koeffizienten aufsteigend), Fahrt von 0 bis T Sekunden. Der Tacho wird n-mal abgelesen
+// (zu Beginn jedes Stücks Δt = T/n); bis zur nächsten Ablesung rechnet man mit diesem Tempo: geschätzter Weg = Σ v(tᵢ)·Δt.
+//   Int.TACHO           Fahrten       Int.tachoGet(id)   Fahrt (unbekannte id: erste)
+//   Int.tachoAt(P, n)   {n, dt, rd: [{t, v}], est, exact}      Int.tachoDoc(id, n)   Rechenweg     Int.TACHO_NMAX
+(function () {
+  const { DOC, fmtT } = Dif, NMAX = 50;
+  const TACHO = [
+    { id: 'brems', name: 'Anfahren und Bremsen', c: [0, 1.2, -0.02], T: 60, vT: '1.2t-0.02t^2', FT: '0.6t^2-\\frac{t^3}{150}', say: 'Ein Auto fährt an der Ampel los, wird schneller und bremst dann wieder ab, bis es nach einer Minute steht.' },
+    { id: 'besch', name: 'Gleichmässig beschleunigen', c: [0, 0.5], T: 40, vT: '0.5t', FT: '0.25t^2', say: 'Ein Auto beschleunigt 40 Sekunden lang gleichmässig aus dem Stand.' },
+    { id: 'konst', name: 'Konstant 54 km/h', c: [15], T: 60, vT: '15', FT: '15t', say: 'Ein Auto fährt eine Minute lang mit konstant 54 km/h.' },
+    { id: 'stopp', name: 'Bremsen bis zum Stillstand', c: [25, -0.5], T: 50, vT: '25-0.5t', FT: '25t-0.25t^2', say: 'Ein Auto fährt mit 90 km/h und bremst gleichmässig, bis es nach 50 Sekunden steht.' },
+    { id: 'stop2', name: 'Stop-and-go im Stau', c: [0, 1.8, -0.09, 0.0012], T: 50, vT: '0.0012t^3-0.09t^2+1.8t', FT: '0.0003t^4-0.03t^3+0.9t^2', say: 'Ein Auto fährt im Stau an, wird wieder langsamer (bis etwa 15 km/h) und beschleunigt dann erneut.' }
+  ];
+  const tachoGet = id => TACHO.find(p => p.id === id) || TACHO[0];
+  const vOf = (P, t) => P.c.reduce((s, c, i) => s + c * Math.pow(t, i), 0);
+  const FOf = (P, t) => P.c.reduce((s, c, i) => s + c * Math.pow(t, i + 1) / (i + 1), 0);
+  const nOk = n => Math.max(1, Math.min(NMAX, Math.round(Number(n)) || 1));
+  function tachoAt(P, n) {
+    n = nOk(n); const dt = P.T / n, rd = [];
+    for (let i = 0; i < n; i++) { const t = i * dt; rd.push({ t, v: vOf(P, t) }); }
+    return { n, dt, rd, est: rd.reduce((s, r) => s + r.v * dt, 0), exact: FOf(P, P.T) - FOf(P, 0) };
+  }
+  const isExact = (v, d) => Math.abs(v * Math.pow(10, d) - Math.round(v * Math.pow(10, d))) < 1e-7;
+  const num = (v, d) => fmtT(Math.round(v * Math.pow(10, d)) / Math.pow(10, d), d);
+  const eq = (v, d) => (isExact(v, d) ? '=' : '\\approx') + num(v, d);
+  function tachoDoc(id, n) {
+    const P = tachoGet(id), A = tachoAt(P, n), d = DOC(), T = P.T, dtE = isExact(A.dt, 4), dtT = num(A.dt, 4), m = '\\,\\text{m}';
+    d.h('Weg aus dem Tacho');
+    d.p('**Fahrt:** ' + P.say + ' Das Tempo $v$ in Metern pro Sekunde nach $t$ Sekunden ist');
+    d.e('v(t)=' + P.vT);
+    d.p('**Ablesen:** Der Tacho wird $' + A.n + '$-mal abgelesen, jeweils am Anfang eines Zeitstücks. Bis zur nächsten Ablesung rechnet man mit dem abgelesenen Tempo. Jedes Wegstück ist dann Tempo mal Zeit, im Diagramm ein Rechteck.');
+    d.e('\\Delta t=\\frac{' + T + '}{' + A.n + '}' + (dtE ? '=' : '\\approx') + dtT + '\\,\\text{s}');
+    if (A.n <= 12) d.b.push({ k: 'tab', head: ['$t$ (s)', '$v$ (m/s)', '$v$ (km/h)', 'Weg $v\\cdot\\Delta t$ (m)'], rows: A.rd.map(r => ['$' + num(r.t, 2) + '$', '$' + num(r.v, 3) + '$', '$' + num(r.v * 3.6, 1) + '$', '$' + num(r.v * A.dt, 2) + '$']) });
+    const vs = A.rd.map(r => num(r.v, 4)), sumShown = A.rd.reduce((s, r) => s + Number(num(r.v, 4)), 0) * Number(dtT);
+    if (A.n <= 6) d.e('s_{' + A.n + '}=\\left(' + vs.join('+') + '\\right)\\cdot' + dtT + (isExact(sumShown, 4) && dtE && Math.abs(sumShown - A.est) < 1e-9 ? '=' + num(A.est, 4) : '\\approx' + num(A.est, 1)) + m);
+    else d.e('s_{' + A.n + '}\\approx' + num(A.est, 1) + m);
+    d.p('**Genauer Weg:** Je öfter man abliest, desto genauer wird die Schätzung. Der genaue Weg ist die Fläche unter dem Graphen von $v$, also das Integral. Mit der Stammfunktion');
+    d.e('F(t)=' + P.FT);
+    d.e('s=\\int_0^{' + T + '}v(t)\\,dt=F(' + T + ')-F(0)' + eq(A.exact, 4) + m);
+    const err = A.exact - A.est;
+    d.e('s-s_{' + A.n + '}' + eq(err, 1) + m + (A.exact > 0 ? ',\\quad\\text{das sind }' + num(Math.abs(err) / A.exact * 100, 1) + '\\,\\%' : ''));
+    d.note('Der gefahrene Weg ist die Fläche unter dem Tempo-Zeit-Graphen. Mit immer mehr Ablesungen wird aus der Summe der Rechtecke das Integral. Bei konstantem Tempo stimmt die Schätzung schon mit einer Ablesung.');
+    d.res('Mit ' + A.n + (A.n === 1 ? ' Ablesung' : ' Ablesungen') + ': $s_{' + A.n + '}\\approx' + num(A.est, 1) + m + '$, genau: $s=' + num(A.exact, 1) + m + '$');
+    return d;
+  }
+  Object.assign(Int, { TACHO, TACHO_NMAX: NMAX, tachoGet, tachoAt, tachoDoc, tachoV: vOf, tachoF: FOf });
+})();

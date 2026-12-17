@@ -18,6 +18,7 @@
   const mkSt = () => { const st = []; const f = k => (s, sc) => { st.push({ k, s, sc }); }; return { st, h: f('h'), p: f('p'), e: f('e'), res: f('res'), note: f('note') }; };
   const pct = F => { const g = Expo.growth(F); return g.pctq ? T(E.qAbs(g.pctq)) : nv(Math.abs(g.pct), 3); };
   const valTex = (F, x) => { const r = Expo.evalExact(F, x); return r.exact ? T(r.yq) : ap(r.y); };
+  const eqVal = (F, x) => { if (F.e && Number(x) === 0) return '=' + T(E.qAdd(F.aq, F.dq)); const r = Expo.evalExact(F, x); return r.exact ? '=' + T(r.yq) : ap(r.y); };   // «= Wert» oder «≈ Wert» (kein «=≈»)
   const xTex = x => T(Expo.Qn(x));
   const bT = F => Expo.bTex(F), bP = F => Expo.bTexP(F);
 
@@ -29,7 +30,7 @@
     B.e(Expo.fTex(F, 'f(x)'), 'b');
     B.p('**Startwert:** Bei $x=0$ ist $' + bP(F) + '^0=1$, also $f(0)=' + T(E.qAdd(F.aq, F.dq)) + '$' + (hasD ? ' (der Anfangswert $a=' + T(F.aq) + '$ liegt um $d=' + T(F.dq) + '$ verschoben)' : ': Der Faktor $a=' + T(F.aq) + '$ ist der Anfangswert') + '.');
     B.p('**Basis als Faktor:** Geht $x$ um $1$ weiter, wird ' + (hasD ? 'der Abstand zur Asymptote' : 'der Funktionswert') + ' mit $b=' + bT(F) + '$ multipliziert, immer mit demselben Faktor.');
-    B.e('f(1)=' + valTex(F, 1) + ',\\quad f(2)=' + valTex(F, 2) + ',\\quad f(3)=' + valTex(F, 3), 'g');
+    B.e('f(1)' + eqVal(F, 1) + ',\\quad f(2)' + eqVal(F, 2) + ',\\quad f(3)' + eqVal(F, 3), 'g');
     B.p('**Prozentsatz:** Aus $b=1+\\frac{p}{100}$ folgt $p=(b-1)\\cdot100$. ' + (up ? 'Weil $b>1$ ist, **wächst** $f$ um $' + pct(F) + '\\,\\%$ pro Schritt.' : 'Weil $b<1$ ist, **nimmt** $f$ um $' + pct(F) + '\\,\\%$ pro Schritt **ab** (Zerfall).'));
     B.e('p=(' + bT(F) + '-1)\\cdot100\\,\\%=' + (up ? '' : '-') + pct(F) + '\\,\\%', 'v');
     B.p('**Vergleich:** Lineares Wachstum **addiert** pro Schritt immer dieselbe Zahl, exponentielles Wachstum **multipliziert** immer mit demselben Faktor. Darum überholt jede wachsende Exponentialfunktion irgendwann jede Gerade.');
@@ -37,11 +38,70 @@
     B.p('**' + (up ? 'Verdoppelungszeit' : 'Halbwertszeit') + ':** Nach welcher Zeit $T$ ist ' + (hasD ? 'der Abstand zur Asymptote' : 'der Wert') + ' ' + (up ? 'doppelt so gross' : 'halb so gross') + '? Aus $b^T=' + (up ? '2' : '\\frac{1}{2}') + '$ folgt mit dem Logarithmus:');
     B.e('T=\\frac{\\ln ' + (up ? '2' : '\\frac{1}{2}') + '}{\\ln ' + bT(F) + '}' + ap(D.T, 3), 'o');
     B.p('**Wert an der Stelle** $x=' + T(X) + '$:');
-    B.e('f(' + T(X) + ')=' + Expo.aPre(F.aq) + bP(F) + '^{' + T(X) + '}' + (isZ(F.dq) ? '' : (E.qSgn(F.dq) < 0 ? '-' : '+') + T(E.qAbs(F.dq))) + '=' + valTex(F, xp), 'b');
+    B.e('f(' + T(X) + ')=' + Expo.aPre(F.aq) + bP(F) + '^{' + T(X) + '}' + (isZ(F.dq) ? '' : (E.qSgn(F.dq) < 0 ? '-' : '+') + T(E.qAbs(F.dq))) + eqVal(F, xp), 'b');
     B.p('**Asymptote:** Für ' + (up ? '$x\\to-\\infty$' : '$x\\to+\\infty$') + ' wird $' + bP(F) + '^x$ winzig, der Graph schmiegt sich an die Gerade $y=' + T(F.dq) + '$. Der Wert $' + T(F.dq) + '$ wird nie erreicht.');
     B.e((up ? 'x\\to-\\infty' : 'x\\to+\\infty') + '\\colon\\ f(x)\\to' + T(F.dq), 'r');
     B.res('$f$ beschreibt exponentielle' + (up ? 's Wachstum' : 'n Zerfall') + ' mit dem Faktor $' + bT(F) + '$; $D=\\mathbb{R}$, $W=' + (F.a > 0 ? ']' + T(F.dq) + ';\\,\\infty[' : ']-\\infty;\\,' + T(F.dq) + '[') + '$');
     return { title: 'Exponentielles Wachstum und Zerfall', st: B.st };
+  }
+
+  // ───────── Zwischenwerte entdecken: Schritt halbieren, Faktor = Wurzel des bisherigen ─────────
+  // n: Stufe (Schritt 1/2^n); full: die Punkte bilden schon den Graphen
+  function steps(F, n, full) {
+    const B = mkSt();
+    if (F.deg) { B.note('Für $a=0$ ist $f$ konstant: $f(x)=' + T(F.dq) + '$.'); return { title: 'Exponentialfunktion', st: B.st }; }
+    const S = Expo.step(F, n), hasD = !isZ(F.dq), was = hasD ? 'der Abstand zur Asymptote' : 'der Funktionswert';
+    const ex6 = v => Math.abs(v * 1e6 - Math.round(v * 1e6)) < 1e-7, n6 = v => nv(v, 6), eq6 = v => (ex6(v) ? '=' : '\\approx') + n6(v);
+    const dxT = S.n === 0 ? '1' : '\\frac{1}{' + S.N + '}';
+    B.e(Expo.fTex(F, 'f(x)'), 'b');
+    B.p('**Schritt 1:** Geht $x$ um $1$ weiter, wird ' + was + ' mit $b=' + bT(F) + '$ multipliziert.');
+    B.e('f(0)' + eqVal(F, 0) + ',\\quad f(1)' + eqVal(F, 1) + ',\\quad f(2)' + eqVal(F, 2), S.n === 0 ? 'b' : undefined);
+    if (S.n === 0) {
+      B.p('**Was liegt dazwischen?** Halbiere den Schritt: Zwei halbe Schritte müssen zusammen den Faktor $b$ ergeben.');
+      B.e('\\Delta x=1\\colon\\quad \\text{Faktor } b=' + bT(F), 'g');
+      B.res('Schritt $\\Delta x=1$: Faktor $b=' + bT(F) + '$ pro Schritt');
+      return { title: 'Zwischenwerte entdecken', st: B.st };
+    }
+    B.p('**Schritt** $\\Delta x=' + dxT + '$: $' + S.N + '$ gleiche Schritte ergeben zusammen einen Schritt um $1$. Der Faktor $q$ pro Schritt erfüllt darum $q^{' + S.N + '}=b$.');
+    B.e('\\Delta x=' + dxT + '\\colon\\quad q=' + S.tex + (S.qq ? '=' + T(S.qq) : '\\approx' + n6(S.q)), 'g');
+    B.p('**Halbieren heisst Wurzel ziehen:** Zwei neue Schritte ergeben einen bisherigen. Der neue Faktor ist darum die Wurzel des bisherigen Faktors.');
+    B.e('\\sqrt{' + n6(S.prev) + '}' + (ex6(S.prev) && ex6(S.q) ? '=' : '\\approx') + n6(S.q));
+    const y1 = F.a * S.q + F.d;
+    B.p('**Neuer Punkt:** Bei $x=' + dxT + '$ ist ' + was + ' das $q$-Fache ' + (hasD ? 'des Abstands' : 'des Werts') + ' bei $x=0$.');
+    B.e('f\\left(' + dxT + '\\right)=' + Expo.aPre(F.aq) + S.tex + (hasD ? (E.qSgn(F.dq) < 0 ? '-' : '+') + T(E.qAbs(F.dq)) : '') + (S.qq && ex6(y1) ? '=' : '\\approx') + n6(y1), 'b');
+    if (F.a > 0) {
+      B.p('**Geometrisches Mittel:** Der neue Punkt liegt zwischen den Nachbarn bei $x=0$ und $x=' + (S.n === 1 ? '1' : '\\frac{1}{' + S.N / 2 + '}') + '$. ' + (hasD ? 'Sein Abstand zur Asymptote' : 'Sein Wert') + ' ist die Wurzel aus dem Produkt der beiden Nachbarn.');
+      B.e('\\sqrt{' + n6(F.a) + '\\cdot ' + n6(F.a * S.prev) + '}' + (ex6(F.a * S.prev) && ex6(F.a * S.q) ? '=' : '\\approx') + n6(F.a * S.q));
+    }
+    B.note('Bei einer Geraden läge der neue Punkt beim Mittelwert der Nachbarn, weil jedes Mal gleich viel dazukommt. Hier wird jedes Mal mit demselben Faktor multipliziert.');
+    if (full) B.note('Die Punkte liegen jetzt so dicht, dass sie den Graphen bilden.');
+    B.res('Schritt $\\Delta x=' + dxT + '$: Faktor $q=' + S.tex + (S.qq ? '=' + T(S.qq) : '\\approx' + n6(S.q)) + '$ pro Schritt');
+    return { title: 'Zwischenwerte entdecken', st: B.st };
+  }
+
+  // ───────── Die Zahl e aus der Verzinsung ─────────
+  // n Zinsperioden pro Jahr; lim: der Grenzwert e wird genannt
+  function ezDoc(n, lim) {
+    const B = mkSt(), Z = Expo.ez(n), N = Z.n, ex6 = v => Math.abs(v * 1e6 - Math.round(v * 1e6)) < 1e-7, n6 = v => nv(v, 6), eq6 = v => (ex6(v) ? '=' : '\\approx') + n6(v);
+    const nT = N >= 1e5 ? '10^{' + Math.round(Math.log10(N)) + '}' : String(N), kOf = m => Math.pow(1 + 1 / m, m);
+    B.p('**Ausgangslage:** $1$ Fr. wird zu $100\\,\\%$ pro Jahr verzinst. Wird der Zins einmal am Jahresende gutgeschrieben, sind es nach einem Jahr $2$ Fr.');
+    B.p(N === 1 ? '**Eine Zinsperiode:** Der Zins wird einmal am Jahresende gutgeschrieben ($n=1$).' : '**Mehrere Zinsperioden:** Der Jahreszins wird in $n=' + nT + '$ gleichen Teilen gutgeschrieben. Jede Gutschrift wird danach mitverzinst.');
+    B.e('\\frac{100\\,\\%}{' + nT + '}' + (ex6(Z.pct) ? '=' : '\\approx') + n6(Z.pct) + '\\,\\%\\quad\\Rightarrow\\quad q=1+\\frac{1}{' + nT + '}' + eq6(Z.q), 'g');
+    B.p('**Nach einem Jahr** ist das Kapital $' + nT + '$-mal mit $q$ multipliziert worden:');
+    B.e('K(1)=\\left(1+\\frac{1}{' + nT + '}\\right)^{' + nT + '}' + eq6(Z.K), 'b');
+    B.p('**Vergleich:** Je öfter der Zins gutgeschrieben wird, desto mehr Kapital ist es nach einem Jahr. Der Zuwachs wird aber immer kleiner.');
+    B.e('n=1\\colon\\ 2,\\qquad n=2\\colon\\ 2.25,\\qquad n=12\\colon\\ ' + n6(kOf(12)));
+    B.e('n=365\\colon\\ ' + n6(kOf(365)) + ',\\qquad n=10^{6}\\colon\\ ' + n6(kOf(1e6)));
+    if (lim) {
+      B.p('**Grenze:** Der Kontostand nach einem Jahr wächst mit $n$, bleibt aber immer unter einer festen Zahl. Sie heisst $e$ (Eulersche Zahl):');
+      B.e('e=\\lim_{n\\to\\infty}\\left(1+\\frac{1}{n}\\right)^n\\approx' + n6(Math.E), 'v');
+      B.note('Bei stetiger Verzinsung, also unendlich vielen unendlich kleinen Zinsperioden, wächst das Kapital in $t$ Jahren auf das $e^t$-Fache.');
+      B.res('$n=' + nT + '$: $K(1)' + eq6(Z.K) + '$ Fr., noch $' + n6(Z.gap) + '$ unter $e\\approx' + n6(Math.E) + '$');
+    } else {
+      B.note('Wächst der Kontostand über alle Grenzen, wenn immer öfter verzinst wird? Probiere es mit dem Regler oder der Animation aus.');
+      B.res('$n=' + nT + '$: nach einem Jahr $K(1)' + eq6(Z.K) + '$ Fr.');
+    }
+    return { title: 'Die Zahl e aus der Verzinsung', st: B.st };
   }
 
   // ───────── Die Zahl e ─────────
@@ -155,7 +215,7 @@
     if (pc.length >= 2 && pc.every(p => p === pc[0])) d.note('Gleiche Veränderung ' + pc.length + '-mal: Faktor $' + n(r.q[0]) + '^{' + pc.length + '}$ – das ist exponentielles Wachstum bzw. exponentielle Abnahme.');
     return d;
   };
-  Expo.st = { grow, e: eDoc, log: logd, eq };
+  Expo.st = { grow, e: eDoc, log: logd, eq, steps, ez: ezDoc };
   Expo.doc = doc; Expo.sceneLines = sceneLines;
-  Expo.growDoc = (F, x) => doc(grow(F, x)); Expo.eDoc = x => doc(eDoc(x)); Expo.logDoc = (F, x) => doc(logd(F, x)); Expo.eqDoc = (F, c, app) => doc(eq(F, c, app));
+  Expo.growDoc = (F, x) => doc(grow(F, x)); Expo.stepsDoc = (F, n, full) => doc(steps(F, n, full)); Expo.ezDoc = (n, lim) => doc(ezDoc(n, lim)); Expo.eDoc = x => doc(eDoc(x)); Expo.logDoc = (F, x) => doc(logd(F, x)); Expo.eqDoc = (F, c, app) => doc(eq(F, c, app));
 })();

@@ -20,6 +20,7 @@
 //   presets {view: [[Name, {…}]]}   Beispiele
 //   fix(view, P)                    Abhängigkeiten nach jeder Änderung gerade ziehen
 //   sanitize(view, P, src)          zusätzliche Schlüssel (Listen …) aus gespeicherten Daten übernehmen
+//   animEnd(view, P, t)             (optional) übernimmt am Ende oder bei Pause einer Animation den erreichten Zustand nach P
 //   scene {view: (S, W, H, C)}      Bild; C = {view, P, fs, exp, hover, t (Animation 0…1 oder null)}
 //                                   Treffer: S.hits.push({id, x, y, w, h, move(px, py), on(px, py)})
 //   doc(view, P) → {title, st}      Rechenweg (Schritte wie 99b_inv_docs.js) oder null
@@ -229,14 +230,21 @@ function kitRefreshUI(E) {
 // ── Animation: C.t läuft von 0 bis 1 ──
 function kitAnimToggle(E) {
   const an = E.spec.anim && E.spec.anim[E.view]; if (!an) return;
-  if (E.anim) { E.anim = null; if (E.ui.ba) E.ui.ba.textContent = an[0]; kitRedraw(); return; }
+  if (E.anim) { const t = E.anim.t; E.anim = null; if (E.ui.ba) E.ui.ba.textContent = an[0]; kitAnimEnd(E, t); kitRedraw(); return; }
   E.anim = { t: 0, last: 0, ms: an[1] || 5000, view: E.view }; if (E.ui.ba) E.ui.ba.textContent = '⏸ Pause';
   requestAnimationFrame(ts => kitAnimFrame(E, ts));
+}
+// Ende oder Pause einer Animation: Ein Thema mit spec.animEnd(view, P, t) übernimmt den erreichten Zustand in die Einstellungen
+// (z. B. Stetigkeit: Das Bild bleibt gezoomt). Themen ohne animEnd kehren wie bisher zum eingestellten Zustand zurück.
+function kitAnimEnd(E, t) {
+  const sp = E.spec; if (!sp.animEnd) return;
+  try { sp.animEnd(E.view, E.P[E.view], Math.max(0, Math.min(1, t))); if (sp.fix) sp.fix(E.view, E.P[E.view]); } catch (e) { return; }
+  kitRefreshUI(E); E.cardKey = ''; if (typeof kitCardSoon === 'function') kitCardSoon(E); kitCommit();
 }
 function kitAnimFrame(E, ts) {
   const a = E.anim; if (!a || kitCur() !== E || a.view !== E.view) { if (E.anim) { E.anim = null; kitRefreshUI(E); } return; }
   if (a.last) a.t += (ts - a.last) / a.ms; a.last = ts;
-  if (a.t >= 1) { E.anim = null; const an = E.spec.anim[E.view]; if (E.ui.ba) E.ui.ba.textContent = an[0]; kitRedraw(); return; }
+  if (a.t >= 1) { E.anim = null; const an = E.spec.anim[E.view]; if (E.ui.ba) E.ui.ba.textContent = an[0]; kitAnimEnd(E, 1); kitRedraw(); return; }
   kitRedraw(); requestAnimationFrame(t2 => kitAnimFrame(E, t2));
 }
 

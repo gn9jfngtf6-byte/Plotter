@@ -19,6 +19,7 @@ const linFmt = v => (isFinite(v) ? difNum(v, 4) : '?');
 const linFmtS = v => (isFinite(v) ? difNum(v, 3) : '?');                // für Punktbeschriftungen (kürzer)
 const linQ = q => (q ? Dif.E.qTex(q) : '?');
 const linTxt = s => '\\text{' + s + '}';
+const linR6s = x => Math.round(x * 1e6) / 1e6 + 0;
 
 // ── Bildausschnitt: gleicher Massstab in x und y; Mittelpunkt (0|0) wenn nichts verlangt wird ──
 function linNiceUp(v) {
@@ -141,6 +142,107 @@ function linLayout(W, H, spec, pw) {
 // Wertetabelle: rows [[…]], Spalten
 function linTab(S, r, cols, rows, hl, C, hlCol) { difTabFit(S, r, cols, rows, hl, C, hlCol); }   // 61_dif_draw.js
 
+// ═════════════ Treppe aus Steigungsdreiecken ═════════════
+// Punkte (k·Δx | f(k·Δx)) der Geraden, verbunden durch die Katheten Δx (waagrecht) und Δy = m·Δx (senkrecht).
+// Je kleiner Δx, desto dichter liegen die Punkte: Die Katheten verblassen, die Punkte werden so klein wie die Strichbreite,
+// und unter LIN_ST.join Pixeln Abstand bilden sie die Gerade (dann wird nur noch die Gerade gezeichnet).
+const LIN_ST = { min: 1e-4, max: 100, join: 2.6, full: 12, nmax: 1500 };   // min/max: Grenzen des Zustands; der Regler richtet sich nach dem Ausschnitt (linStairsRange)
+const linStDec = v => Dif.fmtT(v, 6);
+const linStExact = v => Math.abs(v * 1e6 - Math.round(v * 1e6)) < 1e-6;
+const linStEq = v => (linStExact(v) ? '=' + linStDec(v) : '\\approx' + Dif.fmtT(Number(v.toPrecision(3)), 9));
+// Abstand zweier benachbarter Punkte in Pixeln pro Einheit von Δx (längs der Geraden gemessen)
+const linStUnit = (m, L) => Math.hypot(m.X(1) - m.X(0), m.Y(L.m) - m.Y(0));
+// Bereich des Reglers im Fenster m: hi = grosse Dreiecke (etwa ein Zehntel der Bildbreite), lo = die Punkte liegen so dicht, dass sie die Gerade bilden
+function linStairsRange(m, L) {
+  const fl2 = x => { const e = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.floor(x / e + 1e-9) * e; };
+  let hi = Stat.niceStep(m.win.x1 - m.win.x0, 10), lo = fl2(0.95 * LIN_ST.join / Math.max(1e-9, linStUnit(m, L)));
+  hi = Math.max(LIN_ST.min * 100, Math.min(LIN_ST.max, hi)); lo = Math.max(LIN_ST.min, Math.min(hi / 10, lo));
+  return { lo: Math.round(lo * 1e9) / 1e9, hi };
+}
+// Zustand der Treppe im Fenster m: {mode: 'line' | 'stairs', pw (Pixelabstand benachbarter Punkte), px (Pixel der Basis), k0, k1, a (Deckkraft der Katheten), r (Punktradius)}
+function linStairsInfo(m, L, dx) {
+  const px = Math.abs(m.X(dx) - m.X(0)), pw = linStUnit(m, L) * dx, w = m.win;
+  let xa = w.x0, xb = w.x1;
+  if (Math.abs(L.m) > 1e-12) { const u = (w.y0 - L.q) / L.m, v = (w.y1 - L.q) / L.m; xa = Math.max(xa, Math.min(u, v) - dx); xb = Math.min(xb, Math.max(u, v) + dx); }
+  const k0 = Math.floor(xa / dx) - 1, k1 = Math.ceil(xb / dx) + 1, n = Math.max(0, k1 - k0);
+  if (!(pw >= LIN_ST.join) || n > LIN_ST.nmax) return { mode: 'line', pw, px, k0, k1, n };
+  return { mode: 'stairs', pw, px, k0, k1, n, a: Math.max(0, Math.min(1, (pw - LIN_ST.join) / (LIN_ST.full - LIN_ST.join))), r: Math.max(1.3, Math.min(4.8, pw * 0.3)) };
+}
+// Koordinaten einiger Punkte der Treppe: jeder n-te Punkt (ohne S), n so gewählt, dass sich die Beschriftungen nicht berühren
+// und es höchstens etwa sechs sind. Gilt auch, wenn die Punkte schon die Gerade bilden (Auswertung an einigen Stellen).
+function linStCoords(S, m, L, C, dx) {
+  const fs = C.fs, f = x => L.m * x + L.q, w = m.win, sx = Math.abs(m.X(1) - m.X(0)), sy = Math.abs(m.Y(1) - m.Y(0)), size = 0.9, out = [];
+  let xa = w.x0, xb = w.x1;
+  if (Math.abs(L.m) > 1e-12) { const u = (w.y0 - L.q) / L.m, v = (w.y1 - L.q) / L.m; xa = Math.max(xa, Math.min(u, v)); xb = Math.min(xb, Math.max(u, v)); }
+  if (!(xb > xa) || !(sx > 0) || !(sy > 0)) return out;
+  const lab = (x, y) => '(' + linFmtS(x) + '\\,|\\,' + linFmtS(y) + ')', box = s => difCellBox(s, fs * size);
+  const bw = Math.max(box(lab(linR6s(xa), linR6s(f(xa)))).w, box(lab(linR6s(xb), linR6s(f(xb)))).w, fs * 4), bh = fs * 1.3;
+  const need = Math.min((bw + fs * 0.8) / sx, Math.abs(L.m) > 1e-12 ? (bh + 3) / (Math.abs(L.m) * sy) : Infinity);
+  let n = Math.max(1, Math.round(Math.max((xb - xa) / 6, need, dx) / dx)); if (n * dx < need * 0.98) n = Math.ceil(need / dx - 1e-9);
+  const step = n * dx, up = L.m >= 0;
+  for (let j = Math.ceil(xa / step - 1e-9); j <= Math.floor(xb / step + 1e-9) && out.length < 12; j++) {
+    if (j === 0) continue;
+    const x = linR6s(j * step), y = f(x), px = m.X(x), py = m.Y(y); if (px < m.L + 2 || px > m.R - 2 || py < m.T + 2 || py > m.B - 2) continue;
+    const s = lab(x, linR6s(y)), b = box(s), X0 = m.X(0), Y0 = m.Y(0);
+    // links oberhalb der Geraden (bei fallender Geraden links unterhalb); liegt dort eine Achse, auf der anderen Seite
+    const at = k => { const cx = px + k * (b.w / 2 + fs * 0.6), cy = py + (up ? -k : k) * -fs * 0.82; return { cx, cy, x0: cx - b.w / 2, x1: cx + b.w / 2, y0: cy - b.h / 2, y1: cy + b.h / 2 }; };
+    const okB = B => B.x0 >= m.L + 1 && B.x1 <= m.R - 1 && B.y0 >= m.T + 1 && B.y1 <= m.B - 1 && !(difLabHit(S, B) > 0);
+    const axis = B => (X0 > B.x0 - 2 && X0 < B.x1 + 2) || (Y0 > B.y0 - 2 && Y0 < B.y1 + 2);
+    const A1 = at(-1), A2 = at(1); let B = okB(A1) && !axis(A1) ? A1 : okB(A2) && !axis(A2) ? A2 : okB(A1) ? A1 : okB(A2) ? A2 : null;
+    if (!B) continue; const cx = B.cx, cy = B.cy;
+    S.circ(px, py, 4.2, { fill: 'W', stroke: LIN_F, lw: 2 }); shlC(S, 'co', px, py, 10);
+    difLabel(S, m, cx, cy, s, C, { size });
+    out.push({ x, y, px, py, B });
+  }
+  return out;
+}
+function linStairs(S, m, L, C) {
+  const fs = C.fs, dx = Math.max(LIN_ST.min, Math.min(LIN_ST.max, Math.abs(C.sdx) || 1)), dy = L.m * dx, f = x => L.m * x + L.q;
+  const I = linStairsInfo(m, L, dx);
+  if (I.mode === 'line') {                                               // die Punkte liegen dichter als die Strichbreite: Gerade
+    const n0 = (S.hl || []).length; linLine(S, m, L, { hl: 'stp', col: LIN_F, lw: 2.6 });
+    const h = (S.hl || [])[n0]; if (h) shl(S, 'stair', h.pts);
+    if (C.scoord) I.co = linStCoords(S, m, L, C, dx);
+    return I;
+  }
+  const X = m.X, Y = m.Y, a = I.a, lw = Math.max(1, Math.min(2.4, I.pw * 0.2));
+  const inF = (px, py) => px >= m.L - 0.5 && px <= m.R + 0.5 && py >= m.T - 0.5 && py <= m.B + 0.5;
+  // Dreiecksflächen (nur solange die Dreiecke gross genug sind)
+  if (a > 0.3) for (let k = I.k0; k < I.k1; k++) { const x = k * dx, y = f(x); if (inF(X(x), Y(y)) && inF(X(x + dx), Y(y + dy))) S.poly([[X(x), Y(y)], [X(x + dx), Y(y)], [X(x + dx), Y(y + dy)]], { fill: LIN_F, col: LIN_F, lw: 0.01, a: 0.1 * a, close: true }); }
+  // Katheten
+  const path = [];
+  if (C.exp && I.n > 60) {                                                // Export: viele kleine Stufen als ein Linienzug
+    const pts = []; for (let k = I.k0; k <= I.k1; k++) { const x = k * dx, y = f(x); pts.push([X(x), Y(y)]); pts.push([X(x + dx), Y(y)]); }
+    if (a > 0) S.poly(pts, { col: 'M', lw: 0.8, a });
+  } else if (a > 0) for (let k = I.k0; k < I.k1; k++) {
+    const x = k * dx, y = f(x);
+    difSeg(S, m, x, y, x + dx, y, { col: LIN_DX, lw, a }); difSeg(S, m, x + dx, y, x + dx, y + dy, { col: LIN_DY, lw, a });
+  }
+  // Punkte; Verweise: Treppe (Katheten) und Punkte, je um die Bildmitte
+  const kc = Math.round(((m.win.x0 + m.win.x1) / 2) / dx), dots = [];
+  for (let k = I.k0; k <= I.k1; k++) { const x = k * dx, P = difDot(S, m, x, f(x), { fill: LIN_F, stroke: LIN_F, r: I.r, lw: 1 }); if (P) dots.push([k, P]); }
+  dots.filter(d => Math.abs(d[0] - kc) <= 7).forEach(d => shlC(S, 'stp', d[1][0], d[1][1], I.r + 6));
+  if (!dots.some(d => Math.abs(d[0] - kc) <= 7) && dots.length) shlC(S, 'stp', dots[0][1][0], dots[0][1][1], I.r + 6);
+  for (let k = Math.max(I.k0, kc - 30); k <= Math.min(I.k1, kc + 30); k++) { const x = k * dx, y = f(x), A = [X(x), Y(y)], B = [X(x + dx), Y(y)]; if (inF(A[0], A[1]) && inF(B[0], B[1]) && inF(B[0], Y(y + dy))) { path.push(A); path.push(B); if (k === Math.min(I.k1, kc + 30)) path.push([B[0], Y(y + dy)]); } }
+  if (path.length > 1) shl(S, 'stair', path); else if (dots.length) shlC(S, 'stair', dots[0][1][0], dots[0][1][1], I.r + 8);
+  if (C.scoord) I.co = linStCoords(S, m, L, C, dx);
+  // Beschriftung eines Dreiecks (bei S, sonst in der Bildmitte), solange es gross genug ist
+  if (I.px >= fs * 3.2) {
+    const off = L.m >= 0 ? fs * 1.6 : -fs * 1.6; let best = null, bs = -1e9;
+    for (let k = kc - 4; k <= kc + 4; k++) {                               // ein Dreieck ganz im Bild, dessen Beschriftung den Achsen nicht zu nahe kommt
+      const x1 = k * dx, y1 = f(x1); if (!(inF(X(x1), Y(y1)) && inF(X(x1 + dx), Y(y1 + dy)))) continue;
+      const sc = Math.min(Math.abs(Y(y1) + off - Y(0)), Math.abs(X(x1 + dx) + fs * 3.4 - X(0)), fs * 4) - Math.abs(k) * 0.01 - (Y(y1) + off > m.B - fs || Y(y1) + off < m.T + fs ? fs * 3 : 0);
+      if (sc > bs) { bs = sc; best = k; }
+    }
+    if (best !== null) {
+      const x1 = best * dx, y1 = f(x1), x2 = x1 + dx, y2 = f(x2);
+      difLabel(S, m, X((x1 + x2) / 2), Y(y1) + off, '\\col{b}{\\Delta x=' + linStDec(dx) + '}', C, { w: fs * 6 });
+      difLabel(S, m, X(x2) + fs * 0.4, Y((y1 + y2) / 2), '\\col{r}{\\Delta y' + linStEq(dy) + '}', C, { w: fs * 7, dx: fs * 3.4 });
+    }
+  }
+  return I;
+}
+
 // ═════════════ Steigung und y-Achsenabschnitt ═════════════
 function linScenePar(S, W, H, C) {
   const L = C.L, fs = C.fs, dx = C.dx || 1, xp = C.xp;
@@ -150,26 +252,32 @@ function linScenePar(S, W, H, C) {
   const m = difFrame(S, R[0], win, C, { title: '\\col{b}{' + Lin.lineTex(L, 'f(x)') + '}', xlab: 'x', ylab: 'y' });
   S.maps.main = m;
   const f = x => L.m * x + L.q;
-  linLine(S, m, L, { hl: 'g', col: LIN_F, lw: 2.6 });
+  const st = !!C.stairs, sdx = Math.max(LIN_ST.min, Math.min(LIN_ST.max, Math.abs(C.sdx) || 1));
+  if (st) { if (C.sline) linLine(S, m, L, { col: LIN_F, lw: 1.4, a: 0.4 }); linStairs(S, m, L, C); }
+  else linLine(S, m, L, { hl: 'g', col: LIN_F, lw: 2.6 });
   // Steigungsdreieck bei P(xp | f(xp))
   const x1 = xp, y1 = f(xp), x2 = xp + dx, y2 = f(x2);
-  if (C.show.tri !== false && isFinite(dx) && dx !== 0) {
+  if (!st && C.show.tri !== false && isFinite(dx) && dx !== 0) {
     difSeg(S, m, x1, y1, x2, y1, { hl: 'tri', col: LIN_DX, lw: 2.4 }); difSeg(S, m, x2, y1, x2, y2, { hl: 'tri', col: LIN_DY, lw: 2.4 });
     const px = m.X((x1 + x2) / 2), py = m.Y(y1);
     difLabel(S, m, px, py + (L.m >= 0 ? fs * 1.6 : -fs * 1.6), '\\col{b}{\\Delta x=' + linFmt(dx) + '}', C, { w: fs * 6 });
     difLabel(S, m, m.X(x2) + fs * 0.4, m.Y((y1 + y2) / 2), '\\col{r}{\\Delta y=' + linFmt(y2 - y1) + '}', C, { w: fs * 6, dx: fs * 3.2 });
   }
-  linPt(S, m, 'p', x1, y1, C, { fill: LIN_F });
+  if (!st) linPt(S, m, 'p', x1, y1, C, { fill: LIN_F });
   // y-Achsenabschnitt
-  linPt(S, m, 'q', 0, L.q, C, { fill: ST_V, lab: '\\col{v}{S(0\\,|\\,' + linFmt(L.q) + ')}', w: fs * 7, lines: [[0, 1], linDir(L)] });
+  linPt(S, m, 'q', 0, L.q, C, { fill: ST_V, lab: '\\col{v}{S(0\\,|\\,' + linFmt(L.q) + ')}', w: fs * 7, lines: st ? [[0, 1], [1, 0], linDir(L)] : [[0, 1], linDir(L)] });
   // Nullstelle
   if (C.show.zero !== false && Z.kind === 'one') linPt(S, m, null, Z.x, 0, C, { fill: LIN_PT, lab: '\\col{g}{N(' + linFmtS(Z.x) + '\\,|\\,0)}', w: fs * 7, lines: [[1, 0], linDir(L)] });
   // Tabelle
-  const xs = [-3, -2, -1, 0, 1, 2, 3], rows = xs.map(x => [String(x).replace('-', '−'), linFmt(f(x))]);
+  const xs = [-3, -2, -1, 0, 1, 2, 3].map(k => (st ? linR6s(k * sdx) : k)), rows = xs.map(x => [linFmt(x).replace('-', '−'), linFmt(f(x))]);
   linTab(S, R[1], [{ h: 'x', w: 4 }, { h: 'f(x)', w: 6 }], rows, 3, C);
   // Formeln
   const lines = [{ s: '\\col{b}{' + Lin.lineTex(L, 'f(x)') + '}', bold: true }];
-  lines.push({ s: '\\col{v}{m}=\\frac{\\col{r}{\\Delta y}}{\\col{b}{\\Delta x}}=\\frac{\\col{r}{' + linFmt(y2 - y1) + '}}{\\col{b}{' + linFmt(dx) + '}}=\\col{v}{' + linQ(L.mq) + '}' });
+  if (st) {
+    lines.push({ s: '\\col{b}{\\Delta x}=\\col{b}{' + linStDec(sdx) + '}' });
+    lines.push({ s: '\\col{r}{\\Delta y}=\\col{v}{m}\\cdot\\col{b}{\\Delta x}\\col{r}{' + linStEq(L.m * sdx) + '}' });
+    lines.push({ s: '\\frac{\\col{r}{\\Delta y}}{\\col{b}{\\Delta x}}=\\col{v}{m}=\\col{v}{' + linQ(L.mq) + '}' });
+  } else lines.push({ s: '\\col{v}{m}=\\frac{\\col{r}{\\Delta y}}{\\col{b}{\\Delta x}}=\\frac{\\col{r}{' + linFmt(y2 - y1) + '}}{\\col{b}{' + linFmt(dx) + '}}=\\col{v}{' + linQ(L.mq) + '}' });
   lines.push({ s: '\\col{v}{q}=f(0)=\\col{v}{' + linQ(L.qq) + '}' });
   if (Z.kind === 'one') lines.push({ s: 'f(x_0)=0\\ \\Rightarrow\\ x_0=\\col{g}{' + linQ(Z.xq) + '}' });
   else lines.push({ s: Z.kind === 'none' ? '\\text{Keine Nullstelle}' : '\\text{Jede Stelle ist Nullstelle}', col: 'M' });
@@ -365,4 +473,4 @@ function linBuildScene(W, H, C) {
   if (fn) fn(S, W, H, C);
   return S;
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { linBuildScene, LIN_SCENES, linWindow };
+if (typeof module !== 'undefined' && module.exports) module.exports = { linBuildScene, LIN_SCENES, linWindow, linStairsInfo, linStairsRange, linStCoords, LIN_ST };

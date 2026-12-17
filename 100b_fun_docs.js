@@ -119,3 +119,83 @@
   Fun.doc = doc; Fun.sceneLines = sceneLines;
   Fun.mapDoc = (F, x0, s, n, x1) => doc(map(F, x0, s, n, x1)); Fun.barsDoc = (F, h, b) => doc(bars(F, h, b)); Fun.defDoc = (F, P, a, b, t) => doc(def(F, P, a, b, t)); Fun.appDoc = (A, F, x) => doc(app(A, F, x));
 })();
+
+// ───────── Gefässe füllen: Wie steigt das Wasser? (Option der Ansicht «Anwendungen mit Einheiten») ─────────
+// Ein Gefäss besteht aus Teilen übereinander: {d: Höhe, r0: Radius unten, r1: Radius oben} in cm (r0 = r1: Zylinder, sonst Kegel/Kegelstumpf).
+// Pro Sekunde fliessen q cm³ hinein: V(t) = q·t; der Wasserstand h(t) folgt aus dem Volumen bis zur Höhe h.
+//   Fun.VES               Gefässe          Fun.vesGet(id)   Gefäss mit H, Vtot, T und Teilen (y0, V0, Vp)
+//   Fun.vesVol(G, h)      Volumen bis h    Fun.vesH(G, V)   Höhe zum Volumen V    Fun.vesAt(G, t)   Zustand nach t Sekunden
+//   Fun.vesDoc(G, t)      Rechenweg
+(function () {
+  const { DOC, fmtT } = Dif, nv = (v, d) => fmtT(v, d === undefined ? 4 : d);
+  const VES = [
+    { id: 'zyl', name: 'Zylinder (Glas)', parts: [{ d: 20, r0: 5, r1: 5 }] },
+    { id: 'tri', name: 'Trichter (unten spitz)', parts: [{ d: 20, r0: 0, r1: 8 }] },
+    { id: 'hut', name: 'Kegel (oben spitz)', parts: [{ d: 20, r0: 8, r1: 0 }] },
+    { id: 'stu', name: 'Stufengefäss (unten weit)', parts: [{ d: 8, r0: 7, r1: 7 }, { d: 12, r0: 3, r1: 3 }] },
+    { id: 'fla', name: 'Flasche', parts: [{ d: 12, r0: 6, r1: 6 }, { d: 4, r0: 6, r1: 2 }, { d: 6, r0: 2, r1: 2 }] },
+    { id: 'vas', name: 'Bauchige Vase', parts: [{ d: 9, r0: 3, r1: 7 }, { d: 9, r0: 7, r1: 3 }, { d: 4, r0: 3, r1: 3 }] },
+    { id: 'sch', name: 'Schale auf Fuss (oben weit)', parts: [{ d: 8, r0: 2, r1: 2 }, { d: 10, r0: 2, r1: 9 }] }
+  ];
+  const Q = 40;                                                            // cm³ pro Sekunde
+  const rAt = (p, y) => p.r0 + (p.r1 - p.r0) * y / p.d;
+  const pVol = (p, y) => { const r = rAt(p, y); return Math.PI / 3 * y * (p.r0 * p.r0 + p.r0 * r + r * r); };
+  const cache = {};
+  function vesGet(id) {
+    if (cache[id]) return cache[id];
+    const D = VES.find(v => v.id === id) || VES[0]; let y0 = 0, V0 = 0;
+    const parts = D.parts.map(p => { const o = Object.assign({}, p, { y0, V0, Vp: pVol(p, p.d) }); y0 += p.d; V0 += o.Vp; return o; });
+    return (cache[id] = { id: D.id, name: D.name, parts, H: y0, Vtot: V0, q: Q, T: V0 / Q });
+  }
+  function vesVol(G, h) { let V = 0; for (const p of G.parts) { if (h <= p.y0) break; V += pVol(p, Math.min(p.d, h - p.y0)); } return V; }
+  function vesR(G, h) { const p = G.parts.find(p => h <= p.y0 + p.d + 1e-12) || G.parts[G.parts.length - 1]; return rAt(p, Math.max(0, Math.min(p.d, h - p.y0))); }
+  function vesPart(G, V) { let k = G.parts.findIndex(p => V <= p.V0 + p.Vp + 1e-9); return k < 0 ? G.parts.length - 1 : k; }
+  function vesH(G, V) {
+    V = Math.max(0, Math.min(G.Vtot, V)); if (V >= G.Vtot) return G.H;
+    const k = vesPart(G, V), p = G.parts[k], rest = V - p.V0;
+    let a = 0, b = p.d; for (let i = 0; i < 80; i++) { const c = (a + b) / 2; if (pVol(p, c) < rest) a = c; else b = c; }
+    return p.y0 + (a + b) / 2;
+  }
+  function vesAt(G, t) {
+    t = Math.round(Math.max(0, Number(t) || 0) * 100) / 100; if (t >= G.T) t = G.T;   // Zeit auf Hundertstel, voll bei T
+    const V = G.q * t, h = vesH(G, V), k = vesPart(G, V), p = G.parts[k], r = vesR(G, h);
+    return { t, V, h, k, y: h - p.y0, r, rate: r > 1e-9 ? G.q / (Math.PI * r * r) : Infinity, full: t >= G.T - 1e-9 };
+  }
+  const shape = p => p.r0 === p.r1 ? 'Zylinder, $r=' + nv(p.r0) + '$' : p.r0 === 0 ? 'Kegel, Spitze unten, $r=0$ bis $' + nv(p.r1) + '$' : p.r1 === 0 ? 'Kegel, Spitze oben, $r=' + nv(p.r0) + '$ bis $0$' : 'Kegelstumpf, $r=' + nv(p.r0) + '$ bis $' + nv(p.r1) + '$';
+  const volTex = (p, y, r) => p.r0 === p.r1 ? '\\pi\\cdot' + nv(p.r0) + '^2\\cdot' + nv(y, 4) : p.r0 === 0 ? '\\frac{\\pi}{3}\\cdot' + nv(r, 4) + '^2\\cdot' + nv(y, 4) : r === 0 ? '\\frac{\\pi}{3}\\cdot' + nv(p.r0) + '^2\\cdot' + nv(y, 4) : '\\frac{\\pi}{3}\\cdot' + nv(y, 4) + '\\cdot\\left(' + nv(p.r0) + '^2+' + nv(p.r0) + '\\cdot' + nv(r, 4) + '+' + nv(r, 4) + '^2\\right)';
+  function vesDoc(G, t) {
+    const d = DOC(), A = vesAt(G, t), q = G.q, cm3 = '\\,\\text{cm}^3', cm = '\\,\\text{cm}';
+    d.h('Gefässe füllen: Wie steigt das Wasser?');
+    d.p('**Zufluss:** Pro Sekunde fliessen $' + q + cm3 + '$ Wasser ins Gefäss. Nach $t$ Sekunden sind $V=' + q + '\\cdot t$ Kubikzentimeter im Gefäss.');
+    d.e('V=' + q + '\\cdot' + nv(A.t, 4) + (A.full ? '\\approx' + nv(A.V, 1) : '=' + nv(A.V, 2)) + cm3);
+    d.p('**Gefäss:** Es ist $' + nv(G.H) + cm + '$ hoch und besteht aus ' + (G.parts.length === 1 ? 'einem Teil' : G.parts.length + ' Teilen übereinander') + ' (Masse in cm, Volumen in cm³).');
+    d.b.push({ k: 'tab', head: ['Teil', 'Form', 'Höhe', 'Volumen'], rows: G.parts.map((p, i) => ['$' + (i + 1) + '$', shape(p), '$' + nv(p.y0) + '$ bis $' + nv(p.y0 + p.d) + '$', '$\\approx' + nv(p.Vp, 1) + '$']) });
+    const p = G.parts[A.k], before = G.parts.slice(0, A.k);
+    if (A.V <= 0) { d.p('**Wasserstand:** Noch ist kein Wasser im Gefäss.'); d.e('h=0' + cm); }
+    else if (A.full) { d.p('**Wasserstand:** Das Gefäss ist voll, das Wasser steht bis zum Rand.'); d.e('h=' + nv(G.H) + cm); }
+    else {
+      if (G.parts.length === 1) d.p('**Wasserstand:** Gesucht ist die Höhe $h$, bis zu der das Wasser im Gefäss reicht.');
+      else d.p('**Wasserstand:** Das Wasser steht im Teil $' + (A.k + 1) + '$' + (before.length ? '. Die Teile darunter sind voll, für Teil $' + (A.k + 1) + '$ bleiben' : '.'));
+      const rest = A.V - p.V0, yv = before.length ? 'y' : 'h';               // y: Höhe des Wassers im angefangenen Teil
+      before.forEach((b, i) => d.e('V_{' + (i + 1) + '}=' + volTex(b, b.d, b.r1) + '\\approx' + nv(b.Vp, 4) + cm3));
+      if (before.length) d.e('V_{' + (A.k + 1) + '}=' + nv(A.V, 2) + before.map(b => '-' + nv(b.Vp, 4)).join('') + '\\approx' + nv(rest, 1) + cm3);
+      const y4 = Number(A.y.toFixed(4)), r4 = Number(rAt(p, y4).toFixed(4));
+      if (p.r0 === p.r1) d.e(yv + '=\\frac{' + nv(rest, 4) + '}{\\pi\\cdot' + nv(p.r0) + '^2}\\approx' + nv(y4, 4) + cm);
+      else {
+        const sl = nv(Math.abs(p.r1 - p.r0) / p.d, 4);
+        d.p('Im ' + (p.r0 === 0 || p.r1 === 0 ? 'Kegel' : 'Kegelstumpf') + ' hängt der Radius von der Höhe $' + yv + '$ ab: $r=' + (p.r0 === 0 ? sl + '\\cdot ' + yv : nv(p.r0) + (p.r1 > p.r0 ? '+' : '-') + sl + '\\cdot ' + yv) + '$. Die Höhe, bei der das Volumen stimmt, findet man durch Probieren (numerisch):');
+        d.e(yv + '\\approx' + nv(y4, 4) + cm + ',\\quad r\\approx' + nv(r4, 4) + cm);
+        d.e(volTex(p, y4, r4) + '\\approx' + nv(pVol(p, y4), 1) + cm3);
+      }
+      if (before.length) d.e('h=' + before.map(b => nv(b.d)).join('+') + '+' + nv(y4, 4) + '=' + nv(p.y0 + y4, 4) + cm);
+    }
+    if (isFinite(A.rate) && !A.full) {
+      const r3 = Number(A.r.toFixed(3));
+      if (r3 > 0) { d.p('**Wie schnell steigt das Wasser?** Die Wasseroberfläche ist ein Kreis mit Radius $r\\approx' + nv(r3, 3) + cm + '$. Pro Sekunde steigt das Wasser ungefähr um'); d.e('\\frac{' + q + '}{\\pi\\cdot' + nv(r3, 3) + '^2}\\approx' + nv(q / (Math.PI * r3 * r3), 3) + '\\,\\frac{\\text{cm}}{\\text{s}}'); }
+    }
+    d.note('Wo das Gefäss eng ist, steigt das Wasser schnell: Der Graph ist dort steil. Wo es weit ist, steigt es langsam: Der Graph ist flach. In einem zylindrischen Teil steigt das Wasser gleichmässig, der Graph ist dort eine Strecke.');
+    d.res(A.full ? 'Das Gefäss ist nach $t\\approx' + nv(G.T, 1) + '\\,\\text{s}$ voll: $h=' + nv(G.H) + cm + '$' : 'Nach $t=' + nv(A.t, 2) + '\\,\\text{s}$ steht das Wasser $h\\approx' + nv(A.h, 2) + cm + '$ hoch');
+    return d;
+  }
+  Object.assign(Fun, { VES, vesGet, vesVol, vesH, vesR, vesAt, vesDoc });
+})();

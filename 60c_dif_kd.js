@@ -267,12 +267,18 @@
     return d;
   }
 
-  function monoDoc(K) {
+  function monoDoc(K, curv) {                                             // curv: auch f″ und die Krümmung (Graphisch ableiten mit f″)
     const d = DOC(), F = K.F;
     d.h('Ableitungsfunktion'); d.e("f'(x)=" + tx(F.deriv(1)));
     d.p('Wo $f\'>0$ ist, **steigt** der Graph von $f$; wo $f\'<0$ ist, **fällt** er. Bei einer Nullstelle von $f\'$ mit Vorzeichenwechsel hat $f$ einen Hoch- oder Tiefpunkt.');
     if (K.crit.length || K.mono.length) { const t = signTable(K, 'mono'); d.b.push({ k: 'tab', head: t.head, rows: t.rows }); }
     K.crit.forEach(c => d.p('$' + ptTexA(TYPE[c.type][0], c) + '$ — ' + TYPE[c.type][1]));
+    if (curv) {
+      d.h('Zweite Ableitung'); d.e("f''(x)=" + tx(F.deriv(2)));
+      d.p('$f\'\'$ ist die Ableitung von $f\'$: Wo $f\'\'>0$ ist, **steigt** $f\'$ und der Graph von $f$ ist linksgekrümmt; wo $f\'\'<0$ ist, **fällt** $f\'$ und $f$ ist rechtsgekrümmt. Bei einem Wendepunkt von $f$ hat $f\'$ einen Hoch- oder Tiefpunkt.');
+      if (K.infl.length || K.curv.length) { const t = signTable(K, 'curv'); d.b.push({ k: 'tab', head: t.head, rows: t.rows }); }
+      K.infl.forEach(c => d.p('$' + ptTexA(c.saddle ? 'S' : 'W', c) + '$ — ' + (c.saddle ? 'Terrassenpunkt' : 'Wendepunkt')));
+    }
     if (K.exact === false) d.note('Näherungswerte im sichtbaren Bereich.');
     return d;
   }

@@ -409,7 +409,7 @@
     return hit ? out.replace(/^((?:%.*\n)*)/, m => m + TEX_GUIL + '\n') : out;
   }
   const GREEK_RE = /[\u0370-\u03FF\u1F00-\u1FFF]/;   // einzelne griechische Buchstaben sind Formelzeichen, in griechischen Wörtern bleiben sie Text
-  const escTxt = t => String(t).replace(/[\\&%#_{}]/g, c => (c === '\\' ? '\\textbackslash{}' : '\\' + c)).replace(/~/g, '\\~{}').replace(/\^/g, '\\^{}').replace(/</g, '\\textless{}').replace(/>/g, '\\textgreater{}').replace(/−/g, '$-$').replace(/√/g, '$\\sqrt{\\phantom{x}}$').replace(/≈/g, '$\\approx$').replace(/·/g, '$\\cdot$').replace(/≤/g, '$\\le$').replace(/≥/g, '$\\ge$').replace(/→/g, '$\\to$').replace(/[σμπφαβγλΦΔ±∪∩∖∅∈]/g, (c, i, str) => (GREEK_RE.test(str.charAt(i - 1)) || GREEK_RE.test(str.charAt(i + 1))) ? c : '$' + ({ '∪': '\\cup', '∩': '\\cap', '∖': '\\setminus', '∅': '\\emptyset', '∈': '\\in', 'σ': '\\sigma', 'μ': '\\mu', 'π': '\\pi', 'φ': '\\varphi', 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma', 'λ': '\\lambda', 'Φ': '\\Phi', 'Δ': '\\Delta', '±': '\\pm' })[c] + '$');   // griechische Buchstaben im Fliesstext (pdflatex kennt sie sonst nicht)
+  const escTxt = t => String(t).replace(/[\\&%#_{}]/g, c => (c === '\\' ? '\\textbackslash{}' : '\\' + c)).replace(/~/g, '\\~{}').replace(/\^/g, '\\^{}').replace(/</g, '\\textless{}').replace(/>/g, '\\textgreater{}').replace(/−/g, '$-$').replace(/√/g, '$\\sqrt{\\phantom{x}}$').replace(/≈/g, '$\\approx$').replace(/·/g, '$\\cdot$').replace(/≤/g, '$\\le$').replace(/≥/g, '$\\ge$').replace(/→/g, '$\\to$').replace(/[σμπφαβγλεδΦΔ±∪∩∖∅∈]/g, (c, i, str) => (GREEK_RE.test(str.charAt(i - 1)) || GREEK_RE.test(str.charAt(i + 1))) ? c : '$' + ({ '∪': '\\cup', '∩': '\\cap', '∖': '\\setminus', '∅': '\\emptyset', '∈': '\\in', 'σ': '\\sigma', 'μ': '\\mu', 'π': '\\pi', 'φ': '\\varphi', 'α': '\\alpha', 'β': '\\beta', 'γ': '\\gamma', 'λ': '\\lambda', 'ε': '\\varepsilon', 'δ': '\\delta', 'Φ': '\\Phi', 'Δ': '\\Delta', '±': '\\pm' })[c] + '$');   // griechische Buchstaben im Fliesstext (pdflatex kennt sie sonst nicht)
   const texInline = t => String(t).split(/(\$[^$]+\$)/).map(part => (part.length > 1 && part.charAt(0) === '$' && part.slice(-1) === '$')
     ? part
     : escTxt(part).replace(/\*\*([^*]+)\*\*/g, '\\textbf{$1}')).join('');
@@ -694,5 +694,65 @@
     return d;
   }
 
-  Object.assign(Dif, { RULES, rulesDoc, tangentDoc, hMethodDoc, secDoc, limDoc, limNum, LIM_H, EXT, extSolve, extDoc, STB_T, stbSolve, stbDoc, hLimit, trace, basic, linTex, docTex, texInline, texGuil, withSit, stDoc, stLines });
+  // ───────── Hineinzoomen: Wird der Graph gerade? ─────────
+  // Ausschnitt um P(x0 | f(x0)) mit halber Breite rx und halber Höhe ry. A und B: die Punkte, an denen der Graph den Ausschnitt
+  // links und rechts von P verlässt (am seitlichen Rand oder schon vorher oben/unten). m: Steigung der Geraden durch A und B,
+  // dev: grösste Abweichung des Graphen von dieser Geraden zwischen A und B, rel = dev / (2·ry) (Anteil an der Höhe des Ausschnitts).
+  const ZOOM_MAX = 12;
+  function zoomAt(f, x0, rx, ry) {
+    const f0 = f(x0), res = { ok: false, x0, f0, rx, ry };
+    if (!isFinite(f0) || !(rx > 0) || !(ry > 0)) return res;
+    const inside = x => { const y = f(x); return isFinite(y) && Math.abs(y - f0) <= ry * (1 + 1e-9); };
+    const edge = sg => {                                                 // von P nach aussen gehen, bis der Graph den Ausschnitt verlässt
+      const N = 240; let last = x0;
+      for (let i = 1; i <= N; i++) { const x = x0 + sg * rx * i / N; if (!inside(x)) { let a = last, b = x; for (let k = 0; k < 40; k++) { const c = (a + b) / 2; if (inside(c)) a = c; else b = c; } return a; } last = x; }
+      return x0 + sg * rx;
+    };
+    const xa = edge(-1), xb = edge(1), ya = f(xa), yb = f(xb);
+    if (!(xb - xa > rx * 1e-6) || !isFinite(ya) || !isFinite(yb)) return res;
+    const m = (yb - ya) / (xb - xa); let dev = 0;
+    for (let i = 0; i <= 201; i++) { const x = i > 200 ? x0 : xa + (xb - xa) * i / 200, y = f(x);   // P selbst mitprüfen (Knick an der Stelle)
+      if (!isFinite(y)) return res; dev = Math.max(dev, Math.abs(y - (ya + m * (x - xa)))); }
+    return Object.assign(res, { ok: true, A: [xa, ya], B: [xb, yb], m, dev, rel: dev / (2 * ry) });
+  }
+  // Ausschnitt der Stufe k (Vergrösserung z = 2^k) im Fenster win; kink: die Abweichung nimmt beim Vergrössern nicht ab
+  function zoomLevel(F, x0, k, win) {
+    const f = F.f(0), z = Math.pow(2, k), rx0 = (win.x1 - win.x0) / 2, ry0 = (win.y1 - win.y0) / 2;
+    const I = zoomAt(f, x0, rx0 / z, ry0 / z); I.k = k; I.z = z;
+    if (I.ok && k >= 2) { const J = zoomAt(f, x0, rx0 / z * 4, ry0 / z * 4); I.kink = J.ok && I.rel > 0.02 && I.rel > 0.8 * J.rel; } else I.kink = false;
+    I.straight = I.ok && I.rel < 0.004;
+    return I;
+  }
+  // kleinste Stufe, bei der der Graph im Ausschnitt von der Geraden nicht mehr zu unterscheiden ist (höchstens ZOOM_MAX)
+  function zoomEnd(F, x0, win) { for (let k = 0; k <= ZOOM_MAX; k++) { const I = zoomLevel(F, x0, k, win); if (!I.ok) return Math.max(0, k - 1); if (I.straight) return k; } return ZOOM_MAX; }
+  function zoomDoc(F, x0, k, win, showFp) {
+    const d = DOC(), n = v => fmt(v, 4), s6 = v => fmt(Number(Number(v).toPrecision(6)), 12), kk = Math.max(0, Math.min(ZOOM_MAX, Math.round(Number(k)) || 0));
+    const I = zoomLevel(F, x0, kk, win), par = t => (/^-/.test(t) ? '\\left(' + t + '\\right)' : t);
+    d.h('Hineinzoomen: Wird der Graph gerade?');
+    if (!isFinite(I.f0)) { d.p('An der Stelle $x_0=' + n(x0) + '$ ist $f$ nicht definiert.'); return d; }
+    d.p('**Ausschnitt:** Die Umgebung von $P(' + n(x0) + '\\,|\\,' + n(I.f0) + ')$ wird $' + I.z + '$-fach vergrössert. Der Ausschnitt ist $' + s6(2 * I.rx) + '$ breit und $' + s6(2 * I.ry) + '$ hoch.');
+    if (!I.ok) { d.note('In diesem Ausschnitt ist $f$ nicht überall definiert.'); return d; }
+    d.p('**Randpunkte:** Bei $A$ tritt der Graph in den Ausschnitt ein, bei $B$ verlässt er ihn.');
+    d.e('A(' + s6(I.A[0]) + '\\,|\\,' + s6(I.A[1]) + '),\\quad B(' + s6(I.B[0]) + '\\,|\\,' + s6(I.B[1]) + ')');
+    d.p('**Steigung der Geraden durch A und B:**');
+    d.e('m=\\frac{y_B-y_A}{x_B-x_A}\\approx\\frac{' + s6(I.B[1] - I.A[1]) + '}{' + s6(I.B[0] - I.A[0]) + '}\\approx' + n(I.m));
+    d.p('**Abweichung:** Zwischen $A$ und $B$ weicht der Graph höchstens um $' + s6(I.dev) + '$ von dieser Geraden ab. Das sind $' + fmt(I.rel * 100, 2) + '\\,\\%$ der Höhe des Ausschnitts.');
+    const ks = [0, 2, 4, 6, 8, 10].filter(q => q <= Math.max(kk, 6)), rows = ks.map(q => zoomLevel(F, x0, q, win)).filter(J => J.ok);
+    if (rows.length > 1) {
+      d.p('**Vergleich der Vergrösserungen:**');
+      d.b.push({ k: 'tab', head: ['Vergrösserungsfaktor', '$m$', 'Abweichung'], rows: rows.map(J => { const c = t => '$' + (J.k === kk ? '\\mathbf{' + t + '}' : t) + '$'; return [c(String(J.z)), c(n(J.m)), c(fmt(J.rel * 100, 2) + '\\,\\%')]; }) });
+    }
+    if (I.kink) d.note('Die Abweichung wird beim Vergrössern nicht kleiner: Der Knick bleibt ein Knick. An dieser Stelle hat der Graph keine eindeutige Steigung.');
+    else if (I.straight) d.note('Bei dieser Vergrösserung ist der Graph im Ausschnitt von einer Geraden nicht mehr zu unterscheiden.');
+    else d.note('Je stärker die Vergrösserung, desto kleiner die Abweichung: Der Graph sieht im Ausschnitt immer mehr wie eine Gerade aus.');
+    if (showFp) {
+      const T = Dif.dqTable(F, x0);
+      if (T.status === 'ok' && isFinite(T.fp)) { d.p('**Zum Vergleich:** Die Steigung, der sich $m$ beim Hineinzoomen nähert, heisst Ableitung von $f$ an der Stelle $x_0$.'); d.e("f'(" + n(x0) + ')' + (Math.abs(T.fp * 1e4 - Math.round(T.fp * 1e4)) < 1e-6 ? '=' : '\\approx') + n(T.fp)); }
+      else d.p('**Zum Vergleich:** An dieser Stelle hat $f$ keine Ableitung.');
+    }
+    d.res(I.kink ? 'Kein eindeutiger Wert: Der Graph hat bei $x_0=' + n(x0) + '$ einen Knick' : 'Vergrösserungsfaktor $' + I.z + '$: Steigung $m\\approx' + n(I.m) + '$, Abweichung $' + fmt(I.rel * 100, 2) + '\\,\\%$');
+    return d;
+  }
+
+  Object.assign(Dif, { ZOOM_MAX, zoomAt, zoomLevel, zoomEnd, zoomDoc, RULES, rulesDoc, tangentDoc, hMethodDoc, secDoc, limDoc, limNum, LIM_H, EXT, extSolve, extDoc, STB_T, stbSolve, stbDoc, hLimit, trace, basic, linTex, docTex, texInline, texGuil, withSit, stDoc, stLines });
 })();

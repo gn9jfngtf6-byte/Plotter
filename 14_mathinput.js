@@ -1172,3 +1172,163 @@ document.addEventListener('keydown', function (e) {
   document.addEventListener('touchstart', fix, { capture: true, passive: true });
   document.addEventListener('focusin', fix, true);
 })();
+
+// ---------- Formelfelder vergrössern und Schriftgrösse wählen (tr156) ----------
+// Wunsch des Nutzers: Exponenten wie in 3^{-x/2} sind in den 13-px-Feldern kaum lesbar. Sobald ein Formelfeld
+// (math-field.func-inp-ce, in allen Themen) den Fokus hat, erscheint direkt darüber eine kleine Leiste:
+//   ⤢  Eingabe vergrössern: Das Feld liegt dann gross (mind. 28 px Schrift, bis 720 px breit) über der Seite,
+//      gleich unter seiner Zeile; ⤡, Escape oder Verlassen des Feldes machen es wieder klein. Es bleibt dasselbe
+//      Element (nur Stil), damit alle Eingabe- und Übernehmen-Handler unverändert weiterlaufen.
+//   A− / A+  Schriftgrösse aller Formelfelder: fünf Stufen von klein (wie bisher) bis maximal (+3, +6, +9, +12 px; tr159); bleibt im Browser gespeichert.
+const MLZ = { lvl: 0, STEPS: [0, 3, 6, 9, 12], NAMES: ['klein', 'mittel', 'gross', 'sehr gross', 'maximal'], bar: null, cur: null, big: null, spacer: null, css: '' };
+try { const v = Number(localStorage.getItem('j10-mlfs')); if (v >= 0 && v <= MLZ.STEPS.length - 1) MLZ.lvl = Math.round(v); } catch (e) { /* kein Speicher */ }
+const mlzField = el => !!(el && el.tagName === 'MATH-FIELD' && el.classList && el.classList.contains('func-inp-ce'));
+function mlzBase(mf) { if (mf._fs0 === undefined) { mf._fsIn = mf.style.fontSize || ''; mf._fs0 = parseFloat(mf.style.fontSize) || parseFloat(getComputedStyle(mf).fontSize) || 13; } return mlzBeam() ? 24 : mf._fs0; }
+// Beamer-Modus: index.html setzt die Formelfelder mit !important auf 24 px; die Stufen bauen darauf auf und brauchen darum ebenfalls !important
+const mlzBeam = () => !!(document.body && document.body.classList.contains('beam'));
+// Stufe «klein» stellt die ursprüngliche Angabe wieder her (auch eine leere), damit sonst nichts anders ist als vorher
+function mlzApply(mf) {
+  if (!mlzField(mf) || mf === MLZ.big) return; if (!MLZ.lvl && mf._fs0 === undefined) return;
+  const b = mlzBase(mf);
+  if (MLZ.lvl) { const fs = b + MLZ.STEPS[MLZ.lvl] + 'px'; if (mf.style.fontSize !== fs || mf.style.getPropertyPriority('font-size') !== 'important') mf.style.setProperty('font-size', fs, 'important'); }
+  else if (mf.style.fontSize !== mf._fsIn || mf.style.getPropertyPriority('font-size')) { mf.style.removeProperty('font-size'); if (mf._fsIn) mf.style.fontSize = mf._fsIn; }
+}
+function mlzApplyAll() { document.querySelectorAll('math-field.func-inp-ce').forEach(mlzApply); mlzPlace(); }
+function mlzSetLevel(l) {
+  MLZ.lvl = Math.max(0, Math.min(MLZ.STEPS.length - 1, l)); try { localStorage.setItem('j10-mlfs', String(MLZ.lvl)); } catch (e) { /* kein Speicher */ }
+  mlzApplyAll(); if (MLZ.big) { MLZ.big.style.setProperty('font-size', mlzBigFs(MLZ.big) + 'px', 'important'); mlzPosBig(); } mlzSync();
+}
+function mlzBuildBar() {
+  if (MLZ.bar) return MLZ.bar;
+  const bar = MLZ.bar = document.createElement('div'); bar.id = 'mlz-bar'; bar.setAttribute('role', 'toolbar');
+  bar.style.cssText = 'position:fixed;z-index:10060;display:none;gap:3px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--bg-sidebar);box-shadow:var(--shadow-md);font:600 12px var(--font-ui, system-ui);';
+  const mk = (id, txt, title, fn) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title; b.setAttribute('aria-label', title);
+    b.style.cssText = 'min-width:26px;height:24px;padding:0 6px;border:1px solid var(--border-input);border-radius:6px;background:var(--bg-input);color:var(--text);cursor:pointer;font:inherit;line-height:1;';
+    b.addEventListener('click', e => { e.preventDefault(); fn(); }); bar.appendChild(b); return b; };
+  MLZ.bZoom = mk('mlz-zoom', '⤢', 'Eingabe vergrössern', () => { if (MLZ.big) mlzSmall(); else if (MLZ.cur) mlzLarge(MLZ.cur); });
+  MLZ.bDn = mk('mlz-dn', 'A−', 'Schrift in den Formelfeldern kleiner', () => mlzSetLevel(MLZ.lvl - 1));
+  MLZ.bUp = mk('mlz-up', 'A+', 'Schrift in den Formelfeldern grösser', () => mlzSetLevel(MLZ.lvl + 1));
+  // Klicks in die Leiste dürfen dem Feld den Fokus nicht nehmen
+  ['mousedown', 'pointerdown'].forEach(ev => bar.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }));   // touchstart nicht: sonst gäbe es auf dem Handy keinen click
+  document.body.appendChild(bar); return bar;
+}
+function mlzSync() {
+  if (!MLZ.bar) return;
+  MLZ.bZoom.textContent = MLZ.big ? '⤡' : '⤢'; const t = MLZ.big ? 'Eingabe wieder verkleinern' : 'Eingabe vergrössern'; MLZ.bZoom.title = t; MLZ.bZoom.setAttribute('aria-label', t);
+  MLZ.bDn.disabled = MLZ.lvl === 0; MLZ.bUp.disabled = MLZ.lvl === MLZ.STEPS.length - 1; MLZ.bDn.style.opacity = MLZ.lvl === 0 ? '0.4' : ''; MLZ.bUp.style.opacity = MLZ.lvl === MLZ.STEPS.length - 1 ? '0.4' : '';
+  MLZ.bar.dataset.level = MLZ.NAMES[MLZ.lvl];
+}
+function mlzPlace() {
+  const bar = MLZ.bar, mf = MLZ.cur; if (!bar || !mf || bar.style.display === 'none') return;
+  const r = mf.getBoundingClientRect(), bw = bar.offsetWidth || 90, bh = bar.offsetHeight || 28, vw = window.innerWidth, vh = window.innerHeight;
+  if (!r.width && !r.height) { mlzHide(); return; }
+  // Vergrössert: Die Leiste bleibt, wo sie beim Klick auf ⤢ war (am Platzhalter verankert). Sie wandert also nicht mit,
+  // wenn das Feld durch A+ oder beim Tippen breiter wird; ⤡, A− und A+ bleiben unter dem Mauszeiger.
+  if (MLZ.big && MLZ.spacer) {
+    const q = MLZ.spacer.getBoundingClientRect(), o = MLZ.barOff;
+    const L = o ? q.left + o[0] : q.left + Math.max(0, (q.width - bw) / 2), T = o ? q.top + o[1] : q.top + (q.height - bh) / 2;
+    bar.style.left = Math.max(4, Math.min(vw - bw - 4, L)) + 'px'; bar.style.top = Math.max(4, Math.min(vh - bh - 4, T)) + 'px'; return;
+  }
+  let top = r.top - bh - 3; if (top < 4) top = Math.min(vh - bh - 4, r.bottom + 3);
+  bar.style.left = Math.max(4, Math.min(vw - bw - 4, r.right - bw)) + 'px'; bar.style.top = top + 'px';
+}
+function mlzShow(mf) { const bar = mlzBuildBar(); MLZ.cur = mf; bar.style.display = 'flex'; mlzSync(); mlzPlace(); mlzTick(); }
+// Die Lage kann sich ohne Scroll-Ereignis ändern (Schublade auf dem Handy fährt aus, Tastatur, Karte öffnet sich):
+// solange ein Feld den Fokus hat, wird bei jeder Bildänderung nachgeführt.
+function mlzTick() {
+  if (MLZ.raf || typeof requestAnimationFrame !== 'function') return;
+  let last = '';
+  const step = () => {
+    if (!MLZ.cur) { MLZ.raf = 0; return; }
+    const r = (MLZ.spacer || MLZ.cur).getBoundingClientRect(), lx = MLZ.big && MLZ.big.shadowRoot && MLZ.big.shadowRoot.querySelector('.ML__latex');
+    const k = [r.left, r.top, r.width, window.innerWidth, window.innerHeight, lx ? lx.getBoundingClientRect().width : 0].map(Math.round).join();
+    if (k !== last) { last = k; mlzPosBig(); mlzPlace(); }
+    MLZ.raf = requestAnimationFrame(step);
+  };
+  MLZ.raf = requestAnimationFrame(step);
+}
+function mlzHide() { if (MLZ.bar) MLZ.bar.style.display = 'none'; MLZ.cur = null; }
+// «position:fixed» bezieht sich innerhalb eines Elements mit transform (z.B. Seitenleiste als Schublade auf dem Handy)
+// auf dieses Element und nicht auf das Fenster: dann die Lage relativ dazu umrechnen.
+function mlzCB(el) {
+  for (let a = el && el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+    const c = getComputedStyle(a);
+    if ((c.transform && c.transform !== 'none') || (c.perspective && c.perspective !== 'none') || (c.filter && c.filter !== 'none') || (c.backdropFilter && c.backdropFilter !== 'none') ||
+        /paint|layout|strict|content/.test(c.contain || '') || /transform|filter|perspective/.test(c.willChange || '')) return a;
+  }
+  return null;
+}
+const mlzBigFs = mf => Math.max(28, (mlzBase(mf) + MLZ.STEPS[MLZ.lvl]) * 2);
+function mlzPosBig() {
+  const mf = MLZ.big, sp = MLZ.spacer; if (!mf || !sp) return;
+  const r = sp.getBoundingClientRect(), cb = MLZ.pop ? null : mlzCB(mf), vw = window.innerWidth, vh = window.innerHeight;
+  let L = 0, T = 0, R = vw, B = vh, ox = 0, oy = 0;
+  if (cb) { const q = cb.getBoundingClientRect(); L = Math.max(0, q.left); T = Math.max(0, q.top); R = Math.min(vw, q.right); B = Math.min(vh, q.bottom); ox = q.left + cb.clientLeft - cb.scrollLeft; oy = q.top + cb.clientTop - cb.scrollTop; }
+  // Breite nach der Formel: gezeichnete Formel + Rand des Feldes + Platz für das nächste Zeichen; mindestens so breit wie das Feld selbst
+  const fs = parseFloat(mf.style.fontSize) || 28, h = fs * 2.1, room = Math.max(160, R - L - 16);
+  const lx = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__latex'), ct = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__content');
+  const fw = lx ? lx.getBoundingClientRect().width : 0, chrome = ct ? Math.max(0, mf.offsetWidth - ct.clientWidth) : 40;
+  const w = Math.round(Math.min(room, Math.max(r.width, fs * 4, fw + chrome + fs * 1.5)));
+  let top = r.bottom + 6; if (top + h > B - 8) top = Math.max(T + 8, r.top - h - 6);
+  const left = Math.max(L + 8, Math.min(R - w - 8, r.left));
+  mf.style.left = (left - ox) + 'px'; mf.style.top = (top - oy) + 'px'; mf.style.width = w + 'px'; mf.style.maxWidth = w + 'px'; mf.style.minWidth = w + 'px';
+}
+// Gross: dasselbe Feld liegt fest über der Seite, unter seiner Zeile; ein Platzhalter hält die Zeile gleich hoch
+function mlzLarge(mf) {
+  if (!mlzField(mf) || MLZ.big) return;
+  const r = mf.getBoundingClientRect(), cs = getComputedStyle(mf);
+  const sp = MLZ.spacer = document.createElement('span'); sp.className = 'mlz-spacer';
+  sp.style.cssText = 'display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';flex:0 0 auto;width:' + r.width + 'px;height:' + r.height + 'px;margin:' + cs.margin + ';border:1px dashed var(--border-input);border-radius:6px;box-sizing:border-box;align-self:' + cs.alignSelf + ';';
+  mf.parentNode.insertBefore(sp, mf);
+  { const br = MLZ.bar && MLZ.bar.style.display !== 'none' ? MLZ.bar.getBoundingClientRect() : null, q = sp.getBoundingClientRect();
+    MLZ.barOff = br && br.bottom <= q.bottom ? [br.left - q.left, br.top - q.top] : null; }   // Leiste unter dem Feld würde das grosse Feld verdecken: dann in den Platzhalter
+  MLZ.css = mf.style.cssText; MLZ.big = mf;
+  mf.style.position = 'fixed'; mf.style.padding = '6px 12px'; mf.style.zIndex = '10050'; mf.style.boxShadow = '0 8px 28px rgba(0,0,0,.25)'; mf.style.flex = 'none'; mf.style.margin = '0';
+  mf.style.setProperty('font-size', mlzBigFs(mf) + 'px', 'important');
+  // Oberste Ebene (Popover, Safari ab 17): Das Feld liegt dann über allem, egal welche Ebenen die Seitenleiste, die Zeichenfläche
+  // oder die Rechenweg-Karte bilden (tr163: in Safari lag es sonst unter der Fläche rechts). Zwischen Attribut und showPopover()
+  // wird nichts gemessen, damit das Feld den Fokus nicht verliert.
+  const had = document.activeElement === mf; MLZ.pop = false;
+  if (typeof mf.showPopover === 'function') {
+    try { mf.style.inset = 'auto'; mf.style.overflow = 'visible'; mf.style.color = 'var(--text)'; mf.style.background = 'var(--bg-input)'; mf.style.border = '1px solid var(--accent, #378ADD)'; mf.style.borderRadius = '8px'; mf.style.height = 'auto';
+      mf.setAttribute('popover', 'manual'); mf.showPopover(); MLZ.pop = true; }
+    catch (e) { mf.removeAttribute('popover'); }
+  }
+  mlzPosBig();
+  if (had && document.activeElement !== mf) { try { mf.focus(); } catch (e) { /* */ } }
+  // ohne Popover: Vorfahren mit eigener Ebene (z.B. Seitenleiste mit z-index 5) nach vorn holen, sonst liegt das Feld unter der Karte rechts
+  MLZ.lift = [];
+  if (!MLZ.pop) for (let a = mf.parentElement; a && a !== document.body; a = a.parentElement) { const z = getComputedStyle(a).zIndex; if (z !== 'auto') { MLZ.lift.push([a, a.style.zIndex]); a.style.zIndex = '10040'; } }
+  mf.classList.add('mlz-big'); mlzSync(); mlzPlace();
+}
+function mlzSmall() {
+  const mf = MLZ.big; if (!mf) return;
+  const had = document.activeElement === mf;
+  if (MLZ.pop) { try { mf.hidePopover(); } catch (e) { /* */ } mf.removeAttribute('popover'); MLZ.pop = false; }
+  mf.style.cssText = MLZ.css; mf.classList.remove('mlz-big'); MLZ.big = null;
+  (MLZ.lift || []).forEach(([a, z]) => { a.style.zIndex = z; }); MLZ.lift = []; MLZ.barOff = null;
+  if (MLZ.spacer && MLZ.spacer.parentNode) MLZ.spacer.parentNode.removeChild(MLZ.spacer); MLZ.spacer = null;
+  mlzApply(mf); mlzSync(); mlzPlace();
+  if (had && document.activeElement !== mf) { try { mf.focus(); } catch (e) { /* */ } }
+}
+(function () {
+  if (typeof document === 'undefined' || !document.addEventListener || typeof window === 'undefined' || !window.addEventListener) return;   // Tests ohne Browser
+  document.addEventListener('focusin', e => { const t = e.target; if (mlzField(t)) { if (MLZ.big && MLZ.big !== t) mlzSmall(); mlzApply(t); mlzShow(t); } }, true);
+  document.addEventListener('focusout', e => {
+    const t = e.target; if (!mlzField(t)) return;
+    setTimeout(() => { const a = document.activeElement; if (a === t || (MLZ.bar && MLZ.bar.contains(a))) return; if (MLZ.big === t) mlzSmall(); if (MLZ.cur === t) mlzHide(); }, 0);
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && MLZ.big && (e.target === MLZ.big || (e.composedPath && e.composedPath().indexOf(MLZ.big) >= 0))) mlzSmall(); }, true);
+  window.addEventListener('resize', () => { mlzPosBig(); mlzPlace(); });
+  // Scrollen (auch das automatische beim Fokus auf dem Handy) verschiebt das grosse Feld mit; ist seine Zeile ganz weg, wird es klein
+  document.addEventListener('scroll', () => { if (MLZ.big && MLZ.spacer) { const r = MLZ.spacer.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) mlzSmall(); else mlzPosBig(); } mlzPlace(); }, true);
+  document.addEventListener('input', e => { if (mlzField(e.target)) mlzPlace(); }, true);
+  // neue Formelfelder (Themenwechsel, Listen) bekommen sofort die gewählte Schriftgrösse
+  const start = () => {
+    if (MLZ.lvl) mlzApplyAll();
+    try { new MutationObserver(ms => { if (!MLZ.lvl) return; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (mlzField(n)) mlzApply(n); else if (n.querySelectorAll) n.querySelectorAll('math-field.func-inp-ce').forEach(mlzApply); })); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* ältere Browser */ }
+    // Beamer ein/aus: die gewählte Stufe auf die neue Grundgrösse umrechnen
+    try { let beam = mlzBeam(); new MutationObserver(() => { const b = mlzBeam(); if (b === beam) return; beam = b; if (MLZ.big) mlzSmall(); if (MLZ.lvl) mlzApplyAll(); else mlzPlace(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ältere Browser */ }
+  };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

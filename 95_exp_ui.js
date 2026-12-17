@@ -33,10 +33,19 @@ const EXP_APPS = [
 // Prozentrechnung: [Anzeige, Richtung, Grundwert bzw. Endwert, Veränderungen in %]
 const EXP_PCT_EX = [['Preis 200 Fr.: +10 %, dann −10 %', 'fw', 200, [10, -10]], ['Lohn 5000 Fr.: dreimal +2 %', 'fw', 5000, [2, 2, 2]], ['80 Fr.: 25 % Rabatt, dann 8,1 % MWST', 'fw', 80, [-25, 8.1]], ['Aktie 100 Fr.: +50 %, dann −50 %', 'fw', 100, [50, -50]], ['Rückwärts: nach 20 % Rabatt 64 Fr.', 'bw', 64, [-20]], ['Rückwärts: inkl. 8,1 % MWST 270.25 Fr.', 'bw', 270.25, [8.1]], ['Rückwärts: nach +5 % und +4 % jetzt 5460 Fr.', 'bw', 5460, [5, 4]]];
 const EXP_WIN0 = { x0: null, x1: null, y0: null, y1: null };
-const EXP_SHOW0 = { asym: true, lin: false, steps: true, cmp: true, tri: true, diag: true, card: true };
+const EXP_SHOW0 = { asym: true, lin: false, steps: true, cmp: true, tri: true, diag: true, card: true, dis: false, dco: true, dcv: false, ez: false, elim: false };
+// Zwischenwerte entdecken (Ansicht «grow»): Überschrift und Text; Stufe EXP.dn (Schritt 1/2^n), höchste Stufe nach Ausschnitt (expDisMax)
+const EXP_DESC_DIS = ['Halbiere den Schritt mit dem Regler oder starte die Animation: Zwischen je zwei {{Punkten des Graphen|dp}} kommt ein neuer dazu. Zwei halbe Schritte ergeben zusammen einen ganzen; darum ist der {{Faktor pro Schritt|dq}} die Wurzel des bisherigen Faktors. Je kleiner der Schritt, desto dichter liegen die Punkte, bis sie den Graphen bilden.',
+  'Bei jedem Schritt um 1 wird mit b multipliziert. Für einen halben Schritt braucht es einen Faktor q mit q·q = b, also die Wurzel aus b; für einen Viertelschritt die Wurzel davon. So erhält die Potenz auch für Brüche im Exponenten einen Wert. Gleiche Schritte bedeuten immer denselben Faktor.'];
+// Die Zahl e aus der Verzinsung (Ansicht «e»): Überschrift und Text; EXP.en = Anzahl Zinsperioden (Expo.EZ_N)
+const EXP_DESC_EZ = ['Erhöhe die Anzahl Zinsperioden mit dem Regler oder starte die Animation: 1 Franken wird zu 100 % pro Jahr verzinst, der Jahreszins aber in n gleichen Teilen gutgeschrieben. Jede {{Zinsgutschrift|ezj}} wird danach mitverzinst, darum steigt die {{Treppe des Kontostands|ez}} immer höher. Der {{Kontostand nach einem Jahr|ezk}} wächst dabei immer langsamer.',
+  'Wird ein Jahreszins von 100 % in n gleichen Teilen gutgeschrieben, wächst 1 Franken in einem Jahr auf (1 + 1/n)ⁿ Franken. Je grösser n, desto grösser der Betrag; er bleibt aber unter einer festen Grenze. Diese Grenze ist die Zahl e ≈ 2,71828.'];
+const expEzLabel = n => 'n = ' + (n >= 1e5 ? '10^' + Math.round(Math.log10(n)) : String(n));
+function expDisNmax() { const m = EXP.S && EXP.S.maps && EXP.S.maps.main; try { if (m && EXP.view === 'grow') return expDisMax(m, expF()); } catch (e) {} return 7; }
+const expDisDx = n => (n <= 0 ? '1' : '1/' + Math.pow(2, n));
 
 function expDefaults() {
-  return { view: 'grow', a: 1, b: 2, d: 0, eb: false, xp: 2, x0: 1, c: 8, app: '', pG: 200, pE: 198, pc: [10, -10], pm: 'fw', win: Object.assign({}, EXP_WIN0), show: Object.assign({}, EXP_SHOW0) };
+  return { view: 'grow', a: 1, b: 2, d: 0, eb: false, xp: 2, x0: 1, c: 8, dn: 0, en: 1, app: '', pG: 200, pE: 198, pc: [10, -10], pm: 'fw', win: Object.assign({}, EXP_WIN0), show: Object.assign({}, EXP_SHOW0) };
 }
 const EXP = Object.assign(expDefaults(), { ui: null, S: null, drag: null, anim: null, cardKey: '', cardT: 0 });
 function expActive() { return typeof ENV !== 'undefined' && ENV.cur === 'exp'; }
@@ -95,7 +104,9 @@ function expCardDoc() {
   try {
     const v = EXP.view;
     if (v === 'pct') return { t: 'Rechenweg: Prozentrechnung', d: Expo.pctDoc(EXP.pG, EXP.pE, EXP.pc, EXP.pm === 'bw') };
+    if (v === 'grow' && EXP.show.dis) { const nm = expDisNmax(), n = Math.min(EXP.dn, nm); return { t: 'Rechenweg: Zwischenwerte', d: Expo.stepsDoc(expF(), n, n >= nm) }; }
     if (v === 'grow') return { t: 'Rechenweg: Wachstum und Zerfall', d: Expo.growDoc(expF(), EXP.xp) };
+    if (v === 'e' && EXP.show.ez) return { t: 'Rechenweg: Die Zahl e', d: Expo.ezDoc(EXP.en, !!EXP.show.elim) };
     if (v === 'e') return { t: 'Rechenweg: Die Zahl e', d: Expo.eDoc(EXP.x0) };
     if (v === 'log') return { t: 'Rechenweg: Logarithmus', d: Expo.logDoc(Expo.mk(1, EXP.b, 0, EXP.eb), EXP.xp) };
     const A = expAppCtx(), d = Expo.eqDoc(expF(), EXP.c, A);
@@ -109,7 +120,7 @@ function expCardDoc() {
 }
 function expCardKey() {
   const v = EXP.view, F = [EXP.a, EXP.b, EXP.d, EXP.eb];
-  const k = { pct: [EXP.pG, EXP.pE, EXP.pc, EXP.pm], grow: [F, EXP.xp], e: [EXP.x0], log: [EXP.b, EXP.eb, EXP.xp], eq: [F, EXP.c, EXP.app] }[v];
+  const k = { pct: [EXP.pG, EXP.pE, EXP.pc, EXP.pm], grow: [F, EXP.xp, EXP.show.dis ? [EXP.dn, expDisNmax()] : 0], e: [EXP.x0, EXP.show.ez ? [EXP.en, EXP.show.elim] : 0], log: [EXP.b, EXP.eb, EXP.xp], eq: [F, EXP.c, EXP.app] }[v];
   return v + '|' + JSON.stringify(k);
 }
 function expCardSoon() { clearTimeout(EXP.cardT); EXP.cardT = setTimeout(expCardRender, 40); }
@@ -128,7 +139,7 @@ function expCardRender() {
 }
 
 // ── Zustand sichern / laden ──
-function expCapture() { return difCopy({ view: EXP.view, a: EXP.a, b: EXP.b, d: EXP.d, eb: EXP.eb, xp: EXP.xp, x0: EXP.x0, c: EXP.c, app: EXP.app, pG: EXP.pG, pE: EXP.pE, pc: EXP.pc, pm: EXP.pm, win: EXP.win, show: EXP.show }); }
+function expCapture() { return difCopy({ view: EXP.view, a: EXP.a, b: EXP.b, d: EXP.d, eb: EXP.eb, xp: EXP.xp, dn: EXP.dn, en: EXP.en, x0: EXP.x0, c: EXP.c, app: EXP.app, pG: EXP.pG, pE: EXP.pE, pc: EXP.pc, pm: EXP.pm, win: EXP.win, show: EXP.show }); }
 function expApply(s) {
   EXP.anim = null;                                                       // laufende Animation beenden (Rückgängig, Laden, Zurücksetzen)
   const d = expDefaults(), num = (v, def) => { v = Number(v); return isFinite(v) ? v : def; };
@@ -136,6 +147,8 @@ function expApply(s) {
     if (EXP_VIEWS.some(v => v[0] === s.view)) d.view = s.view;
     ['a', 'b', 'd', 'xp', 'x0', 'c'].forEach(key => { d[key] = num(s[key], d[key]); });
     ['pG', 'pE'].forEach(key => { const v = num(s[key], d[key]); if (v > 0) d[key] = v; });
+    { const n = Math.round(num(s.dn, 0)); d.dn = n >= 0 && n <= Expo.STEP_MAX ? n : 0; }
+    d.en = Expo.ezSnap(num(s.en, 1));
     if (Array.isArray(s.pc) && s.pc.length >= 1 && s.pc.length <= 6 && s.pc.every(p => isFinite(Number(p)) && Number(p) > -100)) d.pc = s.pc.map(Number);
     if (s.pm === 'fw' || s.pm === 'bw') d.pm = s.pm;
     if (d.a === 0) d.a = 1;
@@ -158,10 +171,27 @@ function expApply(s) {
 // ── Zeichnen ──
 function expCtx(W, H, exp) {
   return { view: EXP.view, F: expF(), xp: EXP.xp, x0: EXP.x0, c: EXP.c, app: expAppCtx(), pG: EXP.pG, pE: EXP.pE, pc: EXP.pc, pm: EXP.pm, win: EXP.win, fs: exp ? exp.fs : stSceneFs(W, H, 46), exp: !!exp, smooth: !exp, show: EXP.show,
+    ez: EXP.view === 'e' && !!EXP.show.ez, en: EXP.en, elim: !!EXP.show.elim,
+    dis: EXP.view === 'grow' && !!EXP.show.dis, dn: EXP.dn, dco: EXP.show.dco !== false, dcv: !!EXP.show.dcv, disU: EXP.anim && EXP.anim.dis && !exp ? EXP.anim.u : null,
     growU: EXP.anim && EXP.anim.grow && !exp ? EXP.anim.u : null, eb: EXP.anim && EXP.anim.e && !exp ? EXP.anim.b : null };
 }
 // ── Animationen: Faktor-Schritte bauen sich auf (grow) bzw. die Basis gleitet von 2 nach 3 (e) ──
 function expAnimStop() { if (EXP.anim) { if (EXP.anim.auto) EXP.win = Object.assign({}, EXP_WIN0); EXP.anim = null; expRefreshUI(); difRedraw(); } }
+// Zwischenwerte: Stufe um Stufe den Schritt halbieren, bis die Punkte den Graphen bilden
+function expDisToggle() {
+  if (EXP.anim) { expAnimStop(); EXP.cardKey = ''; expCardSoon(); difCommit(); return; }
+  const nm = expDisNmax(); if (EXP.dn >= nm) EXP.dn = 0;                                      // am Ende angekommen: wieder von vorn
+  let au = false; if (EXP.win.x0 === null) { EXP.win = expResolvedWin(); au = true; }         // Ausschnitt bleibt stehen
+  EXP.anim = { last: 0, dis: true, u: EXP.dn, wait: 0.5, nmax: nm, auto: au };
+  EXP.cardKey = ''; expRefreshUI(); difRedraw(); expCardSoon(); requestAnimationFrame(expAnimFrame);
+}
+// Die Zahl e: immer mehr Zinsperioden (Expo.EZ_N der Reihe nach); am Ende erscheint der Grenzwert e
+function expEzToggle() {
+  if (EXP.anim) { expAnimStop(); EXP.cardKey = ''; expCardSoon(); difCommit(); return; }
+  const L = Expo.EZ_N; let i = L.indexOf(Expo.ezSnap(EXP.en)); if (i >= L.length - 1) { i = 0; EXP.en = L[0]; EXP.show.elim = false; }   // am Ende angekommen: wieder von vorn
+  EXP.anim = { last: 0, ez: true, i, wait: 0.6 };
+  EXP.cardKey = ''; expRefreshUI(); difRedraw(); expCardSoon(); requestAnimationFrame(expAnimFrame);
+}
 function expAnimToggle() {
   if (EXP.anim) { expAnimStop(); return; }
   if (EXP.view === 'grow') EXP.anim = { last: 0, grow: true, u: 0, wait: 0.5 };
@@ -172,10 +202,23 @@ function expAnimToggle() {
 }
 function expAnimFrame(ts) {
   const a = EXP.anim; if (!a) return;
-  if (!expActive() || (a.grow && EXP.view !== 'grow') || (a.e && EXP.view !== 'e')) { EXP.anim = null; return; }
+  if (!expActive() || ((a.grow || a.dis) && EXP.view !== 'grow') || (a.dis && !EXP.show.dis) || ((a.e || a.ez) && EXP.view !== 'e') || (a.ez && !EXP.show.ez)) { EXP.anim = null; return; }
   const dt = a.last ? Math.min(0.1, (ts - a.last) / 1000) : 0.016; a.last = ts;
   if (a.wait > 0) { a.wait -= dt; requestAnimationFrame(expAnimFrame); return; }
-  if (a.grow) {
+  if (a.ez) {
+    // nächste Anzahl Zinsperioden; die ersten Stufen bleiben länger stehen
+    const L = Expo.EZ_N; a.i++;
+    if (a.i >= L.length - 1) { EXP.en = L[L.length - 1]; EXP.show.elim = true; EXP.anim = null; EXP.cardKey = ''; expRefreshUI(); difRedraw(); expCardSoon(); difCommit(); return; }
+    EXP.en = L[a.i]; a.wait = a.i <= 4 ? 1.3 : a.i <= 12 ? 0.8 : 0.5; EXP.cardKey = ''; expCardSoon(); if (EXP.ui && EXP.ui._ezSync) EXP.ui._ezSync();
+  } else if (a.dis) {
+    // jede Stufe: neue Punkte erscheinen (a.u läuft von n − 1 bis n), dann kurz halten; feine Stufen laufen schneller
+    const lvl = Math.floor(a.u + 1e-9) + 1, before = Math.floor(a.u + 1e-9);
+    if (lvl >= a.nmax) a.u = a.nmax;                                       // letzte Stufe: die Punkte bilden den Graphen
+    if (EXP.dn !== Math.min(a.nmax, lvl)) { EXP.dn = Math.min(a.nmax, lvl); EXP.cardKey = ''; expCardSoon(); if (EXP.ui && EXP.ui._disSync) EXP.ui._disSync(); }
+    a.u = Math.min(a.nmax, a.u + dt / (lvl <= 3 ? 2.2 : 1.1));
+    if (Math.floor(a.u + 1e-9) > before) { a.u = Math.floor(a.u + 1e-9); a.wait = lvl <= 3 ? 1.1 : 0.5; }
+    if (a.u >= a.nmax) { const au = a.auto; EXP.dn = a.nmax; EXP.anim = null; if (au) EXP.win = Object.assign({}, EXP_WIN0); EXP.cardKey = ''; expRefreshUI(); difRedraw(); expCardSoon(); difCommit(); return; }
+  } else if (a.grow) {
     const w = expResolvedWin(), kmax = Math.max(1, Math.min(6, Math.floor(w.x1))), before = Math.floor(a.u + 1e-9);
     a.u = Math.min(kmax, a.u + dt * 0.8);
     if (Math.floor(a.u + 1e-9) > before) { a.u = Math.floor(a.u + 1e-9); a.wait = 0.45; }           // nach jedem Schritt kurz halten
@@ -262,19 +305,20 @@ function expRefreshUI() {
   const ui = EXP.ui; if (!ui) return;
   const v = EXP.view, sh = EXP.show;
   ui.sel.value = v;
-  const d = EXP_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('exp', d[0], () => EXP.S);   // Hinweis als Überschrift über dem Bild
+  const d = v === 'grow' && sh.dis ? EXP_DESC_DIS : v === 'e' && sh.ez ? EXP_DESC_EZ : EXP_DESC[v]; ui.desc.replaceChildren(difEl('div', null, d[1])); if (typeof envHint === 'function') envHint('exp', d[0], () => EXP.S);   // Hinweis als Überschrift über dem Bild
   const showF = v === 'grow' || v === 'eq';
   ['exp-f-row', 'exp-field-head'].forEach(id => { const e = $dif(id); if (e) e.style.display = showF ? '' : 'none'; });
   expSyncFields();
   // Beispiele
   ui.ex.replaceChildren(Object.assign(difEl('option', null, 'Beispiel wählen …'), { value: '' }));
-  const exs = v === 'pct' ? EXP_PCT_EX.map(p => p[0]) : v === 'grow' ? EXP_GROW_EX.map(p => p[3]) : v === 'e' ? EXP_E_EX.map(p => p[1]) : v === 'log' ? EXP_LOG_EX.map(p => p[1]) : EXP_EQ_EX.map(p => p[4]);
-  exs.forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
+  const exs = v === 'pct' ? EXP_PCT_EX.map(p => p[0]) : v === 'grow' ? EXP_GROW_EX.map(p => p[3]) : v === 'e' ? (sh.ez ? Object.keys(Expo.EZ_NAMES).map(k => Expo.EZ_NAMES[k]) : EXP_E_EX.map(p => p[1])) : v === 'log' ? EXP_LOG_EX.map(p => p[1]) : EXP_EQ_EX.map(p => p[4]);
+  exs.forEach((nm, i) => { const o = difEl('option', null, nm); o.value = String(i); if (!(v === 'e' && sh.ez)) o.setAttribute('translate', 'no'); ui.ex.appendChild(o); });
   ui.ex.onchange = () => {
     const i = ui.ex.value; ui.ex.value = ''; if (i === '') return; const k = +i;
     const setB = b => { if (b === 'e') EXP.eb = true; else { EXP.eb = false; EXP.b = b; } };
     if (v === 'pct') { const e = EXP_PCT_EX[k]; EXP.pm = e[1]; if (e[1] === 'bw') EXP.pE = e[2]; else EXP.pG = e[2]; EXP.pc = e[3].slice(); }
     else if (v === 'grow') { const e = EXP_GROW_EX[k]; EXP.a = e[0]; setB(e[1]); EXP.d = e[2]; }
+    else if (v === 'e' && sh.ez) EXP.en = +Object.keys(Expo.EZ_NAMES)[k];
     else if (v === 'e') EXP.x0 = EXP_E_EX[k][0];
     else if (v === 'log') { setB(EXP_LOG_EX[k][0]); }
     else { const e = EXP_EQ_EX[k]; EXP.a = e[0]; setB(e[1]); EXP.d = e[2]; EXP.c = e[3]; EXP.app = ''; }
@@ -342,14 +386,59 @@ function expRefreshUI() {
     slider('a', () => EXP.a, x => setA(x || 0.1), -5, 5, 0.1);
     baseRows();
     slider('d', () => EXP.d, x => { EXP.d = x; }, -5, 5, 0.5);
-    group('Punkt P');
-    numRow('Stelle x', () => EXP.xp, x => { EXP.xp = x; }, { step: 0.5 });
+    group('Entdecken');
+    check('Zwischenwerte entdecken', () => sh.dis, x => { sh.dis = x; EXP.anim = null; });
+    ui._disSync = null;
+    if (sh.dis) {
+      // Regler: rechts Schritt 1, nach links wird der Schritt halbiert, ganz links bilden die Punkte den Graphen
+      const nm = expDisNmax(), cur = () => Math.min(EXP.dn, nm);
+      const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+      const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+      const val = difEl('b', null, ''); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+      const lb = difEl('label', null, 'Schritt Δx'); top.append(lb, val);
+      const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = Math.max(1, nm); sl.step = 1; sl.id = 'exp-dn'; sl.style.width = '100%';
+      const sync = () => { sl.value = String(Math.max(1, nm) - cur()); val.textContent = 'Δx = ' + expDisDx(cur()); };
+      sync(); ui._disSync = sync;
+      sl.addEventListener('input', () => { EXP.anim = null; EXP.dn = Math.max(0, Math.min(nm, Math.max(1, nm) - Math.round(parseFloat(sl.value)))); val.textContent = 'Δx = ' + expDisDx(cur()); EXP.cardKey = ''; difRedraw(); expCardSoon(); });
+      const hold = () => { if (EXP.win.x0 === null) { EXP.win = expResolvedWin(); EXP._slAuto = true; } };
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => sl.addEventListener(ev, hold, { passive: true }));
+      sl.addEventListener('change', () => { if (EXP._slAuto) { EXP.win = Object.assign({}, EXP_WIN0); EXP._slAuto = false; } expRefreshUI(); difCommit(); difRedraw(); });
+      wrap.append(top, sl); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+      { const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; const b = difBtn(EXP.anim && EXP.anim.dis ? '⏸ Pause' : '▶ Schritt halbieren, bis der Graph entsteht', expDisToggle); b.id = 'exp-dn-anim'; ab.append(b); P.appendChild(ab); }
+    } else {
+      group('Punkt P');
+      numRow('Stelle x', () => EXP.xp, x => { EXP.xp = x; }, { step: 0.5 });
+    }
     group('Anzeige');
     check('Faktor-Schritte ·b zeigen', () => sh.steps, x => { sh.steps = x; });
+    if (sh.dis) { check('Koordinaten einiger Punkte zeigen', () => sh.dco, x => { sh.dco = x; }); check('Graph zeigen', () => sh.dcv, x => { sh.dcv = x; }); }
     check('Vergleich mit linearem Wachstum', () => sh.lin, x => { sh.lin = x; });
     check('Asymptote y = d zeigen', () => sh.asym, x => { sh.asym = x; });
-    { const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; ab.append(difBtn(EXP.anim ? '⏸ Pause' : '▶ Schritt für Schritt wachsen lassen', expAnimToggle)); P.appendChild(ab); }
+    if (!sh.dis) { const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; ab.append(difBtn(EXP.anim ? '⏸ Pause' : '▶ Schritt für Schritt wachsen lassen', expAnimToggle)); P.appendChild(ab); }
+  } else if (v === 'e' && sh.ez) {
+    group('Entdecken');
+    check('e aus der Verzinsung entdecken', () => sh.ez, x => { sh.ez = x; EXP.anim = null; EXP.win = Object.assign({}, EXP_WIN0); });
+    {
+      // Regler über die wählbaren Anzahlen (logarithmisch gestuft): links eine Gutschrift pro Jahr, rechts immer mehr
+      const L = Expo.EZ_N, idx = () => Math.max(0, L.indexOf(Expo.ezSnap(EXP.en)));
+      const wrap = difEl('div'); wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;width:100%;';
+      const top = difEl('div'); top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
+      const val = difEl('b', null, ''); val.setAttribute('translate', 'no'); val.style.fontSize = '12px';
+      top.append(difEl('label', null, 'Zinsperioden pro Jahr'), val);
+      const nm = difEl('div', 'act-hint', ''); nm.style.cssText = 'margin:0 2px;min-height:1.2em;';
+      const sl = difEl('input'); sl.type = 'range'; sl.min = 0; sl.max = L.length - 1; sl.step = 1; sl.id = 'exp-en'; sl.style.width = '100%';
+      const sync = () => { sl.value = String(idx()); val.textContent = expEzLabel(L[idx()]); nm.textContent = Expo.EZ_NAMES[L[idx()]] || ''; };
+      sync(); ui._ezSync = sync;
+      sl.addEventListener('input', () => { EXP.anim = null; EXP.en = L[Math.max(0, Math.min(L.length - 1, Math.round(parseFloat(sl.value))))]; val.textContent = expEzLabel(EXP.en); nm.textContent = Expo.EZ_NAMES[EXP.en] || ''; EXP.cardKey = ''; difRedraw(); expCardSoon(); });
+      sl.addEventListener('change', () => { expRefreshUI(); difCommit(); difRedraw(); });
+      wrap.append(top, sl, nm); const r1 = difEl('div', 'settings-row'); r1.appendChild(wrap); P.appendChild(r1);
+      const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; const b = difBtn(EXP.anim && EXP.anim.ez ? '⏸ Pause' : '▶ Immer öfter verzinsen', expEzToggle); b.id = 'exp-en-anim'; ab.append(b); P.appendChild(ab);
+    }
+    group('Anzeige');
+    check('Grenzwert e zeigen', () => sh.elim, x => { sh.elim = x; });
   } else if (v === 'e') {
+    group('Entdecken');
+    check('e aus der Verzinsung entdecken', () => sh.ez, x => { sh.ez = x; EXP.anim = null; EXP.win = Object.assign({}, EXP_WIN0); });
     group('Berührpunkt T der Tangente');
     numRow('Stelle x₀', () => EXP.x0, x => { EXP.x0 = Math.max(-6, Math.min(4, x)); }, { step: 0.5 });
     group('Anzeige');
