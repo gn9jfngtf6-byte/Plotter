@@ -39,6 +39,8 @@ const LIN = Object.assign(linDefaults(), { ui: null, S: null, drag: null, anim: 
 function linActive() { return typeof ENV !== 'undefined' && ENV.cur === 'lin'; }
 
 const linR6 = x => Math.round(x * 1e6) / 1e6 + 0;
+// Zahl für Eingabefelder und Reglerwerte: periodische Dezimalzahlen als Bruch («1/3» statt 0.3333), sonst wie bisher (81_lin_draw.js)
+function linFmtIn(v) { return (typeof linFracPlain === 'function' && linFracPlain(v)) || difFmtIn(v); }
 // Gerade als Eingabetext («-3/2*x+4»)
 function linRaw(m, q) {
   const L = Lin.mk(m, q), qr = z => { const n = Number(z.n), d = Number(z.d); return d === 1 ? String(n) : n + '/' + d; };
@@ -319,10 +321,10 @@ function linRefreshUI() {
   // Zahl mit ◀ ▶; step: feste Schrittweite (sonst nach Ausschnitt)
   const numRow = (label, get, set, o) => {
     o = o || {}; const row = difEl('div', 'settings-row'); row.style.gap = '6px';
-    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: difFmtIn(get()), onChange: () => apply() });
+    const lb = difEl('label', null, label), inp = j10Field({ num: true, value: linFmtIn(get()), onChange: () => apply() });
     lb.setAttribute('translate', 'no');
-    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { set(linR6(x)); LIN.cardKey = ''; linSyncFields(); difRedraw(); linCardSoon(); difCommit(); } inp.setPlain(difFmtIn(get())); (P._sync || []).forEach(f => f()); };
-    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || linStep(25); set(linR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); LIN.cardKey = ''; inp.setPlain(difFmtIn(get())); linSyncFields(); difRedraw(); linCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
+    const apply = () => { const x = difParseNum(inp.plain()); if (isFinite(x)) { set(linR6(x)); LIN.cardKey = ''; linSyncFields(); difRedraw(); linCardSoon(); difCommit(); } inp.setPlain(linFmtIn(get())); (P._sync || []).forEach(f => f()); };
+    const nudge = s => difBtn(s > 0 ? '▶' : '◀', () => { const st = o.step || linStep(25); set(linR6(Math.round((get() + s * st) / st * 1e6) / 1e6 * st)); LIN.cardKey = ''; inp.setPlain(linFmtIn(get())); linSyncFields(); difRedraw(); linCardSoon(); difCommit(); (P._sync || []).forEach(f => f()); }, s > 0 ? 'Nach rechts' : 'Nach links');
     row.append(lb, nudge(-1), inp, nudge(1)); P.appendChild(row); return inp;
   };
   const slider = (label, get, set, min, max, step, fmt) => {
@@ -341,7 +343,7 @@ function linRefreshUI() {
   };
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
   const ptRows = (nx, ny, get, set) => { numRow(nx, () => get()[0], x => { const p = get(); set([x, p[1]]); }, { step: 1 }); numRow(ny, () => get()[1], y => { const p = get(); set([p[0], y]); }, { step: 1 }); };
-  const fmt2 = x => difFmtIn(x);
+  const fmt2 = x => linFmtIn(x);
 
   if (v === 'par') {
     group('Steigung m und y-Achsenabschnitt q');
@@ -353,7 +355,7 @@ function linRefreshUI() {
     check('Treppe aus Steigungsdreiecken', () => sh.stairs, x => { sh.stairs = x; LIN.anim = null; });
     const stA = LIN.anim && LIN.anim.stairs, btnRow = (lab, fn) => { const ab = difEl('div'); ab.style.cssText = 'margin-top:6px;'; const b = difBtn(lab, fn); ab.append(b); P.appendChild(ab); return b; };
     if (sh.stairs) {
-      ui.ssl = slider('Basis Δx der Dreiecke', () => linR6(linSdxU(LIN.sdx)), u => { LIN.sdx = linSdxOf(u); }, 0, 100, 0.5, () => difFmtIn(LIN.sdx));
+      ui.ssl = slider('Basis Δx der Dreiecke', () => linR6(linSdxU(LIN.sdx)), u => { LIN.sdx = linSdxOf(u); }, 0, 100, 0.5, () => linFmtIn(LIN.sdx));
       ui.ssl.id = 'lin-sdx';
       btnRow(stA ? '⏸ Pause' : '▶ Δx gegen 0 laufen lassen', linStairsToggle).id = 'lin-sdx-anim';
     } else {

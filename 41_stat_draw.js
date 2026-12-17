@@ -235,11 +235,13 @@ function stSceneFs(W, H, div) {
   return (typeof beamMode !== 'undefined' && beamMode) ? Math.round(Math.max(b * 1.4, Math.min(26, Math.min(W, H) / 34))) : b;
 }
 // Breite der Rechenweg-Karte rechts (im Beamer-Modus breiter, weil die Schrift grösser ist)
-function stCardW(w, f) { const bm = typeof beamMode !== 'undefined' && beamMode; return Math.round(Math.min(bm ? 600 : 480, Math.max(bm ? 420 : w < 760 ? 270 : 330, w * (bm ? 0.38 : (f || 0.36))))); }
+// Bild im Vollbild (133_vollbild.js): Die Rechenweg-Karte ist ausgeblendet, das Bild bekommt die ganze Fläche (als wäre die Karte geschlossen).
+function stFsPic() { return typeof J10FS !== 'undefined' && J10FS.mode === 'pic'; }
+function stCardW(w, f) { if (stFsPic()) return 0; const bm = typeof beamMode !== 'undefined' && beamMode; return Math.round(Math.min(bm ? 600 : 480, Math.max(bm ? 420 : w < 760 ? 270 : 330, w * (bm ? 0.38 : (f || 0.36))))); }
 // Steht die Rechenweg-Karte neben dem Bild (true) oder als Blatt darunter (false)? Ab 760 px Breite daneben. tr72: auch schon ab
 // 620 px, wenn die Fläche breiter als hoch ist (z. B. Fenster 1024 × 768) – darunter bliebe dem Bild nur ein niedriger Streifen.
 function stCardSide(w) {
-  if (w >= 760) return true;
+  if (w >= 760 || stFsPic()) return true;
   if (w < 620 || (typeof beamMode !== 'undefined' && beamMode)) return false;
   let h = 0; try { const cv = typeof document !== 'undefined' && document.getElementById ? document.getElementById('canvas') : null; h = cv ? cv.clientHeight : 0; } catch (e) { h = 0; }
   return h > 0 && w >= h;

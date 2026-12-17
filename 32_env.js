@@ -96,7 +96,8 @@ function envCaptureExt() {
     perpMeta: typeof perpMeta !== 'undefined' ? perpMeta : {},
     lin: typeof linActiveFi !== 'undefined' ? [linActiveFi, linPerpFi, linBisectorFi] : [-1, -1, -1],
     uc: !!($env('chk-unitcircle') && $env('chk-unitcircle').checked),
-    st: !!($env('chk-slopetri') && $env('chk-slopetri').checked)
+    st: !!($env('chk-slopetri') && $env('chk-slopetri').checked),
+    solve: typeof solveCardCapture === 'function' ? solveCardCapture() : null   // offene Lösungskarte im Werkzeug (134_loesungskarte.js)
   });
 }
 function envApplyExt(ext) {
@@ -118,6 +119,7 @@ function envApplyExt(ext) {
     const sl = $env('riemann-n-slider'); if (sl) sl.value = String(riemann.n || 10);
     const sv = $env('riemann-n-val'); if (sv) sv.textContent = String(riemann.n || 10);
   }
+  if (typeof solveCardRestore === 'function') solveCardRestore(e.solve || null);
   if (typeof renderSeqList === 'function') renderSeqList();
   if (typeof updateSmartButtons === 'function') updateSmartButtons();
   if (typeof renderSpecialList === 'function') renderSpecialList();

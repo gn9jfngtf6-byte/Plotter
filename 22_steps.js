@@ -587,17 +587,20 @@ const ST = (function () {
 
   // Karte unten breit und niedrig (Rechenweg unter dem Bild): Klasse sv-wide an #dif-card → hohe Tabellen erscheinen quer (tr64).
   // Rechts (schmal und hoch) und auf dem Handy bleiben sie, wie sie geschrieben sind.
-  function svWideSync() {
-    const card = typeof document !== 'undefined' && document.getElementById ? document.getElementById('dif-card') : null, body = card && document.getElementById('dif-card-body'); if (!body) return;
-    const w = body.clientWidth, h = body.clientHeight, wide = w >= 560 && h > 0 && w > 1.8 * h;
+  // tr169: gilt für beide Karten – die Rechenweg-Karte der Themen und die Lösungskarte im Werkzeug (#solve-tooltip, 134_loesungskarte.js).
+  const SV_CARDS = [['dif-card', 'dif-card-body'], ['solve-tooltip', 'solve-tooltip-content']];
+  function svWideOne(cid, bid) {
+    const card = typeof document !== 'undefined' && document.getElementById ? document.getElementById(cid) : null, body = card && document.getElementById(bid); if (!body) return;
+    const w = body.clientWidth, h = body.clientHeight, wide = w >= 560 && h > 0 && w > 1.8 * h && !card.classList.contains('j10fs');
     if (card.classList.contains('sv-wide') !== wide) card.classList.toggle('sv-wide', wide);
     // langer Rechenweg in der breiten Karte: in Spalten nebeneinander statt einer langen Spalte (nicht beim Entdecken: dort ist er Schritt für Schritt aufgebaut)
     let cols = false;
     if (wide && w >= 700 && !body.querySelector('.sv-cur')) { const had = card.classList.contains('sv-cols'); if (had) card.classList.remove('sv-cols'); cols = body.scrollHeight > h * 1.15; if (had && !cols) return; }
     if (card.classList.contains('sv-cols') !== cols) card.classList.toggle('sv-cols', cols);
   }
+  function svWideSync() { SV_CARDS.forEach(c => svWideOne(c[0], c[1])); }
   if (typeof document !== 'undefined' && document.addEventListener) {
-    const hook = () => { const b = document.getElementById && document.getElementById('dif-card-body'); if (!b) return; if (typeof ResizeObserver === 'function') new ResizeObserver(svWideSync).observe(b); if (typeof MutationObserver === 'function') new MutationObserver(() => svWideSync()).observe(b, { childList: true }); svWideSync(); };   // neuer Inhalt: Spalten neu prüfen
+    const hook = () => SV_CARDS.forEach(c => { const b = document.getElementById && document.getElementById(c[1]); if (!b) return; if (typeof ResizeObserver === 'function') new ResizeObserver(() => svWideOne(c[0], c[1])).observe(b); if (typeof MutationObserver === 'function') new MutationObserver(() => svWideOne(c[0], c[1])).observe(b, { childList: true }); svWideOne(c[0], c[1]); });   // neuer Inhalt: Spalten neu prüfen
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
   }
   // Neuen Schritt (Entdecken, .sv-cur) in der Karte sichtbar machen

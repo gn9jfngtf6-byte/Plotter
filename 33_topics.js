@@ -43,7 +43,7 @@ const TOPIC_KW = {
   fin: { _: 'Sparpläne Kredite', line: 'Zeitstrahl Konto Aufzinsen Abzinsen Zahlung Zeitwert', sum: 'Summenzeichen Rente Reihe', save: 'Sparplan Rente vorschüssig nachschüssig Endwert Raten', loan: 'Kredit Tilgungsplan Annuität Zins Hypothek Restschuld', value: 'Zeitwert Zinseszins Barwert Endwert Zinsfaktor', march: 'Marchzins Kalender Tage Zinstage 30/360', mline: 'Marchzins Zeitstrahl Konten Kontokorrent Einzahlung Bezug Saldo Stichtag Zinstage', conform: 'konformer Zins unterjährig effektiver Zins Zinsperiode' },
   set: { iv: 'Intervall Zahlengerade offen geschlossen halboffen Ungleichung Mengenschreibweise eckige Klammer unendlich', op: 'Schnittmenge Vereinigung Differenz Komplement Mengenoperation Intervalle und oder ohne', venn: 'Venn-Diagramm Mengenoperation drei Mengen Grundmenge Schnitt Vereinigung Differenz Komplement De Morgan Anzahlen Elemente schraffieren', ex: 'Übungen Aufgaben Intervall Venn-Diagramm schraffieren Elemente Anzahlen üben' },
   prob: { bby: 'Beweis totale Wahrscheinlichkeit Satz von Bayes bedingte Wahrscheinlichkeit Einheitsquadrat Vierfeldertafel', data: 'Datenanalyse Mittelwert Median Modus Quartile Boxplot Histogramm Kreisdiagramm Säulendiagramm Standardabweichung Spannweite Statistik', tree: 'Baumdiagramm Pfadregel Produktregel Summenregel Urne ohne Zurücklegen mit Zurücklegen mehrstufig', bin: 'Binomialverteilung Bernoulli-Kette Treffer Binomialkoeffizient mindestens höchstens', lim: 'Grenzwert Grenzübergang Herleitung Poisson Normalverteilung de Moivre Laplace n gegen unendlich Näherung Binomialverteilung stetig diskret Glockenkurve', poi: 'Poissonverteilung Poisson seltene Ereignisse Lambda λ mittlere Anzahl Anrufe Druckfehler Zerfall Näherung Binomialverteilung', ev: 'Zufallsgrösse Erwartungswert faires Spiel Einsatz Gewinn Glücksrad', norm: 'Normalverteilung Glockenkurve Standardisieren z-Wert Phi Sigma-Regeln σ-Bereiche 68 95 99.7 Prozent 1.96 Quantil linksseitig rechtsseitig beidseitig einseitig zweiseitig Standardabweichung Vertrauensbereich', test: 'Hypothesentest Nullhypothese Signifikanzniveau Ablehnungsbereich Fehler 1. Art einseitig zweiseitig' },
-  lo: { _: 'Halbebenen Eckpunkte Optimum', ung1: 'lineare Ungleichung eine Variable Intervall Zeichen umkehren negative Zahl Handyabo Lösungsmenge', half: 'Ungleichung zwei Variablen Halbebene Grenzgerade Testpunkt gestrichelt durchgezogen Kino Popcorn', poly: 'Ungleichungssystem Planungspolygon Eckpunkte Nichtnegativität ganzzahlig Computerhersteller', opt: 'Zielfunktion Optimum Maximum Minimum Niveaulinie Eckpunktprinzip Gewinn Kosten Schreinerei Textaufgabe lineare Optimierung' }
+  lo: { _: 'Halbebenen Eckpunkte Optimum', ung1: 'lineare Ungleichung eine Variable Intervall Zeichen umkehren negative Zahl Handyabo Lösungsmenge', half: 'Ungleichung zwei Variablen Halbebene Grenzgerade Testpunkt gestrichelt durchgezogen Kino Popcorn', poly: 'Ungleichungssystem Planungspolygon Eckpunkte Nichtnegativität ganzzahlig Velowerkstatt', opt: 'Zielfunktion Optimum Maximum Minimum Niveaulinie Eckpunktprinzip Gewinn Kosten Velowerkstatt Mosterei Campingplatz Textaufgabe lineare Optimierung' }
 };
 // Kurzbeschreibung je Thema für die Kacheln der Startseite: sachlich, was das Thema enthält; wo es passt, eine Frage (höchstens rund 150 Zeichen)
 const TOPIC_ABOUT = {
@@ -525,7 +525,8 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
     const join = (parts, sep) => { const a = []; parts.forEach((t, i) => { if (i) a.push(sep); a.push([t]); }); return a; };   // Zeilen aus Bausteinen: [Text] wird einzeln übersetzt, Trenner bleiben
     const viewSel = HELP_SEL[env] && $(HELP_SEL[env]);
     const mlzLine = 'Grosse Formelfelder: Beim Eintippen erscheint über dem Feld eine kleine Leiste. ⤢ zeigt das Feld samt Eingabe gross, A− und A+ wählen die Schrift aller Formelfelder in fünf Stufen.';
-    if (env === 'func') { if (all('math-field').some(vis)) out.push(mlzLine); return out; }   // sonst steht alles bei den Besonderheiten
+    const fsLine = 'Vollbild: ⤢ oben rechts im Bild zeigt das Bild allein im ganzen Fenster, ⤢ im Kopf des Rechenwegs zeigt den Rechenweg gross; dort wählen A− und A+ die Schrift. ⤡ oder die Taste Esc beendet das Vollbild.';
+    if (env === 'func') { if (all('math-field').some(vis)) out.push(mlzLine); out.push(fsLine); return out; }   // sonst steht alles bei den Besonderheiten
     if (all('math-field').some(vis)) out.push('Eingabefeld: eigenen Term eintippen und mit ' + (all('button').some(x => vis(x) && txt(x) === 'Übernehmen') ? '«Übernehmen» oder ' : '') + 'Enter bestätigen. Das Panel «Tastatur» hilft bei Zeichen wie ², √ und π.');
     if (all('math-field').some(vis)) out.push(mlzLine);
     const sels = all('select').filter(x => vis(x) && x !== viewSel);
@@ -544,6 +545,7 @@ const TOPIC_LS = 'jsqrt10_welcome_seen';
     if (all('label').some(x => /Rechenweg als Karte/.test(txt(x)))) gen.push('der Rechenweg steht in der Karte rechts');
     if (all('button').some(x => txt(x) === 'JPEG')) gen.push('Export als JPEG oder LaTeX links unten');
     if (gen.length) out.push([['Wie überall:'], ' '].concat(join(gen, '; '), ['.']));
+    out.push(fsLine);
     return out;
   }
   function helpEnvBody(env) {

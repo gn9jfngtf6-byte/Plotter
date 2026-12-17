@@ -145,7 +145,7 @@ function setVenn(S, r, C, o) {
 // ═════════════ Übungen ═════════════
 const SetEx = (function () {
   const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[Math.floor(Math.random() * a.length)];
-  const KINDS = [['ivw', 'Intervall schreiben'], ['ivop', 'Operationen mit Intervallen'], ['shade', 'Venn-Diagramm schraffieren'], ['el', 'Elemente bestimmen'], ['cnt', 'Anzahlen im Venn-Diagramm (3 Mengen)']];
+  const KINDS = [['ivw', 'Intervall schreiben'], ['ivq', 'Intervall als Ungleichung schreiben'], ['ivop', 'Operationen mit Intervallen'], ['shade', 'Venn-Diagramm schraffieren'], ['el', 'Elemente bestimmen'], ['cnt', 'Anzahlen im Venn-Diagramm (3 Mengen)']];
   const T2 = ['A∩B', 'A∪B', 'A\\B', 'B\\A', "A'", "(A∪B)'", "(A∩B)'", "A'∩B", "A∪B'", "A'∩B'", "A'∪B'", '(A∪B)\\(A∩B)'];
   const T3 = ['A∩B∩C', 'A∪B∪C', '(A∪B)∩C', 'A∩(B∪C)', '(A∩B)∪C', 'A\\(B∪C)', '(A∩B)\\C', "A'∩(B∪C)", "(A∪B∪C)'", '(A\\B)∪(B∩C)', "A∩B'∩C", '(A∪B)\\C', "(A∩B)∪(A∩C)", "C\\(A∩B)", "(A∪C)∩B'"];
   const recent = [];
@@ -168,12 +168,26 @@ const SetEx = (function () {
     }
     return SetI.union(out);
   }
+  // ── Ungleichung lesen (tr167): «-2<=x<3», «3>x≥-2», «x<4», «4>x», «x≥-1»; nur die Variable x. Ergebnis: ein Intervall oder null
+  function parseIneq(src) {
+    let s = String(src || '').replace(/\s+/g, '').replace(/−/g, '-').replace(/\\leq?(?!ft)|≤|<=|=</g, 'L').replace(/\\geq?|≥|>=|=>/g, 'G').replace(/X/g, 'x');
+    if (!s) return null;
+    const N = '([+-]?\\d+(?:[.,]\\d+)?)', num = t => parseFloat(t.replace(',', '.')), lt = r => r === '<' || r === 'L', cl = r => r === 'L' || r === 'G';
+    let m = s.match(new RegExp('^' + N + '([<LG>])x([<LG>])' + N + '$'));
+    if (m) { if (lt(m[2]) !== lt(m[3])) return null; const a = num(m[1]), b = num(m[4]); return lt(m[2]) ? (a < b ? SetI.mk(a, b, cl(m[2]), cl(m[3])) : null) : (b < a ? SetI.mk(b, a, cl(m[3]), cl(m[2])) : null); }
+    m = s.match(new RegExp('^x([<LG>])' + N + '$'));
+    if (m) { const c = num(m[2]); return lt(m[1]) ? SetI.mk(-Infinity, c, false, cl(m[1])) : SetI.mk(c, Infinity, cl(m[1]), false); }
+    m = s.match(new RegExp('^' + N + '([<LG>])x$'));
+    if (m) { const c = num(m[1]); return lt(m[2]) ? SetI.mk(c, Infinity, cl(m[2]), false) : SetI.mk(-Infinity, c, false, cl(m[2])); }
+    return null;
+  }
   const same = (P, Q) => P.length === Q.length && P.every((I, k) => I.a === Q[k].a && I.b === Q[k].b && I.ca === Q[k].ca && I.cb === Q[k].cb);
   const rndIv = inf => { let a = ri(-6, 5), b = a + ri(1, 6); const I = { a, b, ca: Math.random() < 0.5, cb: Math.random() < 0.5 }; if (inf && Math.random() < 0.3) { if (Math.random() < 0.5) I.a = -Infinity; else I.b = Infinity; } return SetI.mk(I.a, I.b, I.ca, I.cb); };
   const enc = v => (v === Infinity ? 'inf' : v === -Infinity ? '-inf' : v), dec = v => (v === 'inf' ? Infinity : v === '-inf' ? -Infinity : v);
   const ivE = I => ({ a: enc(I.a), b: enc(I.b), ca: I.ca, cb: I.cb }), ivD = I => SetI.mk(dec(I.a), dec(I.b), I.ca, I.cb);
   function make(kind) {
     if (kind === 'ivw') { const I = rndIv(true); return { kind, I: ivE(I), show: fresh(['builder', 'ineq', 'line'], 'ivw') }; }
+    if (kind === 'ivq') { const I = rndIv(true); return { kind, I: ivE(I), show: fresh(['iv', 'line'], 'ivq') }; }
     if (kind === 'ivop') {
       for (let k = 0; k < 30; k++) { const A = rndIv(true), B = rndIv(k < 20), op = fresh(['and', 'or', 'amb', 'bma', 'ca'], 'ivop'); const R = SetI.apply(op, A, B); if (k < 25 && (op !== 'ca' && R.length === 0 && Math.random() < 0.7)) continue; return { kind, A: ivE(A), B: ivE(B), op }; }
     }
@@ -206,6 +220,11 @@ const SetEx = (function () {
       const sameEnds = P.length === R.length && P.every((I, k) => I.a === R[k].a && I.b === R[k].b);
       return { ok: false, msg: sameEnds ? 'Die Grenzen stimmen, aber prüfe, ob die Randpunkte dazugehören.' : 'Noch nicht richtig. Zeichne die Intervalle auf der Zahlengeraden.' };
     }
+    if (t.kind === 'ivq') {
+      const P = parseIneq(ans), R = ivD(t.I); if (!P) return { ok: false, msg: 'Nicht lesbar. Beispiele: −2 ≤ x < 3  oder  x ≥ 4  (mit der Variablen x)' };
+      if (same([P], [R])) return { ok: true, msg: 'Richtig!' };
+      return { ok: false, msg: P.a === R.a && P.b === R.b ? 'Die Grenzen stimmen, aber prüfe die Zeichen: ≤ oder ≥, wenn der Randpunkt dazugehört, sonst < oder >.' : 'Noch nicht richtig. Lies die Randpunkte ab: Die kleinere Zahl steht links.' };
+    }
     if (t.kind === 'shade') {
       const want = SetV.val(SetV.parse(t.expr, t.n).t, t.n);
       if (xs === want) return { ok: true, msg: 'Richtig!' };
@@ -224,6 +243,7 @@ const SetEx = (function () {
   // Aufgabentext (LaTeX) und Rechenweg
   function prompt(t) {
     if (t.kind === 'ivw') { const I = ivD(t.I); return t.show === 'builder' ? 'Schreibe als Intervall: $' + SetI.builder([I]) + '$' : t.show === 'ineq' ? 'Schreibe als Intervall: alle $x\\in\\mathbb{R}$ mit $' + SetI.ineqTex(I) + '$' : 'Schreibe das Intervall auf der Zahlengeraden in Intervallschreibweise.'; }
+    if (t.kind === 'ivq') return t.show === 'line' ? 'Schreibe das Intervall auf der Zahlengeraden als Ungleichung mit $x$.' : 'Schreibe das Intervall im Bild als Ungleichung mit $x$.';
     if (t.kind === 'ivop') return 'Bestimme $' + SetI.OPTEX[t.op].replace('\\overline{A}', '\\overline{A}\\ (\\text{in }\\mathbb{R})') + '$ für $A=' + SetI.ivTex(ivD(t.A), 'r') + '$ und $B=' + SetI.ivTex(ivD(t.B), 'r') + '$.';
     if (t.kind === 'shade') return 'Schraffiere $' + SetV.tex(SetV.parse(t.expr, t.n).t) + '$: Klicke im Venn-Diagramm die Felder an.';
     if (t.kind === 'el') return 'Bestimme $' + SetV.tex(SetV.parse(t.expr, t.n).t) + '$ in aufzählender Form' + (t.G ? ' (Grundmenge $G=\\{1,\\ldots,12\\}$)' : '') + '.';
@@ -235,6 +255,7 @@ const SetEx = (function () {
     const d = Dif.DOC();
     d.h('Aufgabe'); d.p(prompt(t));
     if (t.kind === 'ivw') { const I = ivD(t.I); d.h('Lösung'); d.p('Randpunkte ablesen; eckige Klammer nach innen, wenn der Randpunkt dazugehört (gefüllter Punkt, $\\le$), sonst runde (oder nach aussen gedrehte) Klammer. Bei $\\pm\\infty$ immer offen.'); d.e(SetI.ivTex(I, 'r') + '=' + SetI.ivTex(I, 'f') + '=' + SetI.builder([I])); d.res('$' + SetI.ivTex(I, 'r') + '$'); }
+    else if (t.kind === 'ivq') { const I = ivD(t.I); d.h('Lösung'); d.p('Randpunkte ablesen. Gehört ein Randpunkt dazu (eckige Klammer nach innen, gefüllter Punkt), steht $\\le$ oder $\\ge$, sonst $<$ oder $>$. Reicht das Intervall bis $\\pm\\infty$, braucht es nur ein Zeichen.'); d.e(SetI.ivTex(I, 'r') + '=' + SetI.builder([I])); d.res('$' + SetI.ineqTex(I) + '$'); }
     else if (t.kind === 'ivop') { const D = SetI.opDoc(ivD(t.A), ivD(t.B), t.op, 'r'); d.h('Lösung'); D.b.slice(1).forEach(b => d.b.push(b)); }
     else if (t.kind === 'shade' || t.kind === 'el') {
       const T = SetV.parse(t.expr, t.n).t; d.h('Lösung');
@@ -255,7 +276,7 @@ const SetEx = (function () {
     }
     return d;
   }
-  return { KINDS, make, check, prompt, doc, parseIv, solveEl, qBits, sum, ivD, givens };
+  return { KINDS, make, check, prompt, doc, parseIv, parseIneq, solveEl, qBits, sum, ivD, givens };
 })();
 function setVBitsWords(bits, n) { const a = []; for (let m = (1 << n) - 1; m >= 0; m--) if (bits & (1 << m)) a.push(SetV.regionName(m, n)); return a.length ? a.join('; ') : 'kein Feld'; }
 
@@ -296,12 +317,15 @@ function setSceneVenn(S, W, H, C) {
 function setSceneEx(S, W, H, C) {
   const fs = C.fs, t = C.xt; if (!t) return;
   const done = C.xr === 'ok' || C.xr === 'shown';
-  if (t.kind === 'ivw' || t.kind === 'ivop') {
+  if (t.kind === 'ivw' || t.kind === 'ivq' || t.kind === 'ivop') {
     const R = stLayout(W, H, [{ w: 1, rows: [1] }]), r = R[0];
-    const ls = t.kind === 'ivw' ? [SetEx.ivD(t.I)] : [SetEx.ivD(t.A), SetEx.ivD(t.B)], res = t.kind === 'ivw' ? ls : SetI.apply(t.op, ls[0], ls[1]);
+    const one = t.kind === 'ivw' || t.kind === 'ivq', ls = one ? [SetEx.ivD(t.I)] : [SetEx.ivD(t.A), SetEx.ivD(t.B)], res = one ? ls : SetI.apply(t.op, ls[0], ls[1]);
     const m = setFrame(S, r, setWin(ls, C), C, null); S.maps.main = m;
     const h = (m.B - m.T) / 3, y = k => m.T + h * (k + 0.55);
-    if (t.kind === 'ivw') {
+    if (t.kind === 'ivq') {                                             // Intervall gegeben (Schreibweise oder Zahlengerade), gesucht ist die Ungleichung
+      if (t.show === 'line' || done) setLine(S, m, y(0.6), ls, ST_B, C, { lab: 'b', name: done ? '\\col{b}{' + SetI.ineqTex(ls[0]) + '}' : t.show === 'line' ? '\\col{b}{?}' : '\\col{b}{' + SetI.ivTex(ls[0], C.st) + '}' });
+      else S.rich((m.L + m.R) / 2, y(0.6), SetI.ivTex(ls[0], C.st), { size: fs * 1.6, col: 'T', al: 'c', bs: 'm' });
+    } else if (t.kind === 'ivw') {
       if (t.show === 'line' || done) setLine(S, m, y(0.6), ls, ST_B, C, { lab: 'b', name: done ? '\\col{b}{' + SetI.ivTex(ls[0], C.st) + '}' : '\\col{b}{?}' });
       else S.rich((m.L + m.R) / 2, y(0.6), t.show === 'builder' ? SetI.builder(ls) : 'x\\in\\mathbb{R},\\ ' + SetI.ineqTex(ls[0]), { size: fs * 1.6, col: 'T', al: 'c', bs: 'm' });
     } else {

@@ -516,6 +516,8 @@ const header = (fi, ast, P) => '$' + fName(fi, 0) + '(x)=' + (P ? E.pTex(P, 'x')
     ['plin', 'pperp', 'pvertex', 'pzeros'].forEach(k => { if (isActive(k)) render(k, false); });
   };
 
+  // Rechenweg einer Karte als Dokument (für «LaTeX (Rechenweg)», 134_loesungskarte.js)
+  window.panelCardDoc = function (kind) { try { const r = KINDS[kind] ? KINDS[kind].build() : null; return r ? r.d : null; } catch (e) { return null; } };
   window.showLoesungsweg = entry('plin');
   window.showPerpLoesungsweg = entry('pperp');
   window.showQuadScheitelpunkt = entry('pvertex');

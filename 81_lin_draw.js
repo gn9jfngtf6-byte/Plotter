@@ -15,8 +15,25 @@
 // ═══════════════════════════════════════════════════════════════════
 const LIN_F = ST_B, LIN_G = ST_V, LIN_DX = ST_B, LIN_DY = ST_R, LIN_PT = ST_G;
 const linScene = difScene;
-const linFmt = v => (isFinite(v) ? difNum(v, 4) : '?');
-const linFmtS = v => (isFinite(v) ? difNum(v, 3) : '?');                // für Punktbeschriftungen (kürzer)
+// tr165: Periodische Dezimalzahlen, die ein einfacher Bruch sind (1/3, 2/3, 5/9 …), erscheinen überall als Bruch statt gerundet (0.3333).
+// linFracOf(v) → [Zähler, Nenner] oder null. Null bei ganzen Zahlen, bei endlichen Dezimalzahlen (0.5, 0.125, 0.3333 mit vier Stellen)
+// und wenn kein Bruch mit Nenner ≤ 100 passt. Die Zahlen des Bildes sind auf 6 Stellen gerundet (0.333333), daher die Toleranz.
+function linFracOf(v) {
+  if (!isFinite(v)) return null;
+  const r = Math.round(v * 1e6) / 1e6;
+  if (Math.abs(r * 1e4 - Math.round(r * 1e4)) < 1e-6) return null;      // endet nach höchstens vier Stellen: bleibt Dezimalzahl
+  for (let d = 2; d <= 100; d++) {
+    const n = Math.round(r * d); if (Math.abs(r - n / d) > 6e-7) continue;
+    let k = d; while (k % 2 === 0) k /= 2; while (k % 5 === 0) k /= 5;
+    return k === 1 ? null : [n, d];                                      // Nenner nur aus 2 und 5: endliche Dezimalzahl (1/32 = 0.03125)
+  }
+  return null;
+}
+const linFracTex = v => { const f = linFracOf(v); return f ? (f[0] < 0 ? '-' : '') + '\\frac{' + Math.abs(f[0]) + '}{' + f[1] + '}' : null; };
+const linFracPlain = v => { const f = linFracOf(v); return f ? f[0] + '/' + f[1] : null; };   // für Eingabefelder und Reglerwerte («1/3»)
+const linDec = v => (isFinite(v) ? difNum(v, 4) : '?');                 // immer dezimal: Winkel und Wurzeln (Näherungen)
+const linFmt = v => (isFinite(v) ? linFracTex(v) || difNum(v, 4) : '?');
+const linFmtS = v => (isFinite(v) ? linFracTex(v) || difNum(v, 3) : '?');   // für Punktbeschriftungen (kürzer)
 const linQ = q => (q ? Dif.E.qTex(q) : '?');
 const linTxt = s => '\\text{' + s + '}';
 const linR6s = x => Math.round(x * 1e6) / 1e6 + 0;
@@ -149,7 +166,7 @@ function linTab(S, r, cols, rows, hl, C, hlCol) { difTabFit(S, r, cols, rows, hl
 const LIN_ST = { min: 1e-4, max: 100, join: 2.6, full: 12, nmax: 1500 };   // min/max: Grenzen des Zustands; der Regler richtet sich nach dem Ausschnitt (linStairsRange)
 const linStDec = v => Dif.fmtT(v, 6);
 const linStExact = v => Math.abs(v * 1e6 - Math.round(v * 1e6)) < 1e-6;
-const linStEq = v => (linStExact(v) ? '=' + linStDec(v) : '\\approx' + Dif.fmtT(Number(v.toPrecision(3)), 9));
+const linStEq = v => { const f = linFracTex(v); return f ? '=' + f : linStExact(v) ? '=' + linStDec(v) : '\\approx' + Dif.fmtT(Number(v.toPrecision(3)), 9); };   // tr165: 1/3 statt ≈ 0.333
 // Abstand zweier benachbarter Punkte in Pixeln pro Einheit von Δx (längs der Geraden gemessen)
 const linStUnit = (m, L) => Math.hypot(m.X(1) - m.X(0), m.Y(L.m) - m.Y(0));
 // Bereich des Reglers im Fenster m: hi = grosse Dreiecke (etwa ein Zehntel der Bildbreite), lo = die Punkte liegen so dicht, dass sie die Gerade bilden
@@ -176,7 +193,7 @@ function linStCoords(S, m, L, C, dx) {
   if (Math.abs(L.m) > 1e-12) { const u = (w.y0 - L.q) / L.m, v = (w.y1 - L.q) / L.m; xa = Math.max(xa, Math.min(u, v)); xb = Math.min(xb, Math.max(u, v)); }
   if (!(xb > xa) || !(sx > 0) || !(sy > 0)) return out;
   const lab = (x, y) => '(' + linFmtS(x) + '\\,|\\,' + linFmtS(y) + ')', box = s => difCellBox(s, fs * size);
-  const bw = Math.max(box(lab(linR6s(xa), linR6s(f(xa)))).w, box(lab(linR6s(xb), linR6s(f(xb)))).w, fs * 4), bh = fs * 1.3;
+  const ba = box(lab(linR6s(xa), linR6s(f(xa)))), bb = box(lab(linR6s(xb), linR6s(f(xb)))), bw = Math.max(ba.w, bb.w, fs * 4), bh = Math.max(fs * 1.3, linFracOf(L.m) || linFracOf(L.q) ? fs * 2.1 : 0);   // Brüche in den Koordinaten sind höher (tr165)
   const need = Math.min((bw + fs * 0.8) / sx, Math.abs(L.m) > 1e-12 ? (bh + 3) / (Math.abs(L.m) * sy) : Infinity);
   let n = Math.max(1, Math.round(Math.max((xb - xa) / 6, need, dx) / dx)); if (n * dx < need * 0.98) n = Math.ceil(need / dx - 1e-9);
   const step = n * dx, up = L.m >= 0;
@@ -281,7 +298,7 @@ function linScenePar(S, W, H, C) {
   lines.push({ s: '\\col{v}{q}=f(0)=\\col{v}{' + linQ(L.qq) + '}' });
   if (Z.kind === 'one') lines.push({ s: 'f(x_0)=0\\ \\Rightarrow\\ x_0=\\col{g}{' + linQ(Z.xq) + '}' });
   else lines.push({ s: Z.kind === 'none' ? '\\text{Keine Nullstelle}' : '\\text{Jede Stelle ist Nullstelle}', col: 'M' });
-  lines.push({ s: '\\alpha=\\arctan(m)\\approx ' + linFmt(Lin.angle(L)) + '^{\\circ}', col: 'M', size: 0.95 });
+  lines.push({ s: '\\alpha=\\arctan(m)\\approx ' + linDec(Lin.angle(L)) + '^{\\circ}', col: 'M', size: 0.95 });
   difLines(S, R[2], lines, C, { max: fs * 1.2 });
 }
 
@@ -364,7 +381,7 @@ function linSceneSys(S, W, H, C) {
     lines.push({ s: 'y=f(' + linQ(I.xq) + ')=\\col{g}{' + linQ(I.yq) + '}' });
     lines.push(null);
     lines.push({ s: 'S(' + linQ(I.xq) + '\\,|\\,' + linQ(I.yq) + ')', col: LIN_PT, bold: true });
-    lines.push({ s: '\\varphi\\approx ' + linFmt(Lin.angleBetween(L1, L2)) + '^{\\circ}', col: 'M', size: 0.95 });
+    lines.push({ s: '\\varphi\\approx ' + linDec(Lin.angleBetween(L1, L2)) + '^{\\circ}', col: 'M', size: 0.95 });
   } else {
     lines.push({ s: '(m_1-m_2)\\,x=q_2-q_1', col: 'M' });
     lines.push({ s: I.kind === 'same' ? '0\\cdot x=0\\ \\Rightarrow\\ \\text{immer erfüllt}' : '0\\cdot x=' + linQ(Dif.E.qSub(L2.qq, L1.qq)) + '\\ \\Rightarrow\\ \\text{keine Lösung}' });
@@ -435,12 +452,12 @@ function linScenePerp(S, W, H, C) {
     linRightMark(S, m, Fp.x, Fp.y, [1, L.m], [P[0] - Fp.x, P[1] - Fp.y], Math.max(7, fs * 0.8), 'T');
     linPt(S, m, null, Fp.x, Fp.y, C, { fill: LIN_PT, r: 5.4, lab: '\\col{g}{F(' + linFmtS(Fp.x) + '\\,|\\,' + linFmtS(Fp.y) + ')}', w: fs * 8, lines: [linDir(L), linDir(o.perp)] });
     linPt(S, m, 'R', P[0], P[1], C, { fill: 'T', lab: linCoord('P', P[0], P[1]), w: fs * 8, lines: [linDir(o.perp)] });
-    difLabel(S, m, m.X((P[0] + Fp.x) / 2), m.Y((P[1] + Fp.y) / 2), '\\col{r}{d=' + linFmt(o.dist) + '}', C, { w: fs * 6, dx: fs * 2.6 });
+    difLabel(S, m, m.X((P[0] + Fp.x) / 2), m.Y((P[1] + Fp.y) / 2), '\\col{r}{d=' + linDec(o.dist) + '}', C, { w: fs * 6, dx: fs * 2.6 });
     lines.push({ s: '\\col{b}{m}\\cdot\\col{o}{m_{\\perp}}=-1\\ \\Rightarrow\\ \\col{o}{m_{\\perp}}=' + linQ(o.perp.mq || null) });
     lines.push({ s: '\\col{o}{n\\colon\\ ' + Lin.lineTex(o.perp) + '}' });
     lines.push({ s: 'F=g\\cap n=\\col{g}{(' + linQ(Fp.xq) + '\\,|\\,' + linQ(Fp.yq) + ')}' });
     const fe = Dif.E.feSqrtQ(o.d2);
-    lines.push({ s: '\\col{r}{d=|PF|}=' + (fe ? Dif.E.feTex(fe) : '\\sqrt{' + linQ(o.d2) + '}') + '\\approx ' + linFmt(o.dist), bold: true });
+    lines.push({ s: '\\col{r}{d=|PF|}=' + (fe ? Dif.E.feTex(fe) : '\\sqrt{' + linQ(o.d2) + '}') + '\\approx ' + linDec(o.dist), bold: true });
   } else {
     const A = C.p1, B = C.p2, o = Lin.bisector(A[0], A[1], B[0], B[1]), win = linWindow(C, R[0], [A, B]);
     const m = difFrame(S, R[0], win, C, { title: o ? '\\col{o}{' + Lin.lineTex(o.line) + '}' : '\\text{Mittelsenkrechte}', xlab: 'x', ylab: 'y' }); S.maps.main = m;

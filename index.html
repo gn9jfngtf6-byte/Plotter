@@ -780,6 +780,16 @@ body.prf-on #dif-card { display: none !important; }   /* Beweis im Bild (132b_be
 #dif-card.sv-cols .sv-eq, #dif-card.sv-cols .sv-tabw, #dif-card.sv-cols .sv-res, #dif-card.sv-cols .sv-note, #dif-card.sv-cols .sv-sub, #dif-card.sv-cols .sv-step, #dif-card.sv-cols .sv-sit { break-inside: avoid; }
 #dif-card.sv-cols .sv-h { break-after: avoid; }
 #dif-card.sv-cols .sv-tab-h { column-span: all; }
+/* dieselben Regeln für die Lösungskarte im Werkzeug (134_loesungskarte.js) */
+#solve-tooltip.sv-wide .sv-tab-h { display: block; }
+#solve-tooltip.sv-wide .sv-tab-v { display: none; }
+.sv-tab-t { margin-bottom: 4px; }
+.sv-tab-t th { text-align: left; }
+/* langer Rechenweg in der breiten Karte unten: Spalten (22_steps.js svWideSync) */
+#solve-tooltip.sv-cols #solve-tooltip-content > .sv { column-width: 320px; column-gap: 26px; column-rule: 1px solid var(--border); }
+#solve-tooltip.sv-cols .sv-eq, #solve-tooltip.sv-cols .sv-tabw, #solve-tooltip.sv-cols .sv-res, #solve-tooltip.sv-cols .sv-note, #solve-tooltip.sv-cols .sv-sub, #solve-tooltip.sv-cols .sv-step, #solve-tooltip.sv-cols .sv-sit { break-inside: avoid; }
+#solve-tooltip.sv-cols .sv-h { break-after: avoid; }
+#solve-tooltip.sv-cols .sv-tab-h { column-span: all; }
 .sv-m { display: inline-block; }
 .sv-eq .sv-m { display: inline; }
 @media (max-width: 700px) {
@@ -2244,6 +2254,7 @@ body.beam .guide-bar .geo-hint-btn { font-size:14px; }
     <div class="ex-actions">
       <button onclick="exportJPEG()" data-i18n="btn_jpeg">📷 JPEG</button>
       <button onclick="generateLatex()" class="ex-primary">LaTeX (Bild)</button>
+      <button onclick="solveCardLatex()">LaTeX (Rechenweg)</button>
       <button onclick="copyLatex()" data-i18n="btn_copy">Kopieren</button>
     </div>
 
@@ -2651,6 +2662,8 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="129e_dat.js"></script><!-- Datenanalyse: Häufigkeiten, Diagramme, Lage- und Streumasse, Boxplot, Kontingenztafel (Dossier HMS 3. Jahr) -->
 <script src="132_beweise.js"></script><!-- Beweise im Bild als Ansichten der Themen: Ableitung von x², Hauptsatz, partielle Integration (Beschreibungen) -->
 <script src="132b_beweise.js"></script><!-- Beweise im Bild: binomische Formeln, quadratische Ergänzung, Summenformeln, Pythagoras, Sinus, Additionstheorem, Bayes, Determinante; Zuordnung zu den Themen und Gastgeber PrfHost -->
+<script src="133_vollbild.js"></script><!-- Vollbild für das Bild in der Mitte und für den Rechenweg (Knöpfe ⤢) -->
+<script src="134_loesungskarte.js"></script><!-- Funktionen: Werkzeug: Lösungsweg als Karte neben dem Bild (wie die Rechenweg-Karte der anderen Themen) -->
 <script src="115_kbd.js"></script><!-- Bildschirmtastatur für Handy, Tablet und Touchscreen (alle Eingabefelder) -->
 <script src="116_quiz.js"></script><!-- Quiz zu den Ansichten (Fragen in quiz_<thema>.js, werden bei Bedarf nachgeladen) -->
 <script src="117_kurzquiz.js"></script><!-- Kurzquiz zu den Kapiteln der Dossiers (Fragen in kq_<thema>.js, werden bei Bedarf nachgeladen) -->

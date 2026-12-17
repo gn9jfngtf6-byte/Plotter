@@ -516,10 +516,10 @@ const IDZ_APPS = {
       ans: 'Maschine A: $30\\,000\\cdot 3.3121-80\\,000\\approx 19\\,364$ CHF. Maschine B: $38\\,000\\cdot 3.3121-110\\,000\\approx 15\\,861$ CHF. Maschine A ist vorteilhafter, obwohl B jedes Jahr mehr einbringt.' }
   ],
   lo: [
-    { id: 'moebel', f: 'wir', t: 'Produktionsplanung', view: 'opt', s: { list: ['x+3y<=12', 'x+y<=6'], nn: true, int: true, obj: '1000x+2000y', mode: 'max' },
-      text: 'Eine Schreinerei stellt pro Woche $x$ Tische und $y$ Schränke her. Die Maschinenzeit erlaubt $x+3y\\le 12$, die Arbeitszeit $x+y\\le 6$. Ein Tisch bringt $1000$ CHF Gewinn, ein Schrank $2000$ CHF.',
+    { id: 'moebel', f: 'wir', t: 'Produktionsplanung', view: 'opt', s: { list: ['2x+y<=10', 'x+2y<=8'], nn: true, int: true, obj: '300x+400y', mode: 'max' },
+      text: 'Eine Schreinerei stellt pro Woche $x$ Tische und $y$ Schränke her. Die Maschinenzeit erlaubt $2x+y\\le 10$, die Arbeitszeit $x+2y\\le 8$. Ein Tisch bringt $300$ CHF Gewinn, ein Schrank $400$ CHF.',
       ask: 'Wie viele Tische und Schränke soll die Schreinerei herstellen, damit der Gewinn möglichst gross ist?',
-      ans: '$3$ Tische und $3$ Schränke: Im Eckpunkt $(3\\mid 3)$ ist $z=1000\\cdot 3+2000\\cdot 3=9000$ CHF am grössten. Die anderen Ecken liefern $(6\\mid 0)$: $6000$ CHF und $(0\\mid 4)$: $8000$ CHF.' },
+      ans: '$4$ Tische und $2$ Schränke: Im Eckpunkt $(4\\mid 2)$ ist $z=300\\cdot 4+400\\cdot 2=2000$ CHF am grössten. Die anderen Ecken liefern $(5\\mid 0)$: $1500$ CHF und $(0\\mid 4)$: $1600$ CHF.' },
     { id: 'futter', f: 'bio', t: 'Futtermischung', view: 'opt', s: { list: ['2x+y>=8', 'x+2y>=7'], nn: true, int: false, obj: '2x+3y', mode: 'min' },
       text: 'Ein Tier braucht täglich mindestens $8$ Einheiten Eiweiss und $7$ Einheiten Vitamine. Futter A ($x$ kg) liefert pro kg $2$ Einheiten Eiweiss und $1$ Einheit Vitamine, Futter B ($y$ kg) liefert $1$ und $2$. Futter A kostet $2$ CHF pro kg, Futter B $3$ CHF.',
       ask: 'Welche Mischung deckt den Bedarf am günstigsten?',

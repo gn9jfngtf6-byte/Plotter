@@ -17,14 +17,17 @@ const LOP_DESC = {
 };
 const LOP_EX1 = [['−2x + 5 ≥ 1', '-2x+5>=1'], ['Handyabo: 20 + 0.10·x > 35', '20+0.1x>35'], ['3x − 4 < 2x + 1', '3x-4<2x+1'], ['2(x − 1) ≤ 5x + 4', '2(x-1)<=5x+4'], ['x/2 + 3 > 1', 'x/2+3>1'], ['−3x ≤ 12', '-3x<=12']];
 const LOP_EXH = [['Kino: 15x + 6y ≤ 60', '15x+6y<=60'], ['Tankstelle: 2x + 1.8y ≤ 60', '2x+1.8y<=60'], ['y > 2x − 1', 'y>2x-1'], ['x − 2y ≥ 4', 'x-2y>=4'], ['y ≤ −2/3·x + 4', 'y<=-2/3x+4'], ['x ≥ 3', 'x>=3']];
+// Die Textaufgaben sind für J√10 erfunden (tr167; die früheren stammten aus dem Dossier und damit aus einem Lehrbuch: nicht veröffentlichen).
+// Jede Aufgabe hat ein anderes Planungspolygon: Viereck (flache und steile Kante), Fünfeck mit achsenparallelen Kanten, Viereck abseits der x-Achse
+// (Bedingung «mindestens»), Fünfeck aus drei schrägen Kanten, nach oben offenes Gebiet (Minimum), Optimum auf einer Kante, unbeschränktes Gebiet.
 const LOP_EX = [
-  { name: 'Computerhersteller (Dossier)', sit: 'Ein Computerhersteller baut zwei Modelle A und B. Für die Montage stehen pro Tag 12 Stunden zur Verfügung; Modell A braucht 1 Stunde, Modell B 3 Stunden. In der Endkontrolle können pro Tag höchstens 6 Geräte geprüft werden. Ein Computer A bringt 1000 CHF Gewinn, ein Computer B 2000 CHF.', ask: 'Wie viele Computer jedes Modells sollen pro Tag gebaut werden, damit der Gewinn möglichst gross ist?', list: ['x+3y<=12', 'x+y<=6'], obj: '1000x+2000y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Computer A, $y$ = Anzahl Computer B', unit: 'CHF', xl: 'x\\ \\text{(A)}', yl: 'y\\ \\text{(B)}', P: [2, 4], ans: (x, y, z) => x + ' Computer A und ' + y + ' Computer B, Gewinn ' + z + ' CHF.' },
-  { name: 'Schreinerei: Tische und Stühle', sit: 'Eine Schreinerei stellt Tische und Stühle her. Ein Tisch braucht 8 Stunden Zuschnitt und 2 Stunden Montage, ein Stuhl 4 Stunden Zuschnitt und 6 Stunden Montage. Pro Woche stehen 40 Stunden für den Zuschnitt und 30 Stunden für die Montage zur Verfügung. Ein Tisch bringt 80 CHF Gewinn, ein Stuhl 60 CHF.', ask: 'Wie viele Tische und Stühle soll die Schreinerei pro Woche herstellen, damit der Gewinn möglichst gross ist?', list: ['8x+4y<=40', '2x+6y<=30'], obj: '80x+60y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Tische, $y$ = Anzahl Stühle', unit: 'CHF', xl: 'x\\ \\text{(Tische)}', yl: 'y\\ \\text{(Stühle)}', P: [4, 3], ans: (x, y, z) => x + ' Tische und ' + y + ' Stühle, Gewinn ' + z + ' CHF.' },
-  { name: 'Automobilwerk', sit: 'Ein Automobilwerk baut die Modelle A und B. Die Lackiererei schafft pro Tag höchstens 600 Wagen A und höchstens 300 Wagen B, das Montageband insgesamt höchstens 750 Wagen. Ein Wagen A bringt 2400 CHF Reingewinn, ein Wagen B 3600 CHF.', ask: 'Wie viele Wagen jedes Modells sollen pro Tag gebaut werden, damit der Reingewinn möglichst gross ist?', list: ['x<=600', 'y<=300', 'x+y<=750'], obj: '2400x+3600y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Wagen A, $y$ = Anzahl Wagen B (pro Tag)', unit: 'CHF', xl: 'x\\ \\text{(A)}', yl: 'y\\ \\text{(B)}', P: [500, 250], ans: (x, y, z) => x + ' Wagen A und ' + y + ' Wagen B, Reingewinn ' + z + ' CHF.' },
-  { name: 'Architekten: Einfamilien- und Mehrfamilienhäuser', sit: 'Ein Architekturbüro plant Einfamilienhäuser (EFH) und Mehrfamilienhäuser (MFH). Ein EFH braucht 500 m² Bauland und kostet 750 000 CHF, ein MFH braucht 2000 m² Bauland und kostet 2 000 000 CHF. Zur Verfügung stehen 30 000 m² Bauland und 36 Mio. CHF Kapital. Ein EFH bringt 36 000 CHF Gewinn, ein MFH 120 000 CHF.', ask: 'Wie viele Häuser jeder Art sollen gebaut werden, damit der Gewinn möglichst gross ist?', list: ['500x+2000y<=30000', '750000x+2000000y<=36000000'], obj: '36000x+120000y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Einfamilienhäuser, $y$ = Anzahl Mehrfamilienhäuser', unit: 'CHF', xl: 'x\\ \\text{(EFH)}', yl: 'y\\ \\text{(MFH)}', P: [20, 10], ans: (x, y, z) => x + ' Einfamilien- und ' + y + ' Mehrfamilienhäuser, Gewinn ' + z + ' CHF.' },
-  { name: 'Kaffeehändler: zwei Mischungen', sit: 'Ein Kaffeehändler mischt aus drei Kaffeesorten zwei Mischungen. Ein Paket Mischung A enthält 0.3 kg Sorte I, 0.2 kg Sorte II und 0.5 kg Sorte III, ein Paket Mischung B 0.4 kg Sorte I, 0.4 kg Sorte II und 0.2 kg Sorte III. An Lager sind 360 kg Sorte I, 320 kg Sorte II und 390 kg Sorte III. Ein Paket A bringt 12 CHF Gewinn, ein Paket B 18 CHF.', ask: 'Wie viele Pakete jeder Mischung soll er abfüllen, damit der Gewinn möglichst gross ist?', list: ['0.3x+0.4y<=360', '0.2x+0.4y<=320', '0.5x+0.2y<=390'], obj: '12x+18y', mode: 'max', nn: true, int: true, vars: '$x$ = Pakete Mischung A, $y$ = Pakete Mischung B', unit: 'CHF', xl: 'x\\ \\text{(A)}', yl: 'y\\ \\text{(B)}', P: [500, 500], ans: (x, y, z) => x + ' Pakete A und ' + y + ' Pakete B, Gewinn ' + z + ' CHF.' },
-  { name: 'Minimum: Futtermischung', sit: 'Ein Bauer mischt zwei Futtersorten. 1 kg Sorte 1 enthält 2 Einheiten Eiweiss und 1 Einheit Vitamine, 1 kg Sorte 2 enthält 1 Einheit Eiweiss und 3 Einheiten Vitamine. Die Tiere brauchen pro Tag mindestens 8 Einheiten Eiweiss und 9 Einheiten Vitamine. Sorte 1 kostet 3 CHF pro kg, Sorte 2 kostet 2 CHF pro kg.', ask: 'Wie viele kg jeder Sorte soll er mischen, damit das Futter möglichst wenig kostet?', list: ['2x+y>=8', 'x+3y>=9'], obj: '3x+2y', mode: 'min', nn: true, int: false, vars: '$x$, $y$ = Mengen der beiden Futtersorten (kg)', unit: 'CHF', P: [2, 2] },
-  { name: 'Optimum auf einer ganzen Kante', sit: 'Wie beim Computerhersteller (Montage: A 1 Stunde, B 3 Stunden, höchstens 12 Stunden pro Tag; Endkontrolle höchstens 6 Geräte pro Tag), aber jetzt bringen beide Modelle je 2000 CHF Gewinn.', ask: 'Gibt es nur eine beste Lösung?', list: ['x+3y<=12', 'x+y<=6'], obj: '2000x+2000y', mode: 'max', nn: true, int: true, vars: 'Computerhersteller, beide Modelle bringen je 2000 CHF', unit: 'CHF', P: [2, 2] },
+  { name: 'Velowerkstatt: Citybikes und E-Bikes', sit: 'Eine Velowerkstatt baut pro Woche Citybikes und E-Bikes zusammen. Ein Citybike braucht 2 Stunden Montage, ein E-Bike 4 Stunden; pro Woche stehen 32 Stunden zur Verfügung. Im Lager haben höchstens 10 Velos Platz. Ein Citybike bringt 150 CHF Gewinn, ein E-Bike 250 CHF.', ask: 'Wie viele Citybikes und E-Bikes soll die Werkstatt pro Woche bauen, damit der Gewinn möglichst gross ist?', list: ['2x+4y<=32', 'x+y<=10'], obj: '150x+250y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Citybikes, $y$ = Anzahl E-Bikes', unit: 'CHF', xl: 'x\\ \\text{(Citybikes)}', yl: 'y\\ \\text{(E-Bikes)}', P: [3, 5], ans: (x, y, z) => x + ' Citybikes und ' + y + ' E-Bikes, Gewinn ' + z + ' CHF.' },
+  { name: 'Gartenbau: Hochbeete und Pflanzkisten', sit: 'Ein Gartenbaubetrieb baut Hochbeete und Pflanzkisten aus Holz. Ein Hochbeet braucht 6 Bretter und 2 Arbeitsstunden, eine Pflanzkiste 3 Bretter und 4 Arbeitsstunden. Pro Woche sind 48 Bretter und 40 Arbeitsstunden vorhanden. Ein Hochbeet bringt 90 CHF Gewinn, eine Pflanzkiste 60 CHF.', ask: 'Wie viele Hochbeete und Pflanzkisten soll der Betrieb pro Woche bauen, damit der Gewinn möglichst gross ist?', list: ['6x+3y<=48', '2x+4y<=40'], obj: '90x+60y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Hochbeete, $y$ = Anzahl Pflanzkisten', unit: 'CHF', xl: 'x\\ \\text{(Hochbeete)}', yl: 'y\\ \\text{(Pflanzkisten)}', P: [3, 6], ans: (x, y, z) => x + ' Hochbeete und ' + y + ' Pflanzkisten, Gewinn ' + z + ' CHF.' },
+  { name: 'Mosterei: Apfelsaft und Birnensaft', sit: 'Eine Mosterei füllt Apfelsaft und Birnensaft in Kisten ab. Die Äpfel reichen pro Tag für höchstens 500 Kisten Apfelsaft, die Birnen für höchstens 400 Kisten Birnensaft. Die Abfüllanlage schafft insgesamt höchstens 700 Kisten pro Tag. Eine Kiste Apfelsaft bringt 6 CHF Gewinn, eine Kiste Birnensaft 8 CHF.', ask: 'Wie viele Kisten jeder Sorte soll die Mosterei pro Tag abfüllen, damit der Gewinn möglichst gross ist?', list: ['x<=500', 'y<=400', 'x+y<=700'], obj: '6x+8y', mode: 'max', nn: true, int: true, vars: '$x$ = Kisten Apfelsaft, $y$ = Kisten Birnensaft (pro Tag)', unit: 'CHF', xl: 'x\\ \\text{(Apfelsaft)}', yl: 'y\\ \\text{(Birnensaft)}', P: [400, 200], ans: (x, y, z) => x + ' Kisten Apfelsaft und ' + y + ' Kisten Birnensaft, Gewinn ' + z + ' CHF.' },
+  { name: 'Campingplatz: Zeltplätze und Stellplätze', sit: 'Ein Campingplatz wird neu eingeteilt in Zeltplätze und Stellplätze für Wohnmobile. Ein Zeltplatz braucht 50 m² Fläche und kostet 600 CHF für die Erschliessung, ein Stellplatz braucht 100 m² und kostet 2400 CHF. Zur Verfügung stehen 6000 m² Fläche und 96 000 CHF. Es sollen mindestens 10 Stellplätze entstehen. Pro Saison bringt ein Zeltplatz 900 CHF Gewinn, ein Stellplatz 2400 CHF.', ask: 'Wie viele Zeltplätze und Stellplätze sollen entstehen, damit der Gewinn pro Saison möglichst gross ist?', list: ['50x+100y<=6000', '600x+2400y<=96000', 'y>=10'], obj: '900x+2400y', mode: 'max', nn: true, int: true, vars: '$x$ = Anzahl Zeltplätze, $y$ = Anzahl Stellplätze', unit: 'CHF', xl: 'x\\ \\text{(Zeltplätze)}', yl: 'y\\ \\text{(Stellplätze)}', P: [40, 20], ans: (x, y, z) => x + ' Zeltplätze und ' + y + ' Stellplätze, Gewinn ' + z + ' CHF pro Saison.' },
+  { name: 'Mühle: zwei Mehlmischungen', sit: 'Eine Mühle mischt aus Weizen-, Dinkel- und Roggenmehl zwei Brotmehle. Ein Sack Mischung A enthält 0.6 kg Weizenmehl, 0.1 kg Dinkelmehl und 0.3 kg Roggenmehl, ein Sack Mischung B 0.2 kg Weizenmehl, 0.5 kg Dinkelmehl und 0.3 kg Roggenmehl. An Lager sind 300 kg Weizenmehl, 210 kg Dinkelmehl und 180 kg Roggenmehl. Ein Sack A bringt 4 CHF Gewinn, ein Sack B 5 CHF.', ask: 'Wie viele Säcke jeder Mischung soll die Mühle abfüllen, damit der Gewinn möglichst gross ist?', list: ['0.6x+0.2y<=300', '0.1x+0.5y<=210', '0.3x+0.3y<=180'], obj: '4x+5y', mode: 'max', nn: true, int: true, vars: '$x$ = Säcke Mischung A, $y$ = Säcke Mischung B', unit: 'CHF', xl: 'x\\ \\text{(A)}', yl: 'y\\ \\text{(B)}', P: [200, 200], ans: (x, y, z) => x + ' Säcke A und ' + y + ' Säcke B, Gewinn ' + z + ' CHF.' },
+  { name: 'Minimum: Fruchtsaft mischen', sit: 'Für ein Schulfest wird Fruchtsaft aus Orangensaft und Apfelsaft gemischt. 1 Liter Orangensaft enthält 4 Einheiten Vitamin C und 1 Einheit Kalium, 1 Liter Apfelsaft enthält 1 Einheit Vitamin C und 2 Einheiten Kalium. Die Mischung soll mindestens 12 Einheiten Vitamin C und 10 Einheiten Kalium enthalten. Orangensaft kostet 3 CHF pro Liter, Apfelsaft 2 CHF pro Liter.', ask: 'Wie viele Liter jeder Sorte werden gemischt, damit der Saft möglichst wenig kostet?', list: ['4x+y>=12', 'x+2y>=10'], obj: '3x+2y', mode: 'min', nn: true, int: false, vars: '$x$ = Liter Orangensaft, $y$ = Liter Apfelsaft', unit: 'CHF', P: [4, 5] },
+  { name: 'Optimum auf einer ganzen Kante', sit: 'Wie bei der Velowerkstatt (Montage: Citybike 2 Stunden, E-Bike 4 Stunden, höchstens 32 Stunden pro Woche; im Lager höchstens 10 Velos), aber jetzt bringt ein Citybike 150 CHF und ein E-Bike 300 CHF Gewinn.', ask: 'Gibt es nur eine beste Lösung?', list: ['2x+4y<=32', 'x+y<=10'], obj: '150x+300y', mode: 'max', nn: true, int: true, vars: 'Velowerkstatt, ein E-Bike bringt jetzt 300 CHF', unit: 'CHF', P: [2, 3] },
   { name: 'Gebiet nicht beschränkt (kein Maximum)', list: ['x-y<=2', 'y-x<=3'], obj: 'x+y', mode: 'max', nn: true, int: false, P: [1, 1] }
 ];
 const LOP_WIN0 = { x0: null, x1: null, y0: null, y1: null };
@@ -201,13 +204,31 @@ function lopRefreshUI() {
   const check = (label, get, set) => { const r = difEl('div', 'settings-row'); r.style.gap = '8px'; const lb = difEl('label'), inp = difEl('input'); inp.type = 'checkbox'; inp.checked = !!get(); lb.append(inp, document.createTextNode(' '), difEl('span', null, label)); r.appendChild(lb); inp.addEventListener('change', () => { set(inp.checked); redo(); }); P.appendChild(r); };
   const group = txt => { const g = difEl('div', 'subpanel-label', txt); g.style.marginTop = '8px'; P.appendChild(g); };
   const err = difEl('div', 'act-hint'); err.style.cssText = 'color:#d9486b;margin:2px 2px 0;';
+  // Kleine Tastatur für die Vergleichszeichen (tr166): fügt < > ≤ ≥ an der Schreibmarke der zuletzt benutzten Ungleichung ein
+  // (ohne benutztes Feld: am Ende der ersten Ungleichung). Die Felder merken sich mit ihrer Nummer (LOP.kbI), weil das Panel bei jeder Änderung neu aufgebaut wird.
+  const ineqFields = [];
+  const keyRow = () => {
+    const r = difEl('div', 'settings-row lop-keys'); r.style.cssText = 'gap:5px;flex-wrap:nowrap;';
+    [['<', '<', 'kleiner als'], ['>', '>', 'grösser als'], ['≤', '\\le ', 'kleiner oder gleich'], ['≥', '\\ge ', 'grösser oder gleich']].forEach(([txt, tex, title]) => {
+      const b = difBtn(txt, () => {
+        const f = ineqFields[LOP.kbI >= 0 && LOP.kbI < ineqFields.length ? LOP.kbI : 0]; if (!f) return;
+        const had = document.activeElement === f;
+        try { if (!had) { f.focus(); if (f.executeCommand) f.executeCommand('moveToMathfieldEnd'); } f.insert(tex, { insertionMode: 'replaceSelection', selectionMode: 'after', focus: true }); } catch (e) { /* Feld ohne MathLive */ }
+      }, title);
+      b.setAttribute('aria-label', title); b.setAttribute('translate', 'no'); b.classList.add('lop-key'); b.style.cssText = 'flex:1;min-width:0;font-size:15px;padding:3px 0;';
+      ['mousedown', 'pointerdown'].forEach(ev => b.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }));   // das Feld behält Fokus und Schreibmarke
+      r.appendChild(b);
+    });
+    P.appendChild(r);
+  };
   // Texteingabe mit Prüfung
-  const textRow = (label, get, set, valid, ph, onDel) => {
+  const textRow = (label, get, set, valid, ph, onDel, noIneq) => {
     const r = difEl('div', 'settings-row'); r.style.gap = '6px';
     const lb = difEl('label', null, label); lb.setAttribute('translate', 'no'); lb.style.minWidth = '30px';
     let inp = null;                                                       // Formelfeld (j10Field, 02_core.js): «<=» wird zu ≤, Brüche als Bruch
     const apply = () => { const s = inp.plain().replace(/\s+/g, '').trim(); if (!s && onDel) { onDel(); return; } if (!valid(s)) { err.textContent = '«' + s + '» verstehe ich nicht. Beispiele: 2x+3y<=12, y>=x-1, x<=600.'; inp.bad(true); return; } err.textContent = ''; inp.bad(false); if (s !== get()) { set(s); redo(); } };
     inp = j10Field({ small: true, label, placeholder: ph || '', value: get(), onChange: apply });
+    if (!noIneq) { const k = ineqFields.push(inp) - 1; inp.addEventListener('focusin', () => { LOP.kbI = k; }); }
     r.append(lb, inp);
     if (onDel) r.appendChild(difBtn('✕', onDel, 'Entfernen'));
     P.appendChild(r); return inp;
@@ -215,20 +236,23 @@ function lopRefreshUI() {
   if (v === 'ung1') {
     group('Ungleichung (mit x)');
     textRow('', () => LOP.i1, s => { LOP.i1 = s; }, s => { const I = Lp.parseIneq(s); return !!I && Math.abs(I.b) < 1e-12; }, '-2x+5>=1');
+    keyRow();
   } else if (v === 'half') {
     group('Ungleichung (mit x und y)');
     textRow('', () => LOP.ih, s => { LOP.ih = s; }, s => !!Lp.parseIneq(s), '15x+6y<=60');
+    keyRow();
     const tp = difBtn('Testpunkt auf (0 | 0)', () => { LOP.T = [0, 0]; redo(); }); tp.style.width = '100%'; P.appendChild(tp);
   } else {
     const E = LOP_EX[LOP.ex];
     group('Bedingungen');
     LOP.list.forEach((s, i) => textRow('(' + Lp.roman(i) + ')', () => LOP.list[i], x => { LOP.list[i] = x; }, x => !!Lp.parseIneq(x), '2x+3y<=12', () => { LOP.list.splice(i, 1); redo(); }));
+    keyRow();
     if (LOP.list.length < 8) { const add = difBtn('+ Ungleichung', () => { LOP.list.push('x+y<=10'); redo(); }); add.style.width = '100%'; P.appendChild(add); }
     check('x ≥ 0, y ≥ 0 (Nichtnegativität)', () => LOP.nn, x => { LOP.nn = x; });
     check('nur ganze Zahlen (Stückzahlen)', () => LOP.int, x => { LOP.int = x; });
     if (v === 'opt') {
       group('Zielfunktion');
-      textRow('Z =', () => LOP.obj, s => { LOP.obj = s; LOP.z = null; }, s => !!Lp.parseObj(s), '1000x+2000y');
+      textRow('Z =', () => LOP.obj, s => { LOP.obj = s; LOP.z = null; }, s => !!Lp.parseObj(s), '1000x+2000y', null, true);
       const r = difEl('div'); r.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px;';
       ['max', 'min'].forEach(mm => { const b = difBtn(mm === 'max' ? 'Maximum' : 'Minimum', () => { LOP.mode = mm; LOP.z = null; redo(); }); if (LOP.mode === mm) b.classList.add('active'); r.appendChild(b); });
       P.appendChild(r);

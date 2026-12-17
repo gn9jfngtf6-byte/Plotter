@@ -459,17 +459,19 @@ function setExUI(P, redo, group, select) {
   if (!SET.xt || SET.xt.kind !== SET.xk) setExNew();
   const t = SET.xt;
   select('Aufgabe', SetEx.KINDS, () => SET.xk, x => { SET.xk = x; setExNew(); });
-  if (t.kind === 'ivw' || t.kind === 'ivop') select('Schreibweise', [['r', '(a, b)  (runde Klammer)'], ['f', ']a; b[  (nach aussen gedrehte Klammer)']], () => SET.st, x => { SET.st = x; });
+  if (t.kind === 'ivw' || t.kind === 'ivop' || (t.kind === 'ivq' && t.show !== 'line')) select('Schreibweise', [['r', '(a, b)  (runde Klammer)'], ['f', ']a; b[  (nach aussen gedrehte Klammer)']], () => SET.st, x => { SET.st = x; });
   const box = difEl('div', 'alg-ptask'); box.style.cssText = 'margin:8px 2px 4px;font-size:13px;line-height:1.45;';
   try { const d = Dif.DOC(); d.p(SetEx.prompt(t)); box.innerHTML = ST.renderDoc(d); } catch (e) { box.textContent = SetEx.prompt(t); }
   P.appendChild(box);
   if (t.kind !== 'shade') {
-    const ph = t.kind === 'el' ? '{2, 4, 6}' : t.kind === 'cnt' ? 'Anzahl' : '[−2, 3)';
+    const ph = t.kind === 'el' ? '{2, 4, 6}' : t.kind === 'cnt' ? 'Anzahl' : t.kind === 'ivq' ? '−2 ≤ x < 3' : '[−2, 3)';
     const mf = setMathField(setPlainTex(SET.xa), ph, v => { SET.xa = v; }, v => { SET.xa = v; setExCheck(); });
     P.appendChild(mf);
     const K = t.kind === 'el' ? [['{', '\\{', 'kp'], ['}', '\\}', 'kp'], [',', ',', 'ko'], ['∅', '\\emptyset ', 'kv', 'leere Menge']] : t.kind === 'cnt' ? null
+      : t.kind === 'ivq' ? [['x', 'x', 'kv'], ['<', '<', 'ko', 'kleiner als'], ['>', '>', 'ko', 'grösser als'], ['≤', '\\le ', 'ko', 'kleiner oder gleich'], ['≥', '\\ge ', 'ko', 'grösser oder gleich'], ['−', '-', 'ko']]
       : [['[', '\\lbrack ', 'kp'], [']', '\\rbrack ', 'kp'], ['(', '(', 'kp'], [')', ')', 'kp'], [',', ',', 'ko'], ['−', '-', 'ko'], ['∞', '\\infty ', 'kv'], ['∪', '\\cup ', 'ko', 'Vereinigung'], ['∅', '\\emptyset ', 'kv', 'leere Menge']];
     if (K) setKeys(P, mf, K, v => { SET.xa = v; });
+    if (t.kind === 'ivq') { const h = difEl('div', 'act-hint', 'Zum Beispiel −2 ≤ x < 3 oder x ≥ 4. Für ≤ und ≥ die Tasten benutzen oder <= und >= tippen.'); h.style.margin = '2px'; P.appendChild(h); }
     if (t.kind === 'ivw' || t.kind === 'ivop') { const h = difEl('div', 'act-hint', 'Beide Schreibweisen gehen: [−2, 3) oder [−2; 3[. Für ∞, ∪ und ∅ die Tasten benutzen.'); h.style.margin = '2px'; P.appendChild(h); }
   } else { const h = difEl('div', 'act-hint', 'Klicke im Bild auf ein Feld, um es zu schraffieren; nochmals klicken entfernt die Schraffur.'); h.style.margin = '2px'; P.appendChild(h); }
   const btns = difEl('div', 'alg-pbtns');
